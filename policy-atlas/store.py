@@ -52,6 +52,20 @@ CREATE TABLE IF NOT EXISTS reviews (
     OR (state='resolved' AND reviewer IS NOT NULL AND decision IS NOT NULL AND note IS NOT NULL AND resolved_at IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS review_queue ON reviews(state,opened_at,run_id);
+CREATE TABLE IF NOT EXISTS review_supplements (
+ parent_id TEXT NOT NULL REFERENCES reviews(run_id), revision INTEGER NOT NULL CHECK(revision>0),
+ run_id TEXT NOT NULL UNIQUE REFERENCES runs(id), created TEXT NOT NULL,
+ reviewer TEXT NOT NULL, note TEXT NOT NULL, documents TEXT NOT NULL,
+ closes_case INTEGER NOT NULL CHECK(closes_case IN (0,1)), PRIMARY KEY(parent_id,revision)
+);
+CREATE VIEW IF NOT EXISTS review_cases AS
+ SELECT v.run_id,v.opened_at,v.reviewer,v.decision,v.note,v.resolved_at,
+        COALESCE(s.revision,0) AS revision,
+        CASE WHEN v.decision='request_documents' AND COALESCE(s.closes_case,0)=0
+             THEN 'awaiting_documents' ELSE v.state END AS state,
+        CASE WHEN s.closes_case=1 THEN s.created WHEN v.decision='guidance' THEN v.resolved_at END AS closed_at
+ FROM reviews v LEFT JOIN review_supplements s ON s.parent_id=v.run_id AND s.revision=(
+   SELECT MAX(latest.revision) FROM review_supplements latest WHERE latest.parent_id=v.run_id);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 

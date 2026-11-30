@@ -1,0 +1,59 @@
+{
+  "fixture": "synthetic",
+  "finance": {
+    "database": "MySQL 8.4",
+    "competing_claims": 8,
+    "successful_claimants": 1,
+    "non_owner_closures_rejected": 7,
+    "identical_owner_closures": 8,
+    "audit_events_after_restart": {
+      "human_decision": 1,
+      "investigation_claim": 1,
+      "investigation_close": 1
+    },
+    "jar_sha256": "7a31f51793d76b5c037b371c5b81360c6643c657b53390e1029f5befb9ebc040"
+  },
+  "travel": {
+    "submission_rounds": 2,
+    "first_round_status": "insufficient",
+    "concurrent_valid_submissions": 8,
+    "distinct_runs_for_valid_submissions": 1,
+    "final_case_state": "resolved",
+    "original_snapshot_equal_after_restart": true
+  },
+  "parcels": {
+    "shipped_parcels": 11,
+    "initial_counts": {
+      "due_soon": 2,
+      "overdue": 8
+    },
+    "rows_read": 10,
+    "page_size": 3,
+    "queued_rank_of_case": 8,
+    "after_backfill": {
+      "due_soon": 2,
+      "overdue": 7
+    },
+    "handoff_state_after_restart": "on_time",
+    "handoff_evidence_equal_after_restart": true
+  },
+  "script_sha256": "966da37e23513fcafaf29e80a608f0452b4dfcf1bfff5bd09237837eb5925a3d",
+  "python_service_sha256": {
+    "parcel-warehouse/analytics.py": "4a989e6c876687d4c16c7c45e3d904420d607be69d53628321132289cdb305e5",
+    "parcel-warehouse/app.py": "85d1641ec1045210c17e87ece56aa71eef85b0be4450d6dc6ff8a25e62d61fa7",
+    "parcel-warehouse/followups.py": "89cf3354a9a76a83888bd258415d503999974909da3fac661579a0e8aa5a4347",
+    "parcel-warehouse/handoffs.py": "cd33545e0eedcd62762c0bfff356ba66c6fbec8991b1e893c7c0c49686a1f197",
+    "parcel-warehouse/investigator.py": "950f55bbc2e357c69009deeeca8d1fde5034f6b872dbc0a636f71546fef8e6de",
+    "parcel-warehouse/operations.py": "f400d042c896852585b824fc75cdcf6b048a9f5d06ac2ba3e7559a7bb2f16d2d",
+    "parcel-warehouse/sample_data.py": "a7706b10a4275a71c609a940aed59a5373f74a83f2d91a3a82f1cd5e1a2fa077",
+    "parcel-warehouse/schema.sql": "302af2c8346e8d13f426d067b5bfe4581a0990fcf910fbb3d168ba199bb9e573",
+    "parcel-warehouse/stream_ingest.py": "0bf8415bc017c2fd98c2d9b4cd811ab1ba8816e720adcf4790951cacbfcb7711",
+    "parcel-warehouse/warehouse.py": "acdd33c9233efb3f5946c509df44b2277207c97379748d2e53b8c4e86356a1ee",
+    "policy-atlas/agent.py": "2f729e896ae15c63861cd901f9af65e2d72e93b15dbfb805fbd48298bd92230d",
+    "policy-atlas/app.py": "bcea15e95dc83c7e346562176e285cb16787530c94dbde144599fee2dad6d80d",
+    "policy-atlas/audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
+    "policy-atlas/retrieval.py": "1ed9b71c0f954f5a9a7767b08e04e178bdfbdb9bd1145c177541e7c0a2b69559",
+    "policy-atlas/reviews.py": "297420846c863c26d3b51c5d5713ef54059c27998805d6001256bd4e5056b0c7",
+    "policy-atlas/store.py": "d264119207db5e60eb412d0a778bc680a06fb2c74d9c536612787666ed7b1e6d"
+  }
+}

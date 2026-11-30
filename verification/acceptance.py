@@ -68,13 +68,32 @@ def policy(temp, legacy_source=None):
             fixture = {"title": "旧库样例", "body": "厦门酒店住宿每晚限额为335元。"}
             before = request(base, "/api/documents", fixture)
             legacy_run = ask(base, "厦门酒店住宿每晚限额是多少？")
-            assert legacy_run["status"] == "answered" and "applicant_role" not in legacy_run
+            assert legacy_run["status"] == "answered"
+            # Older snapshots may predate structured roles. Compare the complete
+            # record as written by the supplied release after opening the new DB.
+            waiting_run = ask(base, "昆明酒店住宿每晚限额是多少？")
+            assert waiting_run["status"] == "insufficient"
+            review_path = "/api/runs/" + waiting_run["id"] + "/review"
+            queue = request(base, review_path, {}, expected=(201, 404))
+            old_review = None
+            if queue and queue.get("review"):
+                disposition = {"decision": "request_documents", "reviewer": "差旅复核岗", "note": "请补昆明住宿制度。"}
+                old_review = request(base, review_path + "/resolve", disposition)["review"]
+                assert old_review["state"] == "resolved"
     with start() as base:
         if legacy_source:
             assert request(base, "/api/documents", fixture)["id"] == before["id"]
             assert request(base, "/api/runs/" + legacy_run["id"]) == legacy_run
             fresh = request(base, "/api/runs", {"question": legacy_run["question"], "travel_date": "2028-02-29"})
             assert fresh["status"] == "answered" and fresh["citations"][0]["document_id"] == before["id"]
+            if old_review:
+                migrated = request(base, review_path)["review"]
+                assert migrated["state"] == "awaiting_documents" and migrated["revision"] == 0
+                assert all(migrated[k] == old_review[k] for k in ("opened_at", "resolved_at", "reviewer", "decision", "note"))
+                doc = request(base, "/api/documents", {"title": "昆明出差住宿", "body": "昆明酒店住宿每晚限额为385元。"})
+                form = {"expected_revision": 0, "document_ids": [doc["id"]], "reviewer": "差旅复核岗", "note": "已收住宿制度。"}
+                submitted = request(base, review_path + "/supplements", form, expected=(201,))
+                assert submitted["review"]["state"] == "resolved" and submitted["supplement"]["status"] == "answered"
         request(base, "/api/documents", {"title": "华东出差细则（验收）", "body": clause})
         request(base, "/api/documents", {"title": "宁波出差细则（验收）", "body": "宁波酒店住宿每晚限额为390元。"})
         answer = ask(base, question)
@@ -92,6 +111,10 @@ def policy(temp, legacy_source=None):
         dated = inspect_policy_versions(base)
     with start() as base:
         assert request(base, "/api/runs/" + dated["id"]) == dated
+        if legacy_source and old_review:
+            assert request(base, "/api/runs/" + waiting_run["id"]) == waiting_run
+            replay = request(base, review_path + "/supplements", form, expected=(200,))
+            assert replay["supplement"]["run_id"] == submitted["supplement"]["run_id"]
         stored = request(base, "/api/runs/" + str(answer["id"]))
         assert all(stored[key] == answer[key] for key in ("answer", "status", "citations", "trace")), stored
     print("PASS policy-atlas: city-specific retrieval, exact citation, abstention, conflict and replay", flush=True)
@@ -147,6 +170,12 @@ def recon(temp, mysql=None, legacy_jar=None):
             old_decision_path = "/api/issues/" + issue["issueId"] + "/decision"
             auth = headers(named_reviewer) if named_reviewer else {}
             request(base, old_decision_path, legacy_decision, auth, expected=(204,))
+            escalated_id = request(base, "/api/batches", batch, {"Idempotency-Key": "v1-escalation"})["id"]
+            escalated_batch = "/api/batches/" + escalated_id
+            request(base, escalated_batch + "/runs", {})
+            old_issue = next(row for row in completed_batch(base, escalated_batch)["entries"] if row["issueId"])
+            issue_path = "/api/issues/" + old_issue["issueId"]
+            request(base, issue_path + "/decision", {"action": "ESCALATE", "note": "交下班核查差额"}, auth, expected=(204,))
     with start(worker=False) as base:
         if legacy_jar:
             old = next(r for r in request(base, old_path)["entries"] if r["issueId"])
@@ -162,6 +191,11 @@ def recon(temp, mysql=None, legacy_jar=None):
             request(base, old_decision_path, legacy_decision, headers(other), expected=(409,))
             after_replay = next(r for r in request(base, old_path)["entries"] if r["issueId"])
             assert after_replay == old
+            investigation = issue_path + "/investigation"
+            assert request(base, investigation)["state"] == "WAITING"
+            assert request(base, investigation + "/claim", {}, headers(other))["assignee"] == other
+            settled = request(base, investigation + "/close", {"evidenceRef": "QA-SHIFT-01", "note": "已核对调整凭证"}, headers(other))
+            assert settled["state"] == "CLOSED"
         identity = request(base, "/api/reviewer")
         assert identity["mode"] == "TOKEN" and not identity["canApprove"] and not identity["reviewer"]
         def submit(_):
@@ -210,6 +244,10 @@ def recon(temp, mysql=None, legacy_jar=None):
     with start() as base:
         restored = request(base, batch_path)
         assert restored["entries"] == reviewed["entries"] and restored["trace"] == reviewed["trace"]
+        if legacy_jar:
+            assert request(base, investigation) == settled
+            archive = request(base, escalated_batch)
+            assert next(row for row in archive["entries"] if row["issueId"])["decision"] == "ESCALATE"
     print("PASS recon-desk: eight concurrent imports, enqueues and competing reviews; pending job recovery and replay", flush=True)
     print("PASS anonymous read, credential checks, single authenticated winner, named durable review and idempotent replay", flush=True)
     if legacy_jar:

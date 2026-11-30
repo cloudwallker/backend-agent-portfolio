@@ -39,7 +39,7 @@ class ManualReviewTests(unittest.TestCase):
         response = self.client.post(review_url + "/resolve", json=resolution)
         self.assertEqual(response.status_code, 200)
         record = response.json["review"]
-        self.assertEqual(record["state"], "resolved")
+        self.assertEqual(record["state"], "awaiting_documents")
         self.assertEqual(record["opened_at"], first.json["review"]["opened_at"])
         self.assertGreaterEqual(record["resolved_at"], record["opened_at"])
         for key, value in resolution.items():
@@ -50,9 +50,9 @@ class ManualReviewTests(unittest.TestCase):
             self.assertEqual(result.status_code, 200)
             self.assertEqual(result.json["review"], record)
         self.assertEqual(restored.get(url).json, run)
-        self.assertEqual(restored.get("/api/runs").json[0]["review_state"], "resolved")
+        self.assertEqual(restored.get("/api/runs").json[0]["review_state"], "awaiting_documents")
         self.assertEqual(restored.get("/api/reviews").json["total"], 0)
-        item = restored.get("/api/reviews?state=resolved").json["items"][0]
+        item = restored.get("/api/reviews?state=awaiting_documents").json["items"][0]
         self.assertEqual((item["run_id"], item["question"], item["note"]), (run["id"], run["question"], resolution["note"]))
 
     def test_competing_submissions_and_resolutions(self):

@@ -14,6 +14,7 @@ from runtime import ROOT, free_port, java_binary, running
 
 PREVIEW = ROOT / "verification" / "previews" / "recon-desk.png"
 REVIEWER = "夜班复核席A"
+HANDLER = "渠道清算岗"
 
 
 def check_mobile_layout(page):
@@ -33,7 +34,8 @@ def verify_handoff(page, batch_name, note, investigation):
     with Path(download.path()).open(encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
         assert reader.fieldnames == ["批次编号", "批次名称", "订单编号", "差异类型", "应收分", "实收分", "净差额分",
-                                     "流水笔数", "处理进度", "复核身份", "复核人", "审批时间（UTC）", "处理意见"]
+                                     "流水笔数", "处理进度", "复核身份", "复核人", "审批时间（UTC）", "处理意见",
+                                     "调查经办人", "受理时间（UTC）", "结案凭证号", "结案时间（UTC）", "结案意见"]
         rows = list(reader)
     assert [r["订单编号"] for r in rows] == ["SO-8304", "SO-8305", "SO-8302"]
     expected = [
@@ -45,6 +47,7 @@ def verify_handoff(page, batch_name, note, investigation):
         assert row["批次编号"] == batch_id and row["批次名称"] == batch_name
         assert (row["差异类型"], *(int(row[k]) for k in ("应收分", "实收分", "净差额分", "流水笔数")),
                 row["处理进度"], row["复核身份"], row["复核人"], row["处理意见"]) == values
+        assert all(not row[k] for k in ("调查经办人", "受理时间（UTC）", "结案凭证号", "结案时间（UTC）", "结案意见"))
         stamp = row["审批时间（UTC）"]
         if row["处理进度"] == "待复核":
             assert not stamp
@@ -146,6 +149,69 @@ def exercise(page, token):
     check_mobile_layout(page)
 
 
+def login(page, name, token):
+    page.locator("#identityBtn").click()
+    page.get_by_label("个人审批令牌").fill(token)
+    page.locator("#authSubmit").click()
+    expect(page.locator("#identityStatus")).to_contain_text(name)
+
+
+def investigate(page, token, handler_token):
+    page.set_viewport_size({"width": 1100, "height": 830})
+    page.get_by_role("button", name="全部", exact=True).click()
+    page.locator("#importBtn").click()
+    form = page.locator("#importDialog")
+    form.get_by_label("批次名称").fill("澄江直营 · 渠道拆款调查")
+    form.get_by_label("订单清单", exact=False).fill("SO-6704,58000")
+    form.get_by_label("银行流水", exact=False).fill("BN-20401,SO-6704,29000\nBN-20402,SO-6704,29000")
+    form.get_by_role("button", name="提交批次").click()
+    expect(form).not_to_be_visible()
+    batch_id = page.locator("#batchList").input_value()
+    page.get_by_role("button", name="开始核账").click()
+    row = page.get_by_role("row").filter(has_text="SO-6704")
+    review = page.locator("#reviewDialog")
+    expect(row.get_by_role("button", name="复核", exact=True)).to_be_visible(timeout=20000)
+    login(page, REVIEWER, token)
+    row.get_by_role("button", name="复核", exact=True).click()
+    reason = "渠道分两次入账，请核验拆款清单。"
+    review.get_by_label("处理意见").fill(reason)
+    review.get_by_role("button", name="转交调查").click()
+    expect(review).not_to_be_visible()
+    expect(page.locator("#followupCount")).to_have_text("1")
+    page.locator("#identityBtn").click()
+    login(page, HANDLER, handler_token)
+    row.get_by_role("button", name="调查记录").click()
+    review.get_by_role("button", name="受理调查").click()
+    expect(review.locator("#investigationState")).to_have_text("调查中")
+    expect(review.locator("#investigationOwner")).to_contain_text(HANDLER)
+    expect(page.locator("#followupCount")).to_have_text("1")
+    close_note = "渠道清单核实两笔各 290 元，合计 580 元，与订单一致。"
+    review.get_by_label("结案凭证号").fill("CLR-5521")
+    review.get_by_label("结案意见", exact=True).fill(close_note)
+    review.get_by_role("button", name="提交结案").click()
+    expect(review.locator("#investigationState")).to_have_text("已结案")
+    expect(review).to_contain_text(REVIEWER)
+    expect(review).to_contain_text(reason)
+    expect(review).to_contain_text(HANDLER)
+    expect(review.locator("#closedRef")).to_have_text("CLR-5521")
+    expect(review.locator("#closedNote")).to_have_text(close_note)
+    expect(page.locator("#followupCount")).to_have_text("0")
+    page.screenshot(path=str(PREVIEW.with_name("recon-investigation.png")), animations="disabled")
+    review.get_by_role("button", name="关闭").click()
+    page.locator("#identityBtn").click()
+    page.get_by_role("button", name="交班待跟进", exact=True).click()
+    expect(page.locator("#rows tr")).to_have_count(0)
+    with page.expect_download() as download:
+        page.locator("#exportHandoff").click()
+    with Path(download.value.path()).open(encoding="utf-8-sig", newline="") as source:
+        exported, = csv.DictReader(source)
+    assert exported["处理进度"] == "调查已结案"
+    assert exported["复核人"] == REVIEWER and exported["处理意见"] == reason
+    assert exported["调查经办人"] == HANDLER and exported["结案凭证号"] == "CLR-5521"
+    assert exported["结案意见"] == close_note and exported["结案时间（UTC）"].endswith("Z")
+    return batch_id
+
+
 def cross_day(page, token):
     page.set_viewport_size({"width": 1440, "height": 1080})
     page.get_by_role("button", name="全部", exact=True).click()
@@ -219,20 +285,31 @@ def main():
         port = free_port()
         data = (Path(temporary) / "ledger").as_posix()
         command = [java_binary(), "-jar", str(jars[0]), f"--server.port={port}",
-                   f"--spring.datasource.url=jdbc:h2:file:{data}"]
+                   f"--spring.datasource.url=jdbc:h2:file:{data};WRITE_DELAY=0"]
         token = secrets.token_urlsafe(32)
-        env = {"RECON_REVIEWERS_JSON": json.dumps({REVIEWER: token}, ensure_ascii=False)}
-        with running(command, project, port, "/api/batches", env) as base, sync_playwright() as p:
-            with p.chromium.launch() as browser:
-                page = browser.new_page(viewport={"width": 1440, "height": 980},
-                                        locale="zh-CN", device_scale_factor=1)
-                errors = []
-                page.on("pageerror", lambda error: errors.append(str(error)))
+        handler_token = secrets.token_urlsafe(32)
+        env = {"RECON_REVIEWERS_JSON": json.dumps({REVIEWER: token, HANDLER: handler_token}, ensure_ascii=False)}
+        with sync_playwright() as p, p.chromium.launch() as browser:
+            page = browser.new_page(viewport={"width": 1440, "height": 980}, locale="zh-CN", device_scale_factor=1)
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            with running(command, project, port, "/api/batches", env) as base:
                 page.goto(base)
                 exercise(page, token)
+                case_batch = investigate(page, token, handler_token)
                 cross_day(page, token)
-                assert not errors, errors
-    print("PASS recon-desk: handoff, 13-column CSV, two-day receipt, personal confirmation, both batches and mobile layout")
+                page.goto("about:blank")
+            with running(command, project, port, "/api/batches", env) as base:
+                page.goto(base + "/#" + case_batch)
+                expect(page.locator("#batchList")).to_have_value(case_batch)
+                expect(page.locator("#followupCount")).to_have_text("0")
+                page.get_by_role("button", name="调查记录").click()
+                expect(page.locator("#closedRef")).to_have_text("CLR-5521")
+                expect(page.locator("#investigationOwner")).to_contain_text(HANDLER)
+                expect(page.locator("#reviewIdentity")).to_contain_text(REVIEWER)
+                check_mobile_layout(page)
+            assert not errors, errors
+    print("PASS recon-desk: handoff, 18-column CSV, named investigation, service restart, cross-day receipts and mobile layout")
 
 
 if __name__ == "__main__":

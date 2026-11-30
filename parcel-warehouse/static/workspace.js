@@ -6,7 +6,8 @@ const pages = {
   analytics: ["履约分析", "按发运日期和站点比较准点率、签收耗时及每日趋势。"],
   streams: ["事件流", "按偏移提交扫描事件，查看断点续传和重复提交的处理结果。"],
   diagnostics: ["诊断记录", "回看规则 Agent 在运行当时读取的指标、运单与扫描证据。"],
-  handoffs: ["异常交接", "按负责班组跟进异常运单，对照最新签收状态和交接记录。"]
+  handoffs: ["异常交接", "按负责班组跟进异常运单，对照最新签收状态和交接记录。"],
+  followups: ["签收催办", "先处理逾期最久的运单，再查看临近承诺时刻的未签收件。"]
 };
 const kinds = {SHIPPED: "发运", ARRIVED: "到站", DELIVERED: "签收"};
 let historyRows = [];
@@ -153,7 +154,7 @@ async function showRevisions(day) {
 $("close-lineage").onclick = () => $("lineage-dialog").close();
 function renderHistory(activeId) {
   const buttons = historyRows.map(run => {
-    const b = node("button",run.day + " · 履约诊断","history-item");
+    const b = node("button",run.day + (run.kind === "followup" ? " · 催办取证" : " · 履约诊断"),"history-item");
     b.type = "button";
     b.setAttribute("aria-pressed",String(activeId === run.id));
     b.append(node("small",localTime(run.created_at)));
@@ -164,8 +165,13 @@ function renderHistory(activeId) {
 }
 function renderReport(result) {
   const metrics = result.metrics;
-  const parts = [node("h3",result.day + " · 诊断快照"), node("small",localTime(result.created_at)),
+  const parts = [node("h3",result.day + (result.kind === "followup" ? " · 催办取证" : " · 诊断快照")), node("small",localTime(result.created_at)),
                  node("p",result.summary,"report-summary")];
+  if (result.kind === "followup") {
+    parts.push(node("p","判断时刻（UTC+8）" + localTime(result.reference_at) + " · 承诺签收 " + localTime(result.promised_at)),
+               node("p",(result.mode === "reference" ? "指定基准" : "查询时钟") +
+                 " · 临期窗口 " + result.window_minutes + " 分钟 · 队列生成 " + localTime(result.generated_at)));
+  }
   if (metrics) parts.push(node("p","分区 v" + metrics.revision + "　·　发运 " + metrics.shipped + " 件　·　签收 " + metrics.delivered + " 件　·　准点率 " + percent(metrics.on_time, metrics.delivered)));
   for (const finding of result.findings) {
     const item = node("details",null,"finding");
@@ -211,6 +217,7 @@ async function navigate() {
   if (page === "analytics") await loadAnalytics();
   if (page === "streams") await loadStreams();
   if (page === "handoffs") await loadHandoffs(id);
+  if (page === "followups") await refreshFollowups();
   if (page === "diagnostics") {
     const rows = await api("investigations");
     if (version !== viewGeneration) return;

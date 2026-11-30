@@ -4,10 +4,13 @@ const factLabels = {unknown:"无有效发运", in_transit:"在途", on_time:"准
 const actionLabels = {create:"建单", transfer:"转交", close:"结案", reopen:"重新打开"};
 let caseSource, caseTeams = [], caseGeneration = 0;
 
-async function prepareCase(source, parcel) {
+function prepareCase(source, parcel) {
+  return prepareHandoff("handoffs", {investigation_id:source, parcel_id:parcel});
+}
+async function prepareHandoff(path, body) {
   if (!caseTeams.length) caseTeams = (await api("handoffs")).teams;
-  caseSource = {investigation_id:source, parcel_id:parcel};
-  $("case-parcel").textContent = parcel + " · 已有工单将直接打开。";
+  caseSource = {path,body};
+  $("case-parcel").textContent = body.parcel_id + " · 已有工单将直接打开。";
   $("case-team").replaceChildren(...caseTeams.map(team => new Option(team, team)));
   message("case-create-error", "");
   $("case-dialog").showModal();
@@ -18,7 +21,7 @@ $("case-create").onsubmit = async event => {
   const button = event.submitter;
   button.disabled = true;
   try {
-    const entry = await api("handoffs", {...caseSource, team:$("case-team").value});
+    const entry = await api(caseSource.path, {...caseSource.body, team:$("case-team").value});
     $("case-dialog").close();
     location.hash = "handoffs/" + entry.id;
   } catch (error) { message("case-create-error", error.message); }

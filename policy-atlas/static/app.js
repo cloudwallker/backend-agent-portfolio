@@ -1,9 +1,11 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const states = {answered:"已有依据", conflict:"条款待核", insufficient:"依据不足", failed:"运行失败"};
-const reviewStates = {pending:"待处理", resolved:"已办结"};
+const reviewStates = {pending:"待处理", awaiting_documents:"待补件", resolved:"已办结"};
 const decisions = {guidance:"给出执行意见", request_documents:"要求补充材料"};
 let activeRun = null;
+let activeReview = null;
+let returningReview = null;
 let replaySource = "history";
 let queuePage = 1;
 let queueRequest = 0;
@@ -62,6 +64,13 @@ async function showDocument(id) {
 async function refreshDocuments() {
   const docs = await api("/api/documents");
   $("doc-count").textContent = docs.length;
+  const selected = new Set(Array.from($("supplement-docs").selectedOptions, o => o.value));
+  $("supplement-docs").replaceChildren();
+  for (const d of docs) {
+    const choice = new Option(d.title + " · " + validity(d) + " · #" + d.id, d.id);
+    choice.selected = selected.has(choice.value);
+    $("supplement-docs").add(choice);
+  }
   for (const [id,list] of [["preview",docs.slice(0,3)],["library-docs",docs]]) {
     $(id).replaceChildren();
     for (const d of list) {
@@ -75,6 +84,9 @@ async function refreshDocuments() {
 }
 function renderRun(run) {
   activeRun = run;
+  activeReview = null;
+  $("supplement-form").reset();
+  $("parent-case").hidden = !run.review_parent_id;
   $("review-panel").hidden = true;
   $("review-feedback").hidden = true;
   $("review-form").reset();
@@ -122,7 +134,7 @@ function renderRun(run) {
     li.append(el("b",labels[step.tool]+"　"),el("code",step.tool),el("div",step.observation+" · "+step.elapsed_ms+" ms"));
     $("trace").append(li);
   }
-  if (run.status === "conflict" || run.status === "insufficient") {
+  if (!run.review_parent_id && (run.status === "conflict" || run.status === "insufficient")) {
     return refreshReview(run.id);
   }
 }
@@ -146,19 +158,35 @@ async function replay(id, source = "history") {
 }
 function displayReview(id, review) {
   if (activeRun?.id !== id) return;
+  activeReview = review;
   $("review-panel").hidden = false;
   $("review-state").textContent = review ? reviewStates[review.state] : "未提交";
   $("open-review").hidden = Boolean(review);
   $("review-form").hidden = review?.state !== "pending";
-  $("review-record").hidden = review?.state !== "resolved";
+  $("review-record").hidden = !review?.decision;
+  $("supplement-form").hidden = review?.state !== "awaiting_documents";
+  $("supplement-history").hidden = !review?.supplements.length;
+  $("supplement-rounds").replaceChildren();
+  for (const item of review?.supplements || []) {
+    const panel = el("article", undefined, "supplement-round");
+    panel.append(el("strong", "第 " + item.revision + " 次复查 · " + states[item.status]),
+                 el("p",item.reviewer + "　·　" + item.note));
+    for (const doc of item.documents) {
+      panel.append(button("补入：" + doc.title + " · " + validity(doc), () => showDocument(doc.id), "text"), el("br"));
+    }
+    panel.append(el("p",item.answer), el("small", item.closes_case ? "补件已成为有效引用，复核单办结。" :
+      "本轮未能以补件形成确定依据，可继续从原单补充制度。"),
+      button("回放本轮 " + item.citations.length + " 条引用与工具轨迹 →", () => replay(item.run_id), "text"));
+    $("supplement-rounds").append(panel);
+  }
   if (review?.state === "pending") {
     $("review-opened").textContent = "提交于 " + new Date(review.opened_at).toLocaleString("zh-CN");
   }
-  if (review?.state === "resolved") {
+  if (review?.decision) {
     $("review-outcome").textContent = decisions[review.decision];
     $("review-opinion").textContent = review.note;
     const time = new Date(review.resolved_at).toLocaleString("zh-CN");
-    $("review-meta").textContent = "经办署名　" + review.reviewer + "　·　办结于 " + time;
+    $("review-meta").textContent = "经办署名　" + review.reviewer + "　·　记录于 " + time;
   }
 }
 async function refreshReview(id) {
@@ -173,19 +201,55 @@ async function saveReview(submit, suffix, data) {
   try {
     const result = await api("/api/runs/" + id + "/review" + suffix, data);
     displayReview(id, result.review);
+    if (activeRun?.id === id && suffix === "/supplements") $("supplement-form").reset();
     await refreshHistory();
   } catch (e) {
     if (activeRun?.id === id) {
       $("review-feedback").textContent = e.message;
       $("review-feedback").hidden = false;
       // Another operator may have completed the review between opening and saving.
-      try { await refreshReview(id); } catch { /* Keep the original failure visible. */ }
+      try {
+        await refreshReview(id);
+        if (suffix === "/supplements" && activeReview?.revision > data.expected_revision) {
+          $("supplement-form").reset();
+          $("review-feedback").textContent += " 原单已更新，请先核对最新复查记录。";
+        }
+      } catch { /* Keep the original failure visible. */ }
     }
   } finally {
     submit.disabled = false;
   }
 }
 $("open-review").addEventListener("click", e => saveReview(e.currentTarget, "", {}));
+$("parent-case").addEventListener("click", () => replay(activeRun.review_parent_id,"reviews").catch(e => error(e.message)));
+$("supplement-form").addEventListener("submit", e => {
+  e.preventDefault();
+  saveReview($("submit-supplement"), "/supplements", {
+    expected_revision:activeReview.revision,
+    document_ids:Array.from($("supplement-docs").selectedOptions, o => Number(o.value)),
+    reviewer:$("supplement-reviewer").value, note:$("supplement-note").value
+  });
+});
+$("import-supplement").addEventListener("click", () => {
+  returningReview = {id:activeRun.id, selected:Array.from($("supplement-docs").selectedOptions, o => o.value),
+                     reviewer:$("supplement-reviewer").value,note:$("supplement-note").value};
+  page("library");
+  $("return-case").hidden = false;
+  $("title").focus();
+});
+async function returnToCase(newId) {
+  const draft = returningReview;
+  if (!draft) return;
+  returningReview = null;
+  $("return-case").hidden = true;
+  await replay(draft.id,"reviews");
+  if (newId) draft.selected.push(String(newId));
+  for (const opt of $("supplement-docs").options) opt.selected = draft.selected.includes(opt.value);
+  $("supplement-reviewer").value = draft.reviewer;
+  $("supplement-note").value = draft.note;
+  if (!$("supplement-form").hidden) $("supplement-docs").focus();
+}
+$("return-case").addEventListener("click", () => returnToCase().catch(e => error(e.message)));
 $("review-form").addEventListener("submit", e => {
   e.preventDefault();
   saveReview($("resolve-review"), "/resolve", {
@@ -207,7 +271,7 @@ async function refreshQueue() {
   for (const item of result.items) {
     const row = button("", () => replay(item.run_id, "reviews"), "history-row");
     const date = item.travel_date ? "出差 " + item.travel_date : "未指定出差日期";
-    const disposition = item.state === "resolved" ? " · " + decisions[item.decision] : "";
+    const disposition = item.decision ? " · " + decisions[item.decision] : "";
     const opened = new Date(item.opened_at).toLocaleString("zh-CN");
     row.append(el("span",item.question), el("small",date + " · " + states[item.status] + disposition + " · 提交于 " + opened + "　→"));
     $("queue-list").append(row);
@@ -233,13 +297,17 @@ async function refreshHistory() {
   for (const r of runs) {
     const row = button("",() => replay(r.id),"history-row");
     const trip = r.travel_date ? "出差 " + r.travel_date + " · " : "";
-    const review = r.review_state ? " · 复核" + reviewStates[r.review_state] : "";
+    const review = r.review_parent_id ? " · 补件复查" : (r.review_state ? " · 复核" + reviewStates[r.review_state] : "");
     const role = r.applicant_role ? r.applicant_role + " · " : "";
     row.append(el("span",r.question),el("small",trip + role + states[r.status]+ review +" · "+new Date(r.created).toLocaleString("zh-CN")));
     $("history-list").append(row);
   }
 }
-document.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click",() => page(b.dataset.page)));
+document.querySelectorAll("[data-page]").forEach(b => b.addEventListener("click",() => {
+  returningReview = null;
+  $("return-case").hidden = true;
+  page(b.dataset.page);
+}));
 document.querySelectorAll(".examples button").forEach(b => b.addEventListener("click",() => {
   $("question").value = b.textContent;
   $("question").focus();
@@ -279,6 +347,7 @@ $("import-form").addEventListener("submit",async event => {
     $("import-msg").textContent = (doc.created ? "已保存" : "已存在相同版本")+"，共 "+doc.clause_count+" 条。";
     await refreshDocuments();
     event.target.reset();
+    if (returningReview) await returnToCase(doc.id);
   } catch(e) {error(e.message);}
 });
 Promise.all([refreshDocuments(),refreshHistory(),api("/api/config").then(c => {

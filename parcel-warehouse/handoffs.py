@@ -43,6 +43,13 @@ def log_event(db, case_id, version, action, team, note, stamp):
     db.execute("INSERT INTO handoff_event VALUES (?,?,?,?,?,?)", (case_id, version, action, team, note, stamp))
 
 
+def create_case(db, parcel, source, title, team, stamp):
+    case_id = db.execute("INSERT INTO handoff(parcel_id,investigation_id,finding,team,status,version,updated_at) "
+                         "VALUES (?,?,?,?,'open',1,?)", (parcel, source, title, team, stamp)).lastrowid
+    log_event(db, case_id, 1, "create", team, "", stamp)
+    return case_view(db, case_id)
+
+
 def register_handoffs(app, path):
     @app.get("/api/handoffs")
     def handoff_list():
@@ -77,11 +84,7 @@ def register_handoffs(app, path):
             prior = db.execute("SELECT id FROM handoff WHERE parcel_id=?", (parcel,)).fetchone()
             if prior:
                 return jsonify(case_view(db, prior[0])), 200
-            stamp = now()
-            case_id = db.execute("INSERT INTO handoff(parcel_id,investigation_id,finding,team,status,version,updated_at) "
-                                 "VALUES (?,?,?,?,'open',1,?)", (parcel, source, finding["title"], team, stamp)).lastrowid
-            log_event(db, case_id, 1, "create", team, "", stamp)
-            return jsonify(case_view(db, case_id)), 201
+            return jsonify(create_case(db, parcel, source, finding["title"], team, now())), 201
 
     @app.post("/api/handoffs/<int:case_id>/actions")
     def update_handoff(case_id):

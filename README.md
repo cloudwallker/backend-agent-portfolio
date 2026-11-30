@@ -6,28 +6,28 @@ Three independent full-stack applications follow an exception from the original 
 
 ## Recon Desk · Finance shift handover
 
-A store closes Monday with a CNY 580 order outstanding. The matching bank receipt arrives on Tuesday. A reviewer can open either batch, inspect both records and confirm the link under an individual reviewer identity. Each day's reconciliation remains available. Same-day split payments still follow the discrepancy review and shift handover process. Built with Spring Boot, JDBC, H2 and MySQL 8.4. [Application and reviewer setup](recon-desk/README.md)
+A store closes Monday with a CNY 580 order outstanding. When Tuesday’s bank receipt arrives, a reviewer can link the two records from either batch. If a discrepancy needs investigation, the next shift can see who claimed it and which voucher supports closure. The original referral and the investigator’s conclusion appear separately in the detailed handover CSV. Built with Spring Boot, JDBC, H2 and MySQL 8.4. [Application and reviewer setup](recon-desk/README.md)
 
-![Cross-day receipt and confirmed reconciliation](verification/previews/recon-cross-day.png)
+![Investigation owner, closure voucher and original referral](verification/previews/recon-investigation.png)
 
 ## Policy Atlas · Travel expense review
 
-A Guilin travel policy sets a CNY 580 hotel limit for project leads and explicitly excludes interns. The agent checks the trip date and the traveller's role before giving a rate, asks for a role when it could change the answer, and records the clauses used in its decision. A claims handler can refer a conflict or missing policy to human review and replay the original evidence later. Built with Flask and SQLite, with an offline planner and optional model-driven tools. [Application and review workflow](policy-atlas/README.md)
+A Guilin policy sets a CNY 580 hotel limit for project leads and excludes interns. The agent checks the trip date and the traveller’s role before quoting a rate. If a policy is missing, a claims handler can request it, attach the version received and rerun the original question on the same case. Each round records its own conclusion and citations alongside the original answer. Built with Flask and SQLite, with an offline planner and optional model-driven tools. [Application and review workflow](policy-atlas/README.md)
 
-![Traveller role clarification and clause applicability](verification/previews/policy-audience.png)
+![A claim reviewed again with a newly supplied policy](verification/previews/policy-supplement.png)
 
 ## Parcel Warehouse · Operations handover
 
-A station submits yesterday's delivery scans after its daily report was published. Operations can trace the revised partition to the parcel and source row, then route an exception to dispatch, station operations or customer service. The case displays its original diagnosis alongside the current delivery status, and retains notes when the case is closed or reopened. Built with Flask, SQLite, SQL reporting and offset-tracked event ingestion. [Application and parcel workflow](parcel-warehouse/README.md)
+A dispatcher needs every unsigned parcel that is overdue or approaching its promised delivery time. The worklist sorts them by deadline and lets the dispatcher assign a parcel from any page. If a station later uploads a timely delivery scan, a refreshed worklist drops the parcel while its case keeps the evidence that prompted the call. Built with Flask, SQLite, SQL reporting and offset-tracked event ingestion. [Application and parcel workflow](parcel-warehouse/README.md)
 
-![Parcel exception handover and evidence](parcel-warehouse/verification/previews/handoff.png)
+![Deadline worklist and parcel handover](parcel-warehouse/verification/previews/followups.png)
 
 ## Benchmark results
 
 | Application | Results on synthetic fixtures |
 | --- | --- |
 | Recon Desk | On MySQL 8.4, 10,000 synthetic groups produced 1,000 review cases. The rules found 250 split payments that a net-amount check missed. [Counts and baseline](verification/results/recon_metrics.json) |
-| Policy Atlas | On the 12 labelled claims cases, a top-hit lookup passed 4 and the current offline agent passed 11. One paraphrased request for two ferry receipts still went unanswered. [Case-by-case scores](policy-atlas/metrics.json) |
+| Policy Atlas | On the same 12 labelled claims, a top-hit lookup passed 4, the prior offline agent passed 11 and the current agent passed 12. Both phrasings of the ferry question now return the two required documents and their sources. [Case-by-case scores](policy-atlas/metrics.json) |
 | Parcel Warehouse | With 20,520 scans across 90 shipping days, backfilling 36 signatures revised 3 daily partitions. All 10,800 parcel facts matched a separate rebuild. [Per-run measurements](parcel-warehouse/verification/results/warehouse_metrics.json) |
 | Next-day receipts | All 20 eligible pairs were confirmed and 46 negative cases were rejected. Eight competing confirmations produced one link; 154 original reconciliation entries across 10 batches were preserved. [MySQL measurements](verification/results/cross_day_metrics.json) |
 | Traveller eligibility | On a separate 12-case role and date fixture, the previous offline agent passed 5 and the current version passed 12. Confident answers on the 8 cases requiring clarification, abstention or conflict reporting fell from 5 to 0. [Version comparison](verification/results/applicant_scope_metrics.json) |
@@ -68,6 +68,7 @@ For a team trial, place the services behind an access-controlled HTTPS gateway. 
 
 | Workflow | Reproducible check |
 | --- | --- |
+| Shift handover | Eight investigators compete for one case. Eight identical valid supplements create one rerun. A delivery backfill removes the eighth parcel from the next overdue worklist and preserves its handover evidence. [HTTP fixtures and assertions](verification/measure_followups.py) · [Recorded results](verification/results/followup_metrics.json) |
 | Concurrent imports and approvals | Eight simultaneous reviews of one case produce one decision and one attributed event. Replaying the same decision as the same reviewer succeeds; replay under a different identity yields HTTP 409. |
 | Process recovery | Independent HTTP checks start temporary application processes, persist a queued job and restart. MySQL checks exercise the InnoDB profile on a dedicated MySQL instance. |
 | Evidence selection | In the 18-question offline fixture, a top-hit baseline answered 9 of the 10 insufficient-evidence cases incorrectly. The conditional verifier answered none of those 10 incorrectly; both methods retrieved the 7 answerable cases. The remaining conflict case retains two citations. |

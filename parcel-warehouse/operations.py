@@ -21,6 +21,8 @@ SCHEMA_PROBES = (
     "SELECT source,start_offset,batch_id,result FROM stream_chunk LIMIT 1",
     "SELECT id,parcel_id,status,version FROM handoff LIMIT 1",
     "SELECT handoff_id,version,action FROM handoff_event LIMIT 1",
+    "SELECT id,generated_at,reference_at FROM followup_query LIMIT 1",
+    "SELECT query_id,position,ship_id,last_id FROM followup_item LIMIT 1",
 )
 
 # A single SELECT gives one committed snapshot even while new chunks arrive.

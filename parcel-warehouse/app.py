@@ -12,6 +12,7 @@ from pathlib import Path
 from flask import Flask, abort, jsonify, request
 
 from analytics import register_analytics
+from followups import register_followups
 from handoffs import register_handoffs
 from investigator import investigate
 from operations import register_operations
@@ -56,6 +57,7 @@ def create_app(database=None, seed=None):
     register_stream(app, path)
     register_operations(app, path)
     register_handoffs(app, path)
+    register_followups(app, path)
 
     def payload():
         data = request.get_json(silent=True)
@@ -146,7 +148,8 @@ def create_app(database=None, seed=None):
                     [
                         dict(r)
                         for r in db.execute(
-                            "SELECT id,day,created_at FROM investigation ORDER BY created_at DESC LIMIT 100"
+                            "SELECT id,day,created_at,json_extract(snapshot,'$.kind') AS kind "
+                            "FROM investigation ORDER BY created_at DESC LIMIT 100"
                         )
                     ]
                 )

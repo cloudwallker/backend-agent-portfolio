@@ -26,7 +26,12 @@ public class Models {
                         String kind, String issueId, String decision, String note, String reviewedBy,
                         String reviewIdentity, OffsetDateTime decidedAt) {}
     public record Event(long id, String tool, String detail, OffsetDateTime at) {}
-    public record Detail(Batch batch, Run run, List<Entry> entries, List<Event> trace) {}
+    public record Investigation(String issueId,String state,String assignee,OffsetDateTime claimedAt,
+                                String evidenceRef,String note,OffsetDateTime closedAt) {}
+    public record ClaimRequest() {}
+    public record Closure(String evidenceRef,String note) {}
+    public record Detail(Batch batch, Run run, List<Entry> entries, List<Event> trace,
+                         List<Investigation> investigations,int followupCount) {}
     public record Reviewer(String mode, String reviewer, boolean canApprove) {}
     public record Decision(String action, String note) {}
     public record Id(String id) {}

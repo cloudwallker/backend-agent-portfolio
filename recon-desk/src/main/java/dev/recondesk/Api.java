@@ -16,7 +16,9 @@ public class Api {
     private final JdbcTemplate db;
     private final ReviewAccess access;
     private final CrossDay crossDay;
-    Api(Ledger ledger, JdbcTemplate db, ReviewAccess access,CrossDay crossDay) {
+    private final Investigations investigations;
+    Api(Ledger ledger, JdbcTemplate db, ReviewAccess access,CrossDay crossDay,Investigations investigations) {
+        this.investigations=investigations;
         this.crossDay=crossDay;
         this.ledger=ledger;
         this.db=db;
@@ -40,8 +42,10 @@ public class Api {
         return crossDay.confirm(input,access.require(auth));
     }
     @GetMapping("/batches/{id}/handoff.csv")
-    public org.springframework.http.ResponseEntity<byte[]> handoff(@PathVariable String id) {
-        byte[] csv=ledger.handoff(id);
+    public org.springframework.http.ResponseEntity<byte[]> handoff(@PathVariable String id,
+            @RequestParam(defaultValue="standard") String view) {
+        if (!List.of("standard","investigation").contains(view)) throw Ledger.bad("不支持的交接单格式");
+        byte[] csv=ledger.handoff(id,"investigation".equals(view));
         return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
             .contentType(org.springframework.http.MediaType.parseMediaType("text/csv;charset=UTF-8"))
             .header("Content-Disposition","attachment; filename=\"recon-handoff-"+id.replaceAll("[^A-Za-z0-9-]","_")+".csv\"")
@@ -52,6 +56,18 @@ public class Api {
     public List<Payment> evidence(@PathVariable String id,@RequestParam String orderRef) {
         return db.query("SELECT bank_ref,order_ref,cents FROM payment_lines WHERE batch_id=? AND order_ref=? ORDER BY bank_ref",
             (rs,i)->new Payment(rs.getString(1),rs.getString(2),rs.getLong(3)),id,orderRef);
+    }
+    @GetMapping("/issues/{id}/investigation")
+    public Investigation investigation(@PathVariable String id) { return investigations.view(id); }
+    @PostMapping("/issues/{id}/investigation/claim")
+    public Investigation claim(@PathVariable String id,@RequestBody(required=false) ClaimRequest input,
+            @RequestHeader(value="Authorization",required=false) String auth) {
+        return investigations.claim(id,access.require(auth));
+    }
+    @PostMapping("/issues/{id}/investigation/close")
+    public Investigation close(@PathVariable String id,@RequestBody Closure input,
+            @RequestHeader(value="Authorization",required=false) String auth) {
+        return investigations.close(id,access.require(auth),input);
     }
     @PostMapping("/issues/{id}/decision") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void decide(@PathVariable String id,@RequestBody Decision input,

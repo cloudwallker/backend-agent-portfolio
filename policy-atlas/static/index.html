@@ -72,6 +72,7 @@
             </div>
             <p id="answer"></p>
             <div class="metadata" id="run-meta"></div>
+            <button id="parent-case" type="button" class="text" hidden>返回原复核单 →</button>
             <section id="scope-panel" hidden>
               <div class="sectionhead"><h3>人员适用范围</h3><span id="scope-role" class="pill"></span></div>
               <div id="scope-records"></div>
@@ -98,13 +99,28 @@
                 </div>
                 <label>经办意见<textarea id="review-note" required maxlength="1500" rows="3"
                   placeholder="记录本次报销如何处理，或写明需要补充的材料"></textarea></label>
-                <button class="primary" id="resolve-review">保存意见并办结</button>
+                <button class="primary" id="resolve-review">保存经办意见</button>
               </form>
               <div id="review-record" hidden>
                 <strong id="review-outcome"></strong>
                 <p id="review-opinion"></p>
                 <div class="metadata" id="review-meta"></div>
               </div>
+              <div id="supplement-history" hidden>
+                <h3>补件与复查记录</h3>
+                <div id="supplement-rounds"></div>
+              </div>
+              <form id="supplement-form" hidden>
+                <h3>登记补件并复查</h3>
+                <label for="supplement-docs">关联制度版本（可多选）</label>
+                <select id="supplement-docs" multiple required size="4"></select>
+                <button type="button" class="text" id="import-supplement">导入新的制度版本 →</button>
+                <label for="supplement-reviewer">补件经办署名</label>
+                <input id="supplement-reviewer" maxlength="64" required autocomplete="off">
+                <label for="supplement-note">补件说明</label>
+                <textarea id="supplement-note" maxlength="1500" rows="2" required placeholder="说明这份制度如何回应原单所需的材料"></textarea>
+                <button class="primary" id="submit-supplement">按原问题、日期和身份复查</button>
+              </form>
               <p id="review-feedback" class="error" role="alert" hidden></p>
             </section>
             <details open="">
@@ -127,6 +143,7 @@
           <div id="doc-detail"></div>
           <form class="panel" id="import-form">
             <h2>添加制度</h2>
+            <button type="button" class="text" id="return-case" hidden>返回补件单</button>
             <label for="title">制度名称</label>
             <input id="title" maxlength="100" placeholder="例如，华东地区差旅细则 · 2026 版" required=""/>
             <div class="date-fields">
@@ -152,7 +169,7 @@
           <p class="subtitle">核对提交复核的差旅问题，记录执行意见或所需材料。</p>
           <div class="queue-head">
             <label class="filter-label">状态
-              <select id="queue-state"><option value="pending">待处理</option><option value="resolved">已办结</option></select>
+              <select id="queue-state"><option value="pending">待处理</option><option value="awaiting_documents">待补件</option><option value="resolved">已办结</option></select>
             </label>
             <span id="queue-count" role="status"></span>
           </div>

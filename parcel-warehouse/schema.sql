@@ -60,6 +60,19 @@ CREATE TABLE IF NOT EXISTS investigation (
     id TEXT PRIMARY KEY, day TEXT NOT NULL, created_at TEXT NOT NULL, snapshot TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS investigation_created ON investigation(created_at DESC);
+CREATE INDEX IF NOT EXISTS pending_deadline ON parcel_fact(promised_at,parcel_id) WHERE delivered_at IS NULL;
+CREATE TABLE IF NOT EXISTS followup_query (
+    id TEXT PRIMARY KEY, generated_at TEXT NOT NULL, reference_at TEXT NOT NULL,
+    mode TEXT NOT NULL, window_minutes INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS followup_generated ON followup_query(generated_at);
+CREATE TABLE IF NOT EXISTS followup_item (
+    query_id TEXT NOT NULL REFERENCES followup_query(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL, parcel_id TEXT NOT NULL, day TEXT NOT NULL,
+    promised_at TEXT NOT NULL, shipped_at TEXT NOT NULL, bucket TEXT NOT NULL,
+    ship_id TEXT NOT NULL REFERENCES scan_event(event_id), last_id TEXT NOT NULL REFERENCES scan_event(event_id),
+    PRIMARY KEY(query_id,position), UNIQUE(query_id,parcel_id)
+);
 CREATE TABLE IF NOT EXISTS handoff (
     id INTEGER PRIMARY KEY, parcel_id TEXT NOT NULL UNIQUE,
     investigation_id TEXT NOT NULL REFERENCES investigation(id),

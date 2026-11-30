@@ -56,4 +56,12 @@ CREATE TABLE IF NOT EXISTS cross_day_links (
   UNIQUE(merchant,channel,order_ref), UNIQUE(merchant,channel,bank_ref),
   FOREIGN KEY(order_issue_id) REFERENCES issues(id), FOREIGN KEY(payment_issue_id) REFERENCES issues(id)
 );
+CREATE TABLE IF NOT EXISTS investigations (
+  issue_id VARCHAR(36) PRIMARY KEY, assignee VARCHAR(80) NOT NULL,
+  claimed_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  evidence_ref VARCHAR(96), close_note VARCHAR(500), closed_at TIMESTAMP WITH TIME ZONE NULL,
+  FOREIGN KEY(issue_id) REFERENCES issues(id),
+  CHECK ((closed_at IS NULL AND evidence_ref IS NULL AND close_note IS NULL) OR
+         (closed_at IS NOT NULL AND evidence_ref IS NOT NULL AND close_note IS NOT NULL))
+);
 

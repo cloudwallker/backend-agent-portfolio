@@ -117,8 +117,10 @@ def create_app(database=None, overrides=None):
         if request.method == "GET":
             with store.connect(app.config["DB"]) as db:
                 rows = db.execute("""
-                    SELECT r.id,r.created,r.mode,r.status,r.question,r.travel_date,r.applicant_role,v.state AS review_state
-                    FROM runs r LEFT JOIN reviews v ON v.run_id=r.id
+                    SELECT r.id,r.created,r.mode,r.status,r.question,r.travel_date,r.applicant_role,
+                           v.state AS review_state,s.parent_id AS review_parent_id
+                    FROM runs r LEFT JOIN review_cases v ON v.run_id=r.id
+                                LEFT JOIN review_supplements s ON s.run_id=r.id
                     ORDER BY r.created DESC,r.id LIMIT 50
                 """)
                 return jsonify([dict(row) for row in rows])

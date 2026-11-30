@@ -8,11 +8,12 @@
   <script defer src="/static/workspace.js"></script>
   <script defer src="/static/analysis-streams.js"></script>
   <script defer src="/static/handoffs.js"></script>
+  <script defer src="/static/followups.js"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#overview" aria-label="Parcel Warehouse 总览"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Parcel Warehouse</a>
-    <nav aria-label="工作区"><a href="#overview">履约总览</a><a href="#analytics">履约分析</a><a href="#ingest">数据接入</a><a href="#streams">事件流</a><a href="#diagnostics">诊断记录</a><a href="#handoffs">异常交接</a></nav>
+    <nav aria-label="工作区"><a href="#overview">履约总览</a><a href="#analytics">履约分析</a><a href="#ingest">数据接入</a><a href="#streams">事件流</a><a href="#diagnostics">诊断记录</a><a href="#followups">签收催办</a><a href="#handoffs">异常交接</a></nav>
   </header>
   <main>
     <div class="hero"><div><h1 id="title">履约总览</h1><p id="subtitle">按发运日追踪签收进度、准点表现和异常运单。</p></div><button type="button" id="open-import" class="primary">导入扫描事件</button></div>
@@ -85,6 +86,22 @@
     <section id="diagnostics" hidden>
       <div class="reports"><section class="card"><div class="heading"><h2>运行历史</h2></div><div id="history" class="list"></div></section>
         <section class="card" id="report"><div class="heading"><h2>诊断详情</h2></div><div id="report-body" class="list"><p class="empty">选择左侧记录，或从履约总览运行诊断。</p></div></section></div>
+    </section>
+    <section id="followups" hidden>
+      <form id="queue-form" class="filter-row">
+        <label>判断时刻<select id="queue-mode"><option value="live">服务器当前时刻</option><option value="reference">指定时刻（UTC+8）</option></select></label>
+        <label id="queue-ref-label" hidden>基准时刻（UTC+8）<input id="queue-reference" type="datetime-local" step="1"></label>
+        <label>临期窗口（分钟）<input id="queue-window" type="number" min="1" max="1440" required value="30"></label>
+        <button type="submit" class="dark">刷新队列</button>
+      </form>
+      <div class="queue-guide"><span>按现在已入仓的未签收事实计算。指定时刻用于比较承诺时限，翻页沿用同一次结果。</span>
+        <div class="inline-actions"><button id="queue-sample" type="button">导入催办样例</button><button id="queue-receipt" type="button">补录样例回单</button></div>
+      </div>
+      <p id="queue-error" class="inline-error" role="alert" hidden></p>
+      <section class="card"><div class="heading"><div><h2>待跟进运单</h2><small id="queue-stamp"></small></div><div id="queue-counts" aria-live="polite"></div></div>
+        <div class="table-wrap" tabindex="0" aria-label="催办运单"><table><thead><tr><th>运单</th><th>优先级</th><th>承诺签收（UTC+8）</th><th>最近扫描</th><th>交接</th></tr></thead><tbody id="queue-rows"></tbody></table></div>
+        <div class="queue-pager"><span id="queue-range"></span><div class="inline-actions"><button id="queue-prev" type="button">上一页</button><button id="queue-next" type="button">下一页</button></div></div>
+      </section>
     </section>
     <section id="handoffs" hidden>
       <div class="reports">

@@ -69,7 +69,21 @@ def samples():
         "initial_csv": as_csv(initial),
         "late_csv": as_csv(backfill),
         "stations_csv": station_sample(),
+        "followup": followup_sample(),
     }
+
+
+def followup_sample():
+    rows = []
+    for i in range(1,11):
+        parcel = f"QUEUE-{i:03d}"
+        promised = "09:00" if i <= 8 else "10:20"
+        station = "南城中转站" if i % 2 else "东城配送站"
+        rows.append((parcel+"-S",parcel,"SHIPPED","2026-11-05T06:00:00+08:00",
+                     f"2026-11-05T{promised}:00+08:00","中心发运仓"))
+        rows.append((parcel+"-A",parcel,"ARRIVED","2026-11-05T08:30:00+08:00","",station))
+    receipt = ("QUEUE-008-D","QUEUE-008","DELIVERED","2026-11-05T08:55:00+08:00","","东城配送站")
+    return {"reference_at":"2026-11-05T10:00:00+08:00","scans_csv":as_csv(rows),"receipt_csv":as_csv([receipt])}
 
 
 def station_sample():

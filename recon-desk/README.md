@@ -1,8 +1,8 @@
 # 衡账 · Recon Desk
 
-衡账是日终对账与交班工作台。财务人员核对订单和银行流水，处理少收、缺款及拆分入账。昨天记为缺款的订单今天到账时，可凭银行流水跨日核销，在两个批次回查确认人及处理依据，并导出更新后的交接单。
+衡账是日终对账与交班工作台。财务人员核对订单和银行流水，将待查差异转交给下一班。经办人可用个人身份受理调查，凭渠道回函或清算凭证结案。昨天记为缺款的订单今天到账时，也可用银行流水跨日核销，在两个批次回查依据。
 
-Recon Desk reconciles orders with bank receipts and gives the next shift a list of unresolved items. When a missing receipt arrives on a later business day, a reviewer can link it to the original order using the bank reference and matching amount. Both daily snapshots remain intact, and either batch shows who confirmed the link and why.
+Recon Desk reconciles orders with bank receipts and gives the next shift a list of unresolved items. A named handler can claim an escalated discrepancy and close it with a clearing reference and written findings. The handover shows both the original referral and the investigation outcome. Late receipts can also be matched across business days while retaining both daily snapshots.
 
 Java 17+ · Spring Boot 3.5 · Spring JDBC · H2 / MySQL 8.4 · JavaScript
 
@@ -20,7 +20,20 @@ java -jar target/recon-desk-1.0.0.jar
 1. 在默认批次中打开 `SO-704`。预期收款 580 元，银行有两笔各 290 元的入账。即使总额相等，仍需要核对拆单原因。
 2. 打开「导入批次」，点击「载入示例」后提交，再点击「开始核账」。也可以直接粘贴两份无表头的清单，金额单位为分，两份合计最多 2000 行。
 3. 点击「待复核」，打开一单，检查实收凭证，录入意见并确认差异或转交调查。「已处理」可回看意见，底部「任务轨迹」记录每次决策。页面刷新与服务重启后仍能回读。
-4. 交班时点击「交班待跟进」，查看仍待复核与已转交调查的单据。点击「导出交接单」下载本批次全部差异。CSV 依次排列待复核、已转交、已确认和跨日已核销记录，同一状态内按订单编号排列。
+4. 交班时点击「交班待跟进」，查看待复核、转交待接单和调查中的单据。已确认、跨日已核销及调查已结案的单据退出待跟进清单，仍可从「全部」回查和导出。
+
+## 受理调查与结案
+
+夜班复核员发现同一笔 580 元应收分两次入账，每笔 290 元。夜班先记录转交理由；次日渠道提供清单，日班经办人核对清单后结案。要跟做这个流程，先按下文配置两个个人令牌。
+
+1. 初审人在差异详情填写理由，点击「转交调查」。退出身份，以日班人员的令牌进入同一批次。
+2. 点击该行的「调查记录」和「受理调查」。接单人由服务端解析令牌确定，交班待跟进数此时保持不变。
+3. 经办人填写结案凭证号及结案意见，点击「提交结案」。凭证号引用业务系统中的渠道回函或清算记录，支持 1 至 96 个文字、数字及 `._:/-` 字符，须以文字或数字开头。意见支持 1 至 500 字。结案后可同时回读初审署名、转交理由、经办人、受理时间、结案凭证、意见和时间。
+4. 点击「导出交接单」，核对原审批和后续调查。详情接口的 `entries` 始终保存原日结分类、初始审批与意见，`investigations` 返回调查事实，`followupCount` 表示该批当前需交班跟进的差异数。
+
+![拆分入账的转交依据及日班经办人结案记录](../verification/previews/recon-investigation.png)
+
+H2 和 MySQL 均以差异行锁串行化受理和结案。调查表以差异单号为主键，状态写入与各自的审计事件同事务提交。已有转交单自动呈现为「待接单」，受理时才新增经办记录。相同经办人重复受理返回当前状态；重复提交同一凭证和意见返回原结案结果。其他人抢单返回 409，其他人提交结案返回 403，改写已结案件返回 409。
 
 ## 跨日到账核销
 
@@ -54,7 +67,7 @@ java -jar target/recon-desk-1.0.0.jar
 
 ## 审批身份
 
-默认使用「共享复核席」。能访问服务的使用者均可处理单批次差异，记录归属到席位。跨日核销要求个人身份。请在服务端环境变量 `RECON_REVIEWERS_JSON` 中配置“显示名 → 私有令牌”的 JSON 对象，再启动应用。显示名支持 1 至 40 个文字、数字、空格或 `_.-`，两端不能有空格。每人分配独立、高熵的随机令牌，限定 24 至 256 个字母、数字、下划线或连字符。令牌可从密码管理器生成。显示名是历史记录的稳定标识，轮换令牌时保留原名。
+默认使用「共享复核席」。能访问服务的使用者均可进行单批次初审，记录归属到席位。调查受理、结案和跨日核销要求个人身份。请在服务端环境变量 `RECON_REVIEWERS_JSON` 中配置“显示名 → 私有令牌”的 JSON 对象，再启动应用。显示名支持 1 至 40 个文字、数字、空格或 `_.-`，两端不能有空格。每人分配独立、高熵的随机令牌，限定 24 至 256 个字母、数字、下划线或连字符。令牌可从密码管理器生成。显示名是历史记录的稳定标识，轮换令牌时保留原名。
 
 在 PowerShell 7 中可以从密码管理器粘贴专用令牌，终端隐藏输入：
 
@@ -90,12 +103,15 @@ jdbc:mysql://127.0.0.1:3306/recon_desk?connectionTimeZone=UTC&forceConnectionTim
 | GET /api/batches | 按创建时间列出批次 |
 | POST /api/batches | 导入批次，要求 Idempotency-Key 请求头。可选的 merchant、channel、businessDate 三项一起提供 |
 | GET /api/batches/{id} | 读取批次、任务状态、核账明细与轨迹 |
-| GET /api/batches/{id}/handoff.csv | 下载已核账批次的差异交接单，权限同批次明细 |
+| GET /api/batches/{id}/handoff.csv | 按现状导出标准 13 列。页面使用 `?view=investigation` 下载 18 列详细版，追加调查经办人、受理时间、结案凭证号、结案时间、结案意见。两种格式均保留原始复核人和原始转交意见 |
 | GET /api/batches/{id}/cross-day | 返回本批次涉及的候选 candidates 和已核销 confirmed 记录，双方均可查 |
 | POST /api/cross-day/confirm | 使用个人 Bearer 令牌和 orderIssueId、paymentIssueId、note 确认候选，成功或同人同内容重放返回同一条记录（HTTP 200） |
 | POST /api/batches/{id}/runs | 幂等发起任务 |
 | GET /api/batches/{id}/payments?orderRef=SO-101 | 按该批次与订单号回查银行凭证 |
 | POST /api/issues/{id}/decision | 提交 action 与 note；action 取 APPROVE 或 ESCALATE，令牌模式要求 Authorization: Bearer 请求头 |
+| GET /api/issues/{id}/investigation | 读取已转交差异的 WAITING、CLAIMED 或 CLOSED 状态及经办详情，其他差异返回 409 |
+| POST /api/issues/{id}/investigation/claim | 以个人 Bearer 令牌受理，正文为 `{}` |
+| POST /api/issues/{id}/investigation/close | 经办人提交 `evidenceRef` 和 `note`。首次及同内容重放均返回 200 |
 
 身份接口返回 `mode`、`reviewer` 和 `canApprove`。令牌模式下，匿名查询返回 `TOKEN`、`null`、`false`。无效令牌或匿名提交审批返回 401。批次明细的 `reviewedBy` 是服务端认定的姓名或席位，`reviewIdentity` 为 `TOKEN`、`DEMO`，历史已办未知时为 `UNKNOWN`。`decidedAt` 是 UTC 审批时间。未审批时三个字段均为空。
 
@@ -153,5 +169,7 @@ python verification/bench_recon.py --mysql-bin "<MySQL 8.4 bin 目录>"
 
 `mvn test` 运行 Spring 上下文、MockMvc 与 H2 集成测试。覆盖五种匹配结果、无差异短路、输入拒绝、并发导入和启动、审批竞争，以及故障注入后的回滚、恢复与重试上限。审批和交接用例覆盖匿名访问与鉴权、旧席位重放、未知历史归属、未完成和空差异导出、金额符号、表格公式、引号、换行和审批时间。八位审核员同时提交相同意见时，测试核对获准人数、数据库中的姓名和审计条数。
 
-作品集根目录的 `python verification/browser_recon.py` 使用 Chromium 验证从导入到交班的完整操作，并逐列对照实际下载的 CSV。运行前请完成 `mvn package` 并安装 Playwright 及其 Chromium。
+单独运行 `mvn -Dtest=InvestigationTest test` 可验证调查状态、身份权限、保留初审、CSV 和并发重放。该套件已在 H2 和独立 MySQL 8.4.0 上执行。8 个不同经办人竞争同一调查，只有 1 人成功。胜出者并发重试结案 8 次，数据库仅保留一条受理审计与一条结案审计。要切换到 MySQL，使用上文的 profile 及凭据配置，并将 `INVESTIGATION_TEST_JDBC` 设置为专用测试库的 JDBC URL。
+
+作品集根目录的 `python verification/browser_recon.py` 使用 Chromium 实际完成两人交接、凭证结案、18 列 CSV 及跨日核销，并重启服务回查经办人和凭证。运行前请完成 `mvn package` 并安装 Playwright 及其 Chromium。
 

@@ -16,8 +16,8 @@
 <article><label>收支净差额</label><strong id="difference">—</strong><small>银行实收减订单应收</small></article>
 <article><label>待人工复核</label><strong id="open">—</strong><small id="issueCount">—</small></article></section>
 <section id="handoff" class="handoff" aria-labelledby="handoffTitle" hidden>
-<div class="handoff-heading"><span class="sheet-icon" aria-hidden="true">⇩</span><div><h2 id="handoffTitle">差异交接单</h2><small>按批次汇总差异、复核人及处理意见</small></div></div>
-<div class="handoff-states"><span>待复核 <b id="handoffOpen">0</b></span><span>已转交 <b id="handoffEscalated">0</b></span><span>已确认 <b id="handoffApproved">0</b></span><span id="crossTotal" hidden>跨日已核销 <b id="handoffCross">0</b></span></div>
+<div class="handoff-heading"><span class="sheet-icon" aria-hidden="true">⇩</span><div><h2 id="handoffTitle">差异交接单</h2><small>交班待跟进 <b id="followupCount">0</b> 张</small></div></div>
+<div class="handoff-states"><span>待复核 <b id="handoffOpen">0</b></span><span>待接调查 <b id="handoffEscalated">0</b></span><span id="claimedTotal" hidden>调查中 <b id="handoffClaimed">0</b></span><span id="closedTotal" hidden>调查结案 <b id="handoffClosed">0</b></span><span>已确认 <b id="handoffApproved">0</b></span><span id="crossTotal" hidden>跨日已核销 <b id="handoffCross">0</b></span></div>
 <a id="exportHandoff" class="download" download>导出交接单 <small>CSV</small></a></section>
 <section class="card cross-day" id="crossDay" aria-labelledby="crossTitle" hidden><div class="card-head"><div><h2 id="crossTitle">跨日到账核销</h2><small id="crossScope"></small></div><button id="crossRefresh">刷新候选</button></div>
 <p class="cross-sub">按商户、渠道、单号和金额核对晚到的银行凭证。</p><div id="crossRows"></div></section>
@@ -38,5 +38,10 @@
 <div id="crossEvidence"></div><p id="crossAccess"></p><form id="crossForm" hidden><label>核销依据<textarea id="crossNote" maxlength="500" rows="3" required placeholder="记录核对银行凭证的依据"></textarea></label><div class="actions"><button class="primary" type="submit">确认跨日核销</button></div></form><p id="crossError" class="form-error" role="alert"></p></dialog>
 <dialog id="reviewDialog"><div class="dialog-head"><h2 id="reviewTitle">流水详情</h2><button type="button" class="close" aria-label="关闭">×</button></div><p id="reviewIdentity"></p>
 <p id="reviewSummary"></p><div id="evidence"></div><form id="reviewForm"><label>处理意见<textarea id="note" rows="3" maxlength="500" required placeholder="记录复核依据"></textarea></label><div class="actions"><button name="action" value="ESCALATE">转交调查</button><button name="action" value="APPROVE" class="primary">确认差异</button></div></form>
-<p id="reviewError" class="form-error" role="alert"></p></dialog>
+<section id="investigationPanel" class="investigation-panel" hidden aria-labelledby="investigationTitle">
+<div class="investigation-head"><h3 id="investigationTitle">调查处理</h3><span class="tag" id="investigationState"></span></div>
+<p id="investigationOwner"></p><div id="investigationResult" hidden><small>结案凭证</small><b id="closedRef"></b><small>结案意见</small><p id="closedNote"></p><small id="closedTime"></small></div>
+<button type="button" id="claimInvestigation" class="primary" hidden>受理调查</button>
+<form id="closureForm" hidden><label>结案凭证号<input id="evidenceRef" maxlength="96" required placeholder="例如 CASE-0174"></label><label>结案意见<textarea id="closureNote" rows="3" maxlength="500" required placeholder="填写核对结果和处置依据"></textarea></label><div class="actions"><button type="submit" class="primary">提交结案</button></div></form>
+</section><p id="reviewError" class="form-error" role="alert"></p></dialog>
 </body></html>

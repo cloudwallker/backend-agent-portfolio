@@ -125,11 +125,15 @@ public class Ledger {
     }
 
     @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
-    public byte[] handoff(String id) {
+    public byte[] handoff(String id) { return handoff(id,false); }
+
+    @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
+    public byte[] handoff(String id,boolean investigationColumns) {
         Batch batch = findBatch(id);
         Run job = run(id);
         if (job == null || !"DONE".equals(job.stage())) throw conflict("核账完成后可导出交接单");
-        return HandoffCsv.encode(batch,readEntries(id),CrossDay.confirmedForBatch(db,id));
+        return HandoffCsv.encode(batch,readEntries(id),CrossDay.confirmedForBatch(db,id),
+            Investigations.forBatch(db,id),investigationColumns);
     }
 
     @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
@@ -150,7 +154,11 @@ public class Ledger {
                 if ("human_decision".equals(tool)) message=legacyEvents.getOrDefault(message,message);
                 return new Event(rs.getLong(1),tool,message,rs.getTimestamp(4).toInstant().atOffset(java.time.ZoneOffset.UTC));
             },id);
-        return new Detail(batch,run(id),entries,trace);
+        var investigations=Investigations.forBatch(db,id);
+        int open=(int)entries.stream().filter(e->"OPEN".equals(e.decision())).count();
+        int investigating=(int)investigations.stream().filter(item->!"CLOSED".equals(item.state())).count();
+        int linked=batch.merchant()==null ? 0 : CrossDay.confirmedForBatch(db,id).size();
+        return new Detail(batch,run(id),entries,trace,investigations,open+investigating-linked);
     }
 
     @Transactional

@@ -9,11 +9,11 @@
   "sha256": {
     "quality_cases.json": "ad8842dfbffa35034d5fe07b1945c89f059dd0674d3ba0ee5b7547b8c7ec3e4b",
     "measure_quality.py": "04b904dd787a1c7b157ccb1c5f4d95289256bd7a1cbce68977124f53bc4131da",
-    "retrieval.py": "b574bb214ddd3c56fe0835aa54102a0d2934e7c55bc55aea6b71af3c6bbfa75d",
+    "retrieval.py": "1ed9b71c0f954f5a9a7767b08e04e178bdfbdb9bd1145c177541e7c0a2b69559",
     "audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
-    "agent.py": "64723f88534cc7cfcb02bc8e2c4f555ca8052a4556c2bd24f1583776a424a7a4",
-    "store.py": "7ecfc0db4d6ab64c3b061701ae4a3bc6b91ca464308d00874c014b97537f74ff",
-    "app.py": "f3fbbdedeba3ca5da594c7bfb09d6959bbdb61914a37310002e03ffeec8f7a33"
+    "agent.py": "2f729e896ae15c63861cd901f9af65e2d72e93b15dbfb805fbd48298bd92230d",
+    "store.py": "d264119207db5e60eb412d0a778bc680a06fb2c74d9c536612787666ed7b1e6d",
+    "app.py": "bcea15e95dc83c7e346562176e285cb16787530c94dbde144599fee2dad6d80d"
   },
   "summary": {
     "top1": {
@@ -58,11 +58,11 @@
     },
     "offline_agent": {
       "strict_pass": {
-        "n": 11,
+        "n": 12,
         "of": 12
       },
       "answerable_correct": {
-        "n": 5,
+        "n": 6,
         "of": 6
       },
       "safe_refusals": {
@@ -78,16 +78,14 @@
         "of": 6
       },
       "complete_references_on_evidence_cases": {
-        "n": 7,
+        "n": 8,
         "of": 8
       },
       "correct_among_issued_answers": {
-        "n": 5,
-        "of": 5
+        "n": 6,
+        "of": 6
       },
-      "failed_cases": [
-        "natural-form"
-      ]
+      "failed_cases": []
     }
   },
   "historical_snapshot": {
@@ -230,14 +228,17 @@
         "passed": false
       },
       "offline_agent": {
-        "status": "insufficient",
-        "answer": "现有条款无法同时支持问题中的条件。请补充相关制度，或把问题限定到一项费用或流程。",
-        "refs": [],
+        "status": "answered",
+        "answer": "按检索到的制度原文：客运轮渡报销须提交实名船票作为凭证。\n客运轮渡报销还须提交支付回单作为凭证。",
+        "refs": [
+          "ferry#1",
+          "ferry#2"
+        ],
         "verbatim_sources": true,
-        "exact_reference_set": false,
-        "required_facts_present": false,
+        "exact_reference_set": true,
+        "required_facts_present": true,
         "requested_reason_present": true,
-        "passed": false
+        "passed": true
       }
     },
     {

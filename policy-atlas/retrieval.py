@@ -22,6 +22,31 @@ TOKEN_PATTERN = re.compile("(" + "|".join(TOPICS) + ")")
 CLAIM = re.compile(r"(\d+(?:\.\d+)?)\s*(元|个工作日|个自然日|工作日|自然日|天)")
 FULLWIDTH = str.maketrans("０１２３４５６７８９", "0123456789")
 
+# Translate bounded evidence-list requests only. Keep the business activity
+# intact so that an extra condition or unrelated activity still has to match.
+MATERIAL_FORM = re.compile(
+    r"^(?:乘坐|搭乘|乘|办理|申报|申请)?(?P<activity>[\u3400-\u9fff]{2,24}?)(?:后|时)[，,]\s*"
+    r"(?:财务|经办人|审核人)?(?:应当|需要|要|应|需)?(?:核对|核验|查验|提交|准备|提供)"
+    r"哪(?:(?P<count>[一二两三四五六七八九1-9])(?:份|项|种|张)|些)(?:材料|凭证|附件|票据)[？?]?$"
+)
+MATERIAL_COUNT = dict(zip("一二两三四五六七八九", (1, 2, 2, 3, 4, 5, 6, 7, 8, 9)))
+DUTY = re.compile(r"(?:必须|须|需|应当|应)(?:提交|提供|出示|附上|附)([^。；，,;]+)")
+ITEM = re.compile(r"[\u3400-\u9fff]{0,12}(?:回单|船票|车票|机票|发票|行程单|水单|收据|凭单|清单|回执|证明)")
+
+
+def required_materials(row):
+    text = row["text"]
+    if re.search(r"无需|无须|不需|不必|免[于予]?提交|或|任选|二选一|不得|禁止", text):
+        return set()
+    items = set()
+    for obligation in DUTY.findall(text):
+        phrase = re.split(r"作为|用作|以作|用于", obligation)[0]
+        for value in re.split(r"以及|并附|和|及|与|、", phrase):
+            if not ITEM.fullmatch(value):
+                return set()
+            items.add(value)
+    return items
+
 
 def normalize(text):
     text = text.lower().translate(FULLWIDTH)
@@ -99,6 +124,9 @@ def same_amount_or_duration(question, applicable, undecided):
 
 def verify(question, rows, travel_date=None, applicant_role=None):
     role, source, business_question = identity(question, applicant_role)
+    form = MATERIAL_FORM.fullmatch(business_question.strip())
+    if form:
+        business_question = form["activity"] + "报销需要哪些凭证？"
     relevant = [row for row in rows if supports(business_question, row["text"])]
     applicable, undecided, check = assess(relevant, role, source)
     clarification = None
@@ -117,6 +145,13 @@ def verify(question, rows, travel_date=None, applicant_role=None):
         verdict = ("insufficient", [], "现有条款未给出适用于该身份的标准。请补充适用制度或提交人工复核。")
     else:
         verdict = compare_evidence(business_question, applicable, travel_date)
+    if form and verdict[0] == "answered":
+        per_clause = [required_materials(row) for row in verdict[1]]
+        unique = set().union(*per_clause)
+        count = form["count"]
+        expected = MATERIAL_COUNT.get(count, int(count) if count and count.isascii() else None)
+        if not all(per_clause) or (expected is not None and len(unique) != expected):
+            verdict = ("insufficient", [], "现有条款无法逐项确认所问的必交材料，请补充制度或核实材料清单。")
     return verdict, check, clarification
 
 

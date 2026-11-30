@@ -3,6 +3,7 @@ import json
 import socket
 import time
 import uuid
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from urllib import request
 from urllib.error import HTTPError, URLError
@@ -107,7 +108,10 @@ def ask_model(config, question, history, available, excerpts, travel_date=None, 
         raise ProviderError("模型响应缺少有效的工具名称或参数，请核对工具调用协议。") from error
 
 
-def run_agent(path, config, question, mode, travel_date=None, applicant_role=None):
+def run_agent(path, config, question, mode, travel_date=None, applicant_role=None, *, transaction=None, review_parent_id=None):
+    def connection():
+        return nullcontext(transaction) if transaction is not None else connect(path)
+
     start = time.perf_counter()
     trace, candidates, rows = [], [], []
     excerpts = []
@@ -145,7 +149,7 @@ def run_agent(path, config, question, mode, travel_date=None, applicant_role=Non
         if tool == "search_policy":
             query = args["query"].strip()
             # Always include the original constraints alongside model query rewrites.
-            with connect(path) as db:
+            with connection() as db:
                 fresh = []
                 for key in dict.fromkeys([query, question]):
                     fresh.extend(search(db, key, MAX_HITS+1, travel_date))
@@ -157,7 +161,7 @@ def run_agent(path, config, question, mode, travel_date=None, applicant_role=Non
             scope = f"已按出差日期 {travel_date} 筛选有效版本" if travel_date else "未指定出差日期"
             observation = f"{scope}，匹配 {len(candidates)} 个候选条款"
         elif tool == "read_sources":
-            with connect(path) as db:
+            with connection() as db:
                 rows = read_clauses(db, candidates[:MAX_HITS])
             excerpts = [{"id": row["id"], "text": row["text"][:EXCERPT_CHARS], "valid_from": row["valid_from"],
                          "valid_to": row["valid_to"]} for row in rows[:MAX_EXCERPTS]]
@@ -187,7 +191,9 @@ def run_agent(path, config, question, mode, travel_date=None, applicant_role=Non
               "applicant_role": applicant_role, "role_check": role_check, "clarification": clarification}
     if mode == "model":
         result["planner"] = {"protocol": config["MODEL_PROTOCOL"], "model": config["MODEL_NAME"]}
-    with connect(path) as db:
+    if review_parent_id:
+        result["review_parent_id"] = review_parent_id
+    with connection() as db:
         save_run(db, result)
     return result
 

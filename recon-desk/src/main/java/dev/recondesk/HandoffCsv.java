@@ -3,6 +3,7 @@ package dev.recondesk;
 import dev.recondesk.Models.Batch;
 import dev.recondesk.Models.Entry;
 import dev.recondesk.Models.CrossDayMatch;
+import dev.recondesk.Models.Investigation;
 import java.util.HashMap;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
@@ -10,23 +11,35 @@ import java.util.List;
 import java.util.Map;
 
 final class HandoffCsv {
-    private static final List<String> ORDER = List.of("OPEN", "ESCALATE", "APPROVE");
+    private static final List<String> ORDER = List.of("OPEN","ESCALATE","CLAIMED","APPROVE","CROSS_DAY","CLOSED");
     private static final Map<String,String> DECISIONS = Map.of(
-        "OPEN","待复核", "ESCALATE","已转交", "APPROVE","已确认");
+        "OPEN","待复核", "ESCALATE","已转交", "CLAIMED","调查中", "APPROVE","已确认", "CROSS_DAY","跨日已核销", "CLOSED","调查已结案");
     private static final Map<String,String> KINDS = Map.of(
         "MISSING","缺少流水", "ORPHAN","无对应订单", "MULTIPLE","多笔入账", "AMOUNT","金额不符");
 
-    static byte[] encode(Batch batch, List<Entry> entries,List<CrossDayMatch> links) {
+    private static String progress(Entry entry,CrossDayMatch link,Investigation investigation) {
+        if (link!=null) return "CROSS_DAY";
+        if (investigation!=null && !"WAITING".equals(investigation.state())) return investigation.state();
+        return entry.decision();
+    }
+
+    static byte[] encode(Batch batch,List<Entry> entries,List<CrossDayMatch> links,
+                         List<Investigation> investigations,boolean extended) {
+        Map<String,Investigation> cases=new HashMap<>();
+        for (Investigation item:investigations) cases.put(item.issueId(),item);
         Map<String,CrossDayMatch> byIssue = new HashMap<>();
         for (CrossDayMatch link : links) {
             byIssue.put(link.orderIssueId(),link);
             byIssue.put(link.paymentIssueId(),link);
         }
-        StringBuilder csv = new StringBuilder("\uFEFF批次编号,批次名称,订单编号,差异类型,应收分,实收分,净差额分,流水笔数,处理进度,复核身份,复核人,审批时间（UTC）,处理意见\r\n");
+        StringBuilder csv = new StringBuilder("\uFEFF批次编号,批次名称,订单编号,差异类型,应收分,实收分,净差额分,流水笔数,处理进度,复核身份,复核人,审批时间（UTC）,处理意见");
+        if (extended) csv.append(",调查经办人,受理时间（UTC）,结案凭证号,结案时间（UTC）,结案意见");
+        csv.append("\r\n");
         entries.stream().filter(entry -> entry.issueId() != null)
-            .sorted(Comparator.comparingInt(entry -> byIssue.containsKey(entry.issueId()) ? ORDER.size() : ORDER.indexOf(entry.decision())))
+            .sorted(Comparator.comparingInt(entry -> ORDER.indexOf(progress(entry,byIssue.get(entry.issueId()),cases.get(entry.issueId())))))
             .forEach(entry -> {
                 CrossDayMatch link=byIssue.get(entry.issueId());
+                Investigation investigation=cases.get(entry.issueId());
                 String mode = link==null ? entry.reviewIdentity() : "TOKEN";
                 String identity = mode == null ? "" : switch (mode) {
                     case "TOKEN" -> "个人令牌";
@@ -37,12 +50,20 @@ final class HandoffCsv {
                     cell(batch.id()),cell(batch.name()),cell(entry.orderRef()),cell(KINDS.get(entry.kind())),
                     Long.toString(entry.expectedCents()),Long.toString(entry.receivedCents()),
                     Long.toString(entry.receivedCents() - entry.expectedCents()),Integer.toString(entry.receipts()),
-                    cell(link==null ? DECISIONS.get(entry.decision()) : "跨日已核销"),cell(identity),
+                    cell(DECISIONS.get(progress(entry,link,investigation))),cell(identity),
                     cell(link==null ? entry.reviewedBy() : link.confirmedBy()),
                     cell(link!=null ? link.confirmedAt().toInstant().toString() :
                         entry.decidedAt()==null ? null : entry.decidedAt().toInstant().toString()),
                     cell(link==null ? entry.note() : link.paymentDate()+" · "+link.bankRef()+" · "+link.note())
-                )).append("\r\n");
+                ));
+                if (extended) {
+                    if (investigation==null || investigation.assignee()==null) csv.append(",,,,,");
+                    else csv.append(',').append(String.join(",",cell(investigation.assignee()),
+                        cell(investigation.claimedAt().toInstant().toString()),cell(investigation.evidenceRef()),
+                        cell(investigation.closedAt()==null ? null : investigation.closedAt().toInstant().toString()),
+                        cell(investigation.note())));
+                }
+                csv.append("\r\n");
             });
         return csv.toString().getBytes(StandardCharsets.UTF_8);
     }

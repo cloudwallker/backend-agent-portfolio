@@ -1,13 +1,18 @@
 const $ = id => document.getElementById(id);
 const states = {QUEUED:"已排队",MATCHED:"已比对",REVIEW:"生成复核单",DONE:"核账完成",FAILED:"任务失败"};
 const kinds = {MATCH:"一致",ORPHAN:"无对应订单",MISSING:"缺少流水",MULTIPLE:"多笔入账",AMOUNT:"金额不符"};
-const decisions = {OPEN:"待复核",APPROVE:"已确认",ESCALATE:"已转交",CROSS_DAY:"跨日已核销"};
+const decisions = {OPEN:"待复核",APPROVE:"已确认",ESCALATE:"已转交",CLAIMED:"调查中",CLOSED:"调查已结案",CROSS_DAY:"跨日已核销"};
 const currency = new Intl.NumberFormat("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const money = cents => currency.format(cents / 100);
 let detail, selected, filter="all", timer, revision=0, reviewing, pendingImport;
 let identity, activeToken, crossItem;
 const linkedIssues=new Map();
-const progress=entry=>linkedIssues.has(entry.issueId) ? "CROSS_DAY" : entry.decision;
+const investigations=new Map();
+function progress(entry) {
+  if (linkedIssues.has(entry.issueId)) return "CROSS_DAY";
+  const state=investigations.get(entry.issueId)?.state;
+  return state && state!=="WAITING" ? state : entry.decision;
+}
 function setIdentity(current, token) {
   identity=current;
   activeToken=token;
@@ -16,7 +21,7 @@ function setIdentity(current, token) {
     : "个人令牌用于审批。访客可导入、核账、查看和导出交接单。";
   $("identityBtn").hidden=current.mode==="DEMO";
   $("identityBtn").textContent=current.canApprove ? "退出身份" : "启用审批身份";
-  if (reviewing) showReviewIdentity(reviewing);
+  if (reviewing) {showReviewIdentity(reviewing);showInvestigation(reviewing);}
   if (crossItem) showCrossAccess();
 }
 function showReviewIdentity(entry) {
@@ -111,6 +116,8 @@ async function refresh() {
     for (const link of cross.confirmed) {
       linkedIssues.set(link.orderIssueId,link); linkedIssues.set(link.paymentIssueId,link);
     }
+    investigations.clear();
+    for (const item of data.investigations) investigations.set(item.issueId,item);
     detail={...data,cross};
     showError(null);
     render();
@@ -134,7 +141,12 @@ function render() {
   $("issueCount").textContent="共 "+entries.filter(e=>e.issueId).length+" 张复核单";
   $("handoff").hidden=run?.stage!=="DONE";
   if (!$("handoff").hidden) {
-    $("exportHandoff").href="/api/batches/"+encodeURIComponent(batch.id)+"/handoff.csv";
+    $("exportHandoff").href="/api/batches/"+encodeURIComponent(batch.id)+"/handoff.csv?view=investigation";
+    $("followupCount").textContent=detail.followupCount;
+    for (const [state,total,count] of [["CLAIMED","claimedTotal","handoffClaimed"],["CLOSED","closedTotal","handoffClosed"]]) {
+      const n=detail.investigations.filter(item=>item.state===state).length;
+      $(total).hidden=n===0; $(count).textContent=n;
+    }
     $("crossTotal").hidden=!detail.cross.confirmed.length;
     $("handoffCross").textContent=detail.cross.confirmed.length;
     for (const [element,state] of [["handoffOpen","OPEN"],["handoffEscalated","ESCALATE"],["handoffApproved","APPROVE"]]) {
@@ -144,7 +156,7 @@ function render() {
   const visible=entries.filter(e=>{
     const state=progress(e);
     if (filter==="open") return state==="OPEN";
-    if (filter==="followup") return state==="OPEN" || state==="ESCALATE";
+    if (filter==="followup") return ["OPEN","ESCALATE","CLAIMED"].includes(state);
     if (filter==="closed") return state && state!=="OPEN";
     return true;
   });
@@ -153,7 +165,8 @@ function render() {
     const result=document.createElement("td");
     result.append(node("span",kinds[e.kind],e.kind==="MATCH" ? "tag" : "tag warn"));
     const action=document.createElement("td");
-    const link=node("button",progress(e)==="OPEN" ? "复核" : "查看");
+    const label=progress(e)==="OPEN" ? "复核" : e.decision==="ESCALATE" ? "调查记录" : "查看";
+    const link=node("button",label);
     link.onclick=()=>openCase(e);
     action.append(link);
     row.append(node("td",e.orderRef),result,node("td",money(e.expectedCents),"num"),node("td",money(e.receivedCents),"num"),
@@ -246,7 +259,8 @@ async function openCase(e) {
   $("reviewTitle").textContent=e.orderRef+" · "+kinds[e.kind];
   $("reviewSummary").textContent="订单应收 ¥"+money(e.expectedCents)+"　银行实收 ¥"+money(e.receivedCents);
   $("evidence").textContent="读取银行流水…";
-  showReviewIdentity(e);
+  showReviewIdentity(e);showInvestigation(e);
+  $("closureForm").reset();
   $("reviewError").textContent="";$("note").value="";
   $("reviewDialog").showModal();
   try {
@@ -258,6 +272,45 @@ async function openCase(e) {
     if(e.note) $("evidence").append(node("p",decisions[e.decision]+" · "+e.note));
   }catch(error){if(reviewing===e) $("reviewError").textContent=error.message;}
 }
+$("reviewDialog").onclose=()=>{reviewing=null;};
+const displayTime=value=>new Date(value).toLocaleString("zh-CN",{hour12:false});
+function showInvestigation(entry) {
+  const item=investigations.get(entry.issueId), personal=identity?.mode==="TOKEN" && identity.canApprove;
+  $("investigationPanel").hidden=!item;
+  if (!item) return;
+  $("investigationState").textContent={WAITING:"待接单",CLAIMED:"调查中",CLOSED:"已结案"}[item.state];
+  $("investigationOwner").textContent=item.assignee
+    ? "经办人 · "+item.assignee+"　受理于 "+displayTime(item.claimedAt)
+    : personal ? "受理后将以「"+identity.reviewer+"」身份跟进此单。" : "启用个人审批身份后可受理此单。";
+  $("claimInvestigation").hidden=item.state!=="WAITING" || !personal;
+  $("closureForm").hidden=item.state!=="CLAIMED" || !personal || item.assignee!==identity.reviewer;
+  $("investigationResult").hidden=item.state!=="CLOSED";
+  if (item.state==="CLOSED") {
+    $("closedRef").textContent=item.evidenceRef;
+    $("closedNote").textContent=item.note;
+    $("closedTime").textContent="结案于 "+displayTime(item.closedAt);
+  }
+}
+async function submitInvestigation(button,action,payload) {
+  const entry=reviewing;
+  button.disabled=true; $("reviewError").textContent="";
+  try {
+    const request=send(payload);
+    request.headers.Authorization="Bearer "+activeToken; request.redirect="error";
+    await api("issues/"+entry.issueId+"/investigation/"+action,request);
+    await refresh();
+    if (reviewing===entry) showInvestigation(entry);
+  } catch(error) {
+    if (error.status===401) setIdentity({mode:"TOKEN",reviewer:null,canApprove:false},null);
+    if (error.status===403 || error.status===409) await refresh();
+    if (reviewing===entry) {showInvestigation(entry);$("reviewError").textContent=error.message;}
+  } finally {button.disabled=false;}
+}
+$("claimInvestigation").onclick=e=>submitInvestigation(e.currentTarget,"claim",{});
+$("closureForm").onsubmit=e=>{
+  e.preventDefault();
+  submitInvestigation(e.submitter,"close",{evidenceRef:$("evidenceRef").value.trim(),note:$("closureNote").value.trim()});
+};
 $("reviewForm").onsubmit=async e=>{
   e.preventDefault();
   const buttons=[...$("reviewForm").querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);

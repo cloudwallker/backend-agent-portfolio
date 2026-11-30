@@ -16,3 +16,9 @@
 .scope-input{border:1px solid #d7dfd3;border-radius:5px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:12px 0;padding:9px}.scope-input legend{color:#526457;font-size:12px}.scope-input label{margin:0;font-size:12px;min-width:0}
 .cross-day .card-head small,.cross-row small{display:block;margin-top:5px}.cross-sub{margin:12px 18px;color:#526457}.cross-row{padding:12px 18px;border-top:1px solid #e1e7dd;display:grid;grid-template-columns:2fr 1.5fr 1fr auto auto;gap:16px;align-items:center}.cross-row b{font-family:Consolas,monospace}.cross-row button{color:#245746}.cross-row div{overflow-wrap:anywhere}.progress.CROSS_DAY{color:#246746}#crossEvidence p{display:flex;justify-content:space-between;gap:12px;padding:8px;border-bottom:1px solid #d7dfd3;overflow-wrap:anywhere}#crossAccess{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:650px){.cross-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}.cross-row button,.cross-row .tag{justify-self:start}.scope-input{grid-template-columns:1fr 1fr}.scope-input label:last-child{grid-column:span 2}}
+.investigation-panel{padding:16px;margin-top:16px;background:#f1f5ef;border:1px solid #d3ded0;border-radius:7px}
+.investigation-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.investigation-head h3{margin:0;font-size:16px}
+#investigationOwner{font-size:13px;color:#385842;margin:10px 0;overflow-wrap:anywhere}
+#investigationResult{border-top:1px solid #d3ded0;padding-top:10px}#investigationResult b,#investigationResult small{display:block}
+#closedRef{font:600 15px Consolas,monospace;margin:4px 0 10px;overflow-wrap:anywhere}#closedNote{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 10px}
+.progress.CLAIMED{color:#905519}.progress.CLOSED{color:#286348}
