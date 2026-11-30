@@ -8,7 +8,10 @@ let detail, selected, filter="all", timer, revision=0, reviewing, pendingImport;
 let identity, activeToken, crossItem;
 const linkedIssues=new Map();
 const investigations=new Map();
+const channelUses=new Map();
+decisions.CHANNEL="渠道已核销";
 function progress(entry) {
+  if (channelUses.has(entry.issueId)) return "CHANNEL";
   if (linkedIssues.has(entry.issueId)) return "CROSS_DAY";
   const state=investigations.get(entry.issueId)?.state;
   return state && state!=="WAITING" ? state : entry.decision;
@@ -31,6 +34,9 @@ function showReviewIdentity(entry) {
   let message="";
   if (open) {
     message=identity?.canApprove ? "将以「"+identity.reviewer+"」身份审批" : "请先启用审批身份，再处理差异。";
+  } else if (channelUses.has(entry.issueId)) {
+    const use=channelUses.get(entry.issueId);
+    message="渠道已核销 · "+use.statementRef+" · "+use.bankRef+" · "+use.reviewer+" · "+use.note;
   } else if (link) {
     message="跨日核销 · "+link.confirmedBy+" · "+link.paymentDate+" · "+link.bankRef;
   } else if (entry.issueId) {
@@ -117,6 +123,8 @@ async function refresh() {
       linkedIssues.set(link.orderIssueId,link); linkedIssues.set(link.paymentIssueId,link);
     }
     investigations.clear();
+    channelUses.clear();
+    for (const use of data.settlementUses) channelUses.set(use.issueId,use);
     for (const item of data.investigations) investigations.set(item.issueId,item);
     detail={...data,cross};
     showError(null);
@@ -128,6 +136,9 @@ async function refresh() {
 }
 function render() {
   const {batch,run,entries,trace}=detail;
+  $("channelLink").href="/settlements.html#"+batch.id;
+  $("channelTotal").hidden=channelUses.size===0;
+  $("channelCount").textContent=channelUses.size;
   $("stage").textContent=states[run?.stage] || "待核账";
   $("runBtn").hidden=!!run;
   $("orders").textContent=batch.orderCount+" 笔订单";

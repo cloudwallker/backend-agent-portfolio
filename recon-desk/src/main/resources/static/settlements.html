@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>渠道结算单 · 衡账</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/settlement.css"><script src="/settlement.js" defer></script></head>
+<body><aside><a class="brand" href="/"><i class="mark" aria-hidden="true">≡</i><span>衡账<small>RECON DESK</small></span></a>
+<div class="nav-label">结算管理</div><a class="nav-link" href="/">▤　对账工作台</a><div class="nav-active">▧　渠道结算单</div>
+<div class="side-foot">结算运营<br><small>CNY · 人民币结算</small></div></aside>
+<main><header><a href="/" id="back">← 对账工作台</a><span class="unit">CNY</span></header>
+<section class="page-top"><div><h1>渠道结算单</h1><p>核对订单毛额、渠道扣费和银行净入账。</p></div><button class="primary" id="upload">导入结算单</button></section>
+<section class="identity-bar"><div><b id="identity">读取审批身份…</b><small id="identityHelp">个人审批身份用于确认核销。</small></div><button id="identityAction" hidden>启用审批身份</button></section>
+<p id="statusMsg" role="status" aria-live="polite"></p>
+<section class="batch-bar"><label for="batch">查看批次</label><select id="batch"></select><button id="sample">载入示例批次</button></section>
+<section class="settle-layout"><section class="card list-card"><div class="card-head"><h2>结算单据</h2><button id="reload">刷新</button></div><div id="statementList"></div></section>
+<section class="card sheet" id="sheet" hidden><div class="card-head"><div><small id="scope"></small><h2 id="statementNo"></h2></div><span id="state" class="tag"></span></div>
+<div class="settle-totals"><section><small>渠道毛额</small><strong id="gross"></strong></section><section><small>凭单手续费</small><strong id="fees"></strong></section><section><small>渠道应付净额</small><strong id="net"></strong></section></div>
+<div class="bank-strip"><div><small>银行实收</small><strong id="actual"></strong><span id="bankRef"></span></div><div><small>实收减应付</small><strong id="delta"></strong></div></div>
+<div class="card-head"><h2>订单与扣费凭证</h2><small>金额 / 元</small></div><div class="table-wrap"><table><thead><tr><th>订单号</th><th class="num">订单应收</th><th class="num">渠道毛额</th><th class="num">手续费</th><th>费用凭证号</th></tr></thead><tbody id="lines"></tbody></table></div>
+<div class="result"><p id="reasons"></p><p id="signed"></p><form id="approve" hidden><label>核对依据<input id="note" maxlength="500" required></label><button class="primary">确认三方核销</button></form></div></section></section>
+<dialog id="importDialog"><form id="import"><div class="dialog-head"><h2>导入渠道结算单</h2><button class="close" type="button" aria-label="关闭">×</button></div>
+<label>订单批次<select id="orders" required></select></label><label>银行批次<select id="bank" required></select></label>
+<label>渠道结算单号<input id="statement" required maxlength="64" placeholder="ST-062"></label><label>银行回单号<input id="receipt" required maxlength="64" placeholder="BN-062"></label>
+<label>结算明细 <small>每行：订单号,毛额分,手续费分,费用凭证号</small><textarea id="inputLines" rows="4" required spellcheck="false" placeholder="SO-101,35800,800,FEE-101"></textarea></label>
+<p class="form-error" id="importError" role="alert"></p><div class="actions"><button type="button" id="fill">填入示例单据</button><button class="primary" type="submit">保存并核对</button></div></form></dialog>
+<dialog id="auth"><form id="login" autocomplete="off"><div class="dialog-head"><h2>启用审批身份</h2><button class="close" type="button" aria-label="关闭">×</button></div><label>个人审批令牌<input id="token" type="password" autocomplete="off" required></label><p class="form-error" id="loginError" role="alert"></p><div class="actions"><button class="primary">验证身份</button></div></form></dialog>
+</main></body></html>

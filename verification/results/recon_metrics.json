@@ -2,12 +2,12 @@
   "fixture": "ten synthetic batches, 1000 distinct references per batch, known labels",
   "environment": {
     "engine": "MySQL 8.4.0 / InnoDB",
-    "java": "20.0.2",
+    "java": "21.0.1",
     "python": "3.9.25",
     "os": "Windows",
     "python_platform": "win-amd64",
     "spring_boot": "3.5.11",
-    "jar_sha256": "7a31f51793d76b5c037b371c5b81360c6643c657b53390e1029f5befb9ebc040"
+    "jar_sha256": "b48846c18627a7f07c70039dff1666865c13491a871cb82fa32d889b5847d852"
   },
   "database_rows": {
     "batches": 10,

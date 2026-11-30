@@ -11,9 +11,9 @@ import java.util.List;
 import java.util.Map;
 
 final class HandoffCsv {
-    private static final List<String> ORDER = List.of("OPEN","ESCALATE","CLAIMED","APPROVE","CROSS_DAY","CLOSED");
+    private static final List<String> ORDER = List.of("OPEN","ESCALATE","CLAIMED","APPROVE","CROSS_DAY","CHANNEL","CLOSED");
     private static final Map<String,String> DECISIONS = Map.of(
-        "OPEN","待复核", "ESCALATE","已转交", "CLAIMED","调查中", "APPROVE","已确认", "CROSS_DAY","跨日已核销", "CLOSED","调查已结案");
+        "OPEN","待复核", "ESCALATE","已转交", "CLAIMED","调查中", "APPROVE","已确认", "CROSS_DAY","跨日已核销", "CHANNEL","渠道已核销", "CLOSED","调查已结案");
     private static final Map<String,String> KINDS = Map.of(
         "MISSING","缺少流水", "ORPHAN","无对应订单", "MULTIPLE","多笔入账", "AMOUNT","金额不符");
 
@@ -24,7 +24,9 @@ final class HandoffCsv {
     }
 
     static byte[] encode(Batch batch,List<Entry> entries,List<CrossDayMatch> links,
-                         List<Investigation> investigations,boolean extended) {
+                         List<Investigation> investigations,List<Settlements.Use> uses,boolean extended) {
+        Map<String,Settlements.Use> channel=new HashMap<>();
+        uses.forEach(u->channel.put(u.issueId(),u));
         Map<String,Investigation> cases=new HashMap<>();
         for (Investigation item:investigations) cases.put(item.issueId(),item);
         Map<String,CrossDayMatch> byIssue = new HashMap<>();
@@ -36,11 +38,12 @@ final class HandoffCsv {
         if (extended) csv.append(",调查经办人,受理时间（UTC）,结案凭证号,结案时间（UTC）,结案意见");
         csv.append("\r\n");
         entries.stream().filter(entry -> entry.issueId() != null)
-            .sorted(Comparator.comparingInt(entry -> ORDER.indexOf(progress(entry,byIssue.get(entry.issueId()),cases.get(entry.issueId())))))
+            .sorted(Comparator.comparingInt(entry -> ORDER.indexOf(channel.containsKey(entry.issueId()) ? "CHANNEL" : progress(entry,byIssue.get(entry.issueId()),cases.get(entry.issueId())))))
             .forEach(entry -> {
                 CrossDayMatch link=byIssue.get(entry.issueId());
                 Investigation investigation=cases.get(entry.issueId());
-                String mode = link==null ? entry.reviewIdentity() : "TOKEN";
+                Settlements.Use settlement=channel.get(entry.issueId());
+                String mode = link==null && settlement==null ? entry.reviewIdentity() : "TOKEN";
                 String identity = mode == null ? "" : switch (mode) {
                     case "TOKEN" -> "个人令牌";
                     case "DEMO" -> "共享席位";
@@ -50,11 +53,12 @@ final class HandoffCsv {
                     cell(batch.id()),cell(batch.name()),cell(entry.orderRef()),cell(KINDS.get(entry.kind())),
                     Long.toString(entry.expectedCents()),Long.toString(entry.receivedCents()),
                     Long.toString(entry.receivedCents() - entry.expectedCents()),Integer.toString(entry.receipts()),
-                    cell(DECISIONS.get(progress(entry,link,investigation))),cell(identity),
-                    cell(link==null ? entry.reviewedBy() : link.confirmedBy()),
-                    cell(link!=null ? link.confirmedAt().toInstant().toString() :
+                    cell(DECISIONS.get(settlement!=null ? "CHANNEL" : progress(entry,link,investigation))),cell(identity),
+                    cell(settlement!=null ? settlement.reviewer() : link==null ? entry.reviewedBy() : link.confirmedBy()),
+                    cell(settlement!=null ? settlement.at().toInstant().toString() : link!=null ? link.confirmedAt().toInstant().toString() :
                         entry.decidedAt()==null ? null : entry.decidedAt().toInstant().toString()),
-                    cell(link==null ? entry.note() : link.paymentDate()+" · "+link.bankRef()+" · "+link.note())
+                    cell(settlement!=null ? settlement.statementRef()+" · "+settlement.bankRef()+" · "+settlement.note() :
+                         link==null ? entry.note() : link.paymentDate()+" · "+link.bankRef()+" · "+link.note())
                 ));
                 if (extended) {
                     if (investigation==null || investigation.assignee()==null) csv.append(",,,,,");

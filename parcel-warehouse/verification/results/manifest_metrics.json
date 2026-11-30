@@ -1,0 +1,58 @@
+{
+  "scope": "synthetic station/day fixture; real loopback HTTP and SQLite",
+  "before_late": {
+    "local": 4,
+    "missing": 1,
+    "other_station": 1,
+    "planned": 6,
+    "unexpected": 1
+  },
+  "after_late": {
+    "local": 5,
+    "missing": 0,
+    "other_station": 1,
+    "planned": 6,
+    "unexpected": 1
+  },
+  "concurrent_plan_http": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    201
+  ],
+  "concurrent_check_http": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    201
+  ],
+  "competing_correction_http": [
+    201,
+    409
+  ],
+  "plan_lines_verified": 6,
+  "scan_proofs_verified_by_snapshot": [
+    6,
+    7
+  ],
+  "source_stream_offsets": [
+    9,
+    11,
+    12
+  ],
+  "source_versions_after_correction": 2,
+  "historical_snapshots_replayed_after_restart": 2,
+  "same_id_duplicate_rows": 1,
+  "additional_distinct_id_shipment_scans": 1,
+  "sha256": {
+    "verification/manifest_acceptance.py": "f45a4ddf6ecf95c276c9de12614cc9f475f18903c81f8ca5a652441687f1a8c9",
+    "manifests.py": "de923b816e4e0f2b09541468dc6e31797d2f06e359a0714ace9aef54a6566310",
+    "warehouse.py": "acdd33c9233efb3f5946c509df44b2277207c97379748d2e53b8c4e86356a1ee",
+    "app.py": "7ea445c86215aa736224031c88ffc329a40a8061f8e1d85927faccd992761797",
+    "schema.sql": "38115b39f0e3f037638aea60264ad3e3c0b9d84ae81b9f3cf2d30bc905142f35"
+  }
+}

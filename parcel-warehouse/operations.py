@@ -23,6 +23,9 @@ SCHEMA_PROBES = (
     "SELECT handoff_id,version,action FROM handoff_event LIMIT 1",
     "SELECT id,generated_at,reference_at FROM followup_query LIMIT 1",
     "SELECT query_id,position,ship_id,last_id FROM followup_item LIMIT 1",
+    "SELECT station,day,version FROM dispatch_manifest LIMIT 1",
+    "SELECT manifest_id,parcel_id,row_number FROM dispatch_line LIMIT 1",
+    "SELECT manifest_id,digest,counts,rows_json FROM dispatch_check LIMIT 1",
 )
 
 # A single SELECT gives one committed snapshot even while new chunks arrive.

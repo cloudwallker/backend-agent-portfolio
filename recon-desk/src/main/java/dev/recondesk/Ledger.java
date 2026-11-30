@@ -133,7 +133,7 @@ public class Ledger {
         Run job = run(id);
         if (job == null || !"DONE".equals(job.stage())) throw conflict("核账完成后可导出交接单");
         return HandoffCsv.encode(batch,readEntries(id),CrossDay.confirmedForBatch(db,id),
-            Investigations.forBatch(db,id),investigationColumns);
+            Investigations.forBatch(db,id),Settlements.uses(db,id),investigationColumns);
     }
 
     @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
@@ -158,7 +158,8 @@ public class Ledger {
         int open=(int)entries.stream().filter(e->"OPEN".equals(e.decision())).count();
         int investigating=(int)investigations.stream().filter(item->!"CLOSED".equals(item.state())).count();
         int linked=batch.merchant()==null ? 0 : CrossDay.confirmedForBatch(db,id).size();
-        return new Detail(batch,run(id),entries,trace,investigations,open+investigating-linked);
+        var uses=Settlements.uses(db,id);
+        return new Detail(batch,run(id),entries,trace,investigations,open+investigating-linked-uses.size(),uses);
     }
 
     @Transactional
@@ -171,14 +172,20 @@ public class Ledger {
         return run(id);
     }
 
-    @Transactional
+    @Transactional(isolation=Isolation.READ_COMMITTED)
     public void decide(String issueId, Decision decision, Reviewer reviewer) {
         if (decision == null || !("APPROVE".equals(decision.action()) || "ESCALATE".equals(decision.action()))
           || decision.note()==null || decision.note().isBlank() || decision.note().length()>500)
             throw bad("请选择处理方式并填写 1 至 500 字的原因");
+        // All dispositions of scoped evidence use the same lock order as bulk and cross-day confirmations.
+        var scope=db.query("SELECT c.merchant,c.channel FROM batch_context c JOIN issues i ON i.batch_id=c.batch_id WHERE i.id=?",
+            (rs,i)->List.of(rs.getString(1),rs.getString(2)),issueId);
+        if (!scope.isEmpty()) Settlements.lockScope(db,scope.get(0).get(0),scope.get(0).get(1));
         var rows = db.queryForList("SELECT batch_id,order_ref,decision,note FROM issues WHERE id=? FOR UPDATE",issueId);
         if (rows.isEmpty()) throw missing();
         var row = rows.get(0);
+        if (!scope.isEmpty() && Settlements.uses(db,(String)row.get("BATCH_ID")).stream().anyMatch(u->u.issueId().equals(issueId)))
+            throw conflict("该差异已按渠道结算单核销");
         if (db.queryForObject("SELECT COUNT(*) FROM cross_day_links WHERE order_issue_id=? OR payment_issue_id=?",
                 Integer.class,issueId,issueId)>0) throw conflict("该差异已跨日核销");
         String status = decision.action();

@@ -5,7 +5,7 @@
 <aside><a class="brand" href="/"><i class="mark" aria-hidden="true">≡</i><span>衡账<small>RECON DESK</small></span></a>
 <div class="nav-label">结算管理</div><div class="nav-active">▤　对账工作台</div>
 <div class="side-foot">结算运营<br><small>CNY · 人民币结算</small></div></aside>
-<main><header><span>结算管理　/　对账工作台</span><span class="unit">CNY</span></header>
+<main><header><span>结算管理　/　对账工作台</span><a id="channelLink" class="download" href="/settlements.html">渠道结算单 →</a></header>
 <section class="page-top"><div><h1>对账工作台</h1><p>核对订单与银行流水，跟进每一笔结算差异。</p></div><button id="importBtn" class="primary">＋ 导入批次</button></section>
 <section class="identity-bar" aria-label="审批身份"><div><b id="identityStatus" aria-live="polite">读取审批身份…</b><small id="identityHint">读取服务端审批设置…</small></div><button id="identityBtn" hidden>启用审批身份</button></section>
 <div id="error" role="alert" hidden></div>
@@ -18,6 +18,7 @@
 <section id="handoff" class="handoff" aria-labelledby="handoffTitle" hidden>
 <div class="handoff-heading"><span class="sheet-icon" aria-hidden="true">⇩</span><div><h2 id="handoffTitle">差异交接单</h2><small>交班待跟进 <b id="followupCount">0</b> 张</small></div></div>
 <div class="handoff-states"><span>待复核 <b id="handoffOpen">0</b></span><span>待接调查 <b id="handoffEscalated">0</b></span><span id="claimedTotal" hidden>调查中 <b id="handoffClaimed">0</b></span><span id="closedTotal" hidden>调查结案 <b id="handoffClosed">0</b></span><span>已确认 <b id="handoffApproved">0</b></span><span id="crossTotal" hidden>跨日已核销 <b id="handoffCross">0</b></span></div>
+<span id="channelTotal" hidden>渠道已核销 <b id="channelCount">0</b></span>
 <a id="exportHandoff" class="download" download>导出交接单 <small>CSV</small></a></section>
 <section class="card cross-day" id="crossDay" aria-labelledby="crossTitle" hidden><div class="card-head"><div><h2 id="crossTitle">跨日到账核销</h2><small id="crossScope"></small></div><button id="crossRefresh">刷新候选</button></div>
 <p class="cross-sub">按商户、渠道、单号和金额核对晚到的银行凭证。</p><div id="crossRows"></div></section>

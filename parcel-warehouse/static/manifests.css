@@ -1,0 +1,21 @@
+.manifest-summary {display:grid; grid-template-columns:1.4fr repeat(3,1fr)}
+.manifest-summary > div {padding:18px 22px; border-right:1px solid var(--line)}
+.manifest-summary > div:last-child {border:0}
+.manifest-summary > p {padding:0 20px}
+.manifest-summary strong {display:block; margin-top:5px; font:650 clamp(28px,3vw,43px)/1.15 Barlow,Arial,sans-serif; font-variant-numeric:tabular-nums}
+.manifest-summary > div:first-child {background:#f1f5e8}
+.dispatch-state {display:inline-block; padding:4px 9px; border-radius:4px; font-size:13px; font-weight:650}
+.dispatch-state.local {color:#345936; background:#eaf1e2}
+.dispatch-state.missing {color:#993a18; background:#ffeadc}
+.dispatch-state.other_station {color:#755110; background:#fcf0c9}
+.dispatch-state.unexpected {color:#4e5880; background:#eaedf6}
+#manifest-history {display:flex; flex-wrap:wrap; gap:8px; padding:15px 20px}
+#manifest-form > label {display:block}
+#manifest-line-body {padding:10px 0; overflow-wrap:anywhere}
+#manifest-pick {max-width:100%}
+#manifests .heading {flex-wrap:wrap}
+@media (max-width:650px) {
+  .manifest-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .manifest-summary > div {padding:12px; border-bottom:1px solid var(--line)}
+  #manifests .heading label {max-width:100%}
+}

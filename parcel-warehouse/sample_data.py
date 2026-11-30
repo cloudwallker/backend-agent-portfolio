@@ -70,7 +70,21 @@ def samples():
         "late_csv": as_csv(backfill),
         "stations_csv": station_sample(),
         "followup": followup_sample(),
+        "manifest": manifest_sample(),
     }
+
+
+def manifest_sample():
+    day, station = "2026-11-07", "南城集货站"
+    def shipped(parcel, stamp, site):
+        return ("DISPATCH-" + parcel, parcel, "SHIPPED", stamp, day + "T23:00:00+08:00", site)
+    rows = [shipped(p, day + "T08:00:00+08:00", station) for p in "ABCDX"]
+    rows.append(shipped("E", day + "T14:00:00+08:00", "松山湖集货站"))
+    rows.append(("DISPATCH-X-ARR","X","ARRIVED","2026-11-08T07:00:00+08:00","","松山湖集货站"))
+    late = shipped("F", day + "T08:05:00+08:00", station)
+    return {"day": day, "station": station, "filename": "南城发运计划.csv",
+            "csv": "parcel_id\nA\nB\nC\nD\nE\nF\n",
+            "scans_csv": as_csv(rows), "late_csv": as_csv([late])}
 
 
 def followup_sample():

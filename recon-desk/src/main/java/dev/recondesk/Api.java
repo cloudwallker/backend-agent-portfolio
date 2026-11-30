@@ -17,7 +17,9 @@ public class Api {
     private final ReviewAccess access;
     private final CrossDay crossDay;
     private final Investigations investigations;
-    Api(Ledger ledger, JdbcTemplate db, ReviewAccess access,CrossDay crossDay,Investigations investigations) {
+    private final Settlements settlements;
+    Api(Ledger ledger, JdbcTemplate db, ReviewAccess access,CrossDay crossDay,Investigations investigations,Settlements settlements) {
+        this.settlements=settlements;
         this.investigations=investigations;
         this.crossDay=crossDay;
         this.ledger=ledger;
@@ -36,6 +38,13 @@ public class Api {
         return ledger.create(key,data);
     }
     @GetMapping("/batches/{id}") public Detail detail(@PathVariable String id) { return ledger.detail(id); }
+    @PostMapping("/settlements") public Settlements.View statement(@RequestBody Settlements.Upload data) { return settlements.upload(data); }
+    @GetMapping("/settlements/{id}") public Settlements.View settlement(@PathVariable String id) { return settlements.get(id); }
+    @GetMapping("/batches/{id}/settlements") public List<Settlements.Summary> statements(@PathVariable String id) { return settlements.list(id); }
+    @PostMapping("/settlements/{id}/confirm") public Settlements.View confirmStatement(@PathVariable String id,
+            @RequestBody Settlements.Approval data,@RequestHeader(value="Authorization",required=false) String auth) {
+        return settlements.confirm(id,data,access.require(auth));
+    }
     @GetMapping("/batches/{id}/cross-day") public CrossDayView crossDay(@PathVariable String id) { return crossDay.view(id); }
     @PostMapping("/cross-day/confirm") public CrossDayMatch confirm(@RequestBody Confirmation input,
             @RequestHeader(value="Authorization",required=false) String auth) {

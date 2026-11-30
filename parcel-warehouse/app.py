@@ -15,6 +15,7 @@ from analytics import register_analytics
 from followups import register_followups
 from handoffs import register_handoffs
 from investigator import investigate
+from manifests import register_manifests
 from operations import register_operations
 from sample_data import samples
 from stream_ingest import register_stream
@@ -58,6 +59,7 @@ def create_app(database=None, seed=None):
     register_operations(app, path)
     register_handoffs(app, path)
     register_followups(app, path)
+    register_manifests(app, path)
 
     def payload():
         data = request.get_json(silent=True)

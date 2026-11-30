@@ -107,6 +107,20 @@ def drill(folder):
             pinned.execute("BEGIN")
             check(pinned.execute("SELECT COUNT(*) FROM scan_event").fetchone()[0] == 0, "empty fixture")
             first = api(live, CHUNKS, {"offset": 0, "events": PREFIX}, 201)
+            plan_body = {"station":"合成始发站","day":DAY,"filename":"shift.csv",
+                         "csv":f"parcel_id\n{PARCEL}\nR-MISSING\n","expected_version":0}
+            submitted_plan = api(live,"/api/manifests",plan_body,201)
+            plan_url = f"/api/manifests/{submitted_plan['id']}"
+            plan = api(live,plan_url)
+            dispatch = api(live,plan_url + "/checks",{},201)
+            check(dispatch["counts"] == {"planned":2,"local":1,"other_station":0,"missing":1,"unexpected":1}
+                  and plan["version"] == 1, "dispatch plan snapshot baseline")
+            proof = {r["parcel_id"]:r for r in dispatch["rows"]}
+            check([(p["parcel_id"],p["row_number"]) for p in plan["lines"]] == [(PARCEL,2),("R-MISSING",3)]
+                  and proof["R-MISSING"]["scan"] is None and proof["R-MISSING"]["plan_row"] == 3
+                  and proof[PARCEL]["scan"]["event_id"] == "r1-ship" and proof[PARCEL]["scan"]["row_number"] == 2
+                  and proof[SECOND]["scan"]["event_id"] == "r2-ship" and proof[SECOND]["scan"]["row_number"] == 4
+                  and all(proof[p]["scan"]["batch_id"] == first["batch_id"] for p in (PARCEL,SECOND)), "dispatch lineage")
             queue = api(live, "/api/followups", {"reference_at": f"{DAY}T10:15:00+08:00"}, 201)
             check(queue["counts"] == {"overdue": 1, "due_soon": 0}, "overdue fixture")
             case = api(live, f"/api/followups/{queue['id']}/handoffs",
@@ -139,6 +153,14 @@ def drill(folder):
         check(hashlib.sha256(restored.read_bytes()).hexdigest() == restored_digest == archive_digest,
               "restored bytes differ from archive before service startup")
         with server(restored) as copy:
+            dispatch_url = f"/api/manifest-checks/{dispatch['id']}"
+            check(api(copy,plan_url) == plan and api(copy,dispatch_url) == dispatch,
+                  "dispatch manifest version, original source lines, or evidence changed during restore")
+            check(api(copy,"/api/manifests",plan_body) == submitted_plan
+                  and api(copy,plan_url + "/checks",{}) == dispatch, "dispatch replay changed identity")
+            dispatch_history = api(copy,plan_url + "/checks")["checks"]
+            check(len(dispatch_history) == 1 and dispatch_history[0]["id"] == dispatch["id"]
+                  and len(api(copy,"/api/manifests")["manifests"]) == 1, "duplicate restored dispatch records")
             restored_before = observe(copy, *ids)
             check(restored_before == checkpoint, "restored checkpoint, evidence or history differs")
             resume = counts(restored_before)["next_offset"]
@@ -158,13 +180,17 @@ def drill(folder):
                   and source_final["partition"]["metrics"] == independent["partition"]["metrics"],
                   "original evidence or caught-up facts differ")
             check(observe(live, *ids) == source_final, "independent restore or resume changed source state")
-    scripts = [Path(__file__).resolve(), Path(__file__).resolve().with_name("acceptance.py"), SHARED_TOOL]
+    module = Path(__file__).resolve()
+    scripts = [module, module.with_name("acceptance.py"), module.parents[1]/"manifests.py", SHARED_TOOL]
     return {"scope": "synthetic; online WAL snapshot; isolated restore; HTTP business-state assertions",
             "environment": {"python": platform.python_version(), "sqlite": sqlite3.sqlite_version},
             "snapshot": counts(checkpoint), "restored_before_resume": counts(restored_before),
             "restored_after_resume": counts(independent), "live_final": counts(source_final),
             "late_receipt_rows": resumed["accepted"], "unchanged_replays": 2,
             "matched_evidence_rows": len(evidence), "source_case_actions": source_actions,
+            "restored_dispatch": {"plan_version":plan["version"],"plan_source_rows":len(plan["lines"]),
+                                  "scan_evidence_rows":sum(r["scan"] is not None for r in dispatch["rows"]),
+                                  "counts":dispatch["counts"],"snapshots_after_replay":len(dispatch_history)},
             "restored_case_actions": actions, "source_state_unchanged_during_restore": True,
             "restored_bytes_match_backup_before_startup": True,
             "sha256": {f.relative_to(REPO).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in scripts}}

@@ -7,6 +7,7 @@ const pages = {
   streams: ["事件流", "按偏移提交扫描事件，查看断点续传和重复提交的处理结果。"],
   diagnostics: ["诊断记录", "回看规则 Agent 在运行当时读取的指标、运单与扫描证据。"],
   handoffs: ["异常交接", "按负责班组跟进异常运单，对照最新签收状态和交接记录。"],
+  manifests: ["发运交班", "逐件核对整站当天的应发清单和发运扫描，留存当班发现的差异与凭证。"],
   followups: ["签收催办", "先处理逾期最久的运单，再查看临近承诺时刻的未签收件。"]
 };
 const kinds = {SHIPPED: "发运", ARRIVED: "到站", DELIVERED: "签收"};
@@ -217,6 +218,7 @@ async function navigate() {
   if (page === "analytics") await loadAnalytics();
   if (page === "streams") await loadStreams();
   if (page === "handoffs") await loadHandoffs(id);
+  if (page === "manifests") await loadManifests();
   if (page === "followups") await refreshFollowups();
   if (page === "diagnostics") {
     const rows = await api("investigations");

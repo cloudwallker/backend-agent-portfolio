@@ -6,9 +6,9 @@ Three independent full-stack applications follow an exception from the original 
 
 ## Recon Desk · Finance shift handover
 
-A store closes Monday with a CNY 580 order outstanding. When Tuesday’s bank receipt arrives, a reviewer can link the two records from either batch. If a discrepancy needs investigation, the next shift can see who claimed it and which voucher supports closure. The original referral and the investigator’s conclusion appear separately in the detailed handover CSV. Built with Spring Boot, JDBC, H2 and MySQL 8.4. [Application and reviewer setup](recon-desk/README.md)
+Two sales total CNY 500, but the bank records a single CNY 490 deposit. A reviewer can import the channel statement, check the original sales, amounts and voucher references for nonzero fees, then compare the net payout against the original bank receipt. A one-cent difference keeps the statement open for review. The desk also handles next-day receipts, attributed investigations and CSV handovers. Built with Spring Boot, JDBC, H2 and MySQL 8.4. [Application and reviewer setup](recon-desk/README.md)
 
-![Investigation owner, closure voucher and original referral](verification/previews/recon-investigation.png)
+![Two sales, their channel fees and the matched bank payout](verification/previews/recon-settlement.png)
 
 ## Policy Atlas · Travel expense review
 
@@ -18,14 +18,16 @@ A Guilin policy sets a CNY 580 hotel limit for project leads and excludes intern
 
 ## Parcel Warehouse · Operations handover
 
-A dispatcher needs every unsigned parcel that is overdue or approaching its promised delivery time. The worklist sorts them by deadline and lets the dispatcher assign a parcel from any page. If a station later uploads a timely delivery scan, a refreshed worklist drops the parcel while its case keeps the evidence that prompted the call. Built with Flask, SQLite, SQL reporting and offset-tracked event ingestion. [Application and parcel workflow](parcel-warehouse/README.md)
+A station expects six parcels to ship. Before handover, the operator compares the upstream manifest with shipment scans for the same station and business day. The report shows shipments at this station, shipments elsewhere, parcels with no qualifying scan, and unplanned shipments. A later upload can change the next report while the original handover retains its evidence. The dispatch desk also tracks overdue deliveries and routes cases to the responsible team. [Application and station workflow](parcel-warehouse/README.md)
 
-![Deadline worklist and parcel handover](parcel-warehouse/verification/previews/followups.png)
+![Station dispatch manifest checked against shipment scans](parcel-warehouse/verification/previews/dispatch-manifest.png)
 
 ## Benchmark results
 
 | Application | Results on synthetic fixtures |
 | --- | --- |
+| Channel settlements | Two sales of CNY 358 and 142, less documented fees of 8 and 2, reconcile to one CNY 490 receipt. A receipt for 489.99 leaves a one-cent shortage. [Settlement checks](verification/results/settlement_metrics.json) |
+| Station dispatch | Of six planned parcels, four shipped at the station, one shipped elsewhere and one was missing. One unplanned shipment was reported separately. After the missing scan arrived, the next report showed five of six at the station. [Before and after the late scan](parcel-warehouse/verification/results/manifest_metrics.json) |
 | Recon Desk | On MySQL 8.4, 10,000 synthetic groups produced 1,000 review cases. The rules found 250 split payments that a net-amount check missed. [Counts and baseline](verification/results/recon_metrics.json) |
 | Policy Atlas | On the same 12 labelled claims, a top-hit lookup passed 4, the prior offline agent passed 11 and the current agent passed 12. Both phrasings of the ferry question now return the two required documents and their sources. [Case-by-case scores](policy-atlas/metrics.json) |
 | Parcel Warehouse | With 20,520 scans across 90 shipping days, backfilling 36 signatures revised 3 daily partitions. All 10,800 parcel facts matched a separate rebuild. [Per-run measurements](parcel-warehouse/verification/results/warehouse_metrics.json) |
@@ -66,7 +68,7 @@ For a team trial, place the services behind an access-controlled HTTPS gateway. 
 
 ## Verify
 
-**Can the next shift resume from a backup?** A fresh MySQL instance recovered two reconciliation batches, all 17 audit events and two byte-identical handover exports. An online SQLite backup preserved five citations across two policy runs. A restored parcel consumer resumed at offset 3 and advanced to 4, with four distinct scans after two replays. Each drill also checks changes made to the source after the backup. [Recovery commands and recorded results](docs/数据恢复.md)
+**Can the next shift resume from a backup?** A fresh MySQL instance recovered two reconciliation batches, the confirmed channel settlement and two byte-identical handover exports. An online SQLite backup preserved five citations across two policy runs. A restored parcel consumer resumed at offset 3 and advanced to 4, with four distinct scans after two replays. Each drill also checks changes made to the source after the backup. [Recovery commands and recorded results](docs/数据恢复.md)
 
 | Workflow | Reproducible check |
 | --- | --- |

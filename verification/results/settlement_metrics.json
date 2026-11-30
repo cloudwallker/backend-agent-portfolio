@@ -1,0 +1,40 @@
+{
+  "scope": "Synthetic channel-statement reconciliation over actual HTTP endpoints, then a Java process restart",
+  "environment": {
+    "mysql": "8.4.0",
+    "os": "Windows",
+    "python": "3.9.25",
+    "java": "java version \"20.0.2\" 2023-07-18"
+  },
+  "jar_sha256": "b48846c18627a7f07c70039dff1666865c13491a871cb82fa32d889b5847d852",
+  "script_sha256": "c686ccc224ab3778fe3ff072852b294fde0795fb348115f1c7967f63d1fadd23",
+  "labeled_initial_statements": 6,
+  "eligible": 1,
+  "blocked_by_expected_reason": 5,
+  "exact_one_cent_shortfall": -1,
+  "orders_in_first_confirmation": 2,
+  "first_confirmation_distinct_bank_receipts": 1,
+  "first_confirmation_audits": 1,
+  "gross_cents": 50000,
+  "fees_cents": 1000,
+  "net_cents": 49000,
+  "concurrent_first_imports_single_statement": 8,
+  "parallel_reimports_same_id": 8,
+  "separate_spent_order_and_spent_bank_cases_blocked": 2,
+  "competing_reviewers": 8,
+  "confirmation_http": {
+    "200": 1,
+    "409": 7
+  },
+  "winner_replays_preserving_confirmation": 8,
+  "isolated_scopes_with_identical_refs": 2,
+  "competing_workflows_exercised": [
+    "cross_day",
+    "ordinary_approval"
+  ],
+  "exclusive_dispositions_per_race": 1,
+  "reuploaded_bank_receipt_rejected": true,
+  "original_immutable_daily_entries_compared": 18,
+  "restart_statements_compared": 10,
+  "restart_replay_preserved": true
+}

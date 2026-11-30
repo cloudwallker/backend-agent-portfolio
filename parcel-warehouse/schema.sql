@@ -86,4 +86,19 @@ CREATE TABLE IF NOT EXISTS handoff_event (
     PRIMARY KEY(handoff_id,version)
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY,value TEXT);
+CREATE TABLE IF NOT EXISTS dispatch_manifest (
+    id INTEGER PRIMARY KEY, station TEXT NOT NULL, day TEXT NOT NULL,
+    version INTEGER NOT NULL, filename TEXT NOT NULL, digest TEXT NOT NULL, created_at TEXT NOT NULL,
+    UNIQUE(station,day,version)
+);
+CREATE TABLE IF NOT EXISTS dispatch_line (
+    manifest_id INTEGER NOT NULL REFERENCES dispatch_manifest(id),
+    parcel_id TEXT NOT NULL, row_number INTEGER NOT NULL,
+    PRIMARY KEY(manifest_id,parcel_id)
+);
+CREATE TABLE IF NOT EXISTS dispatch_check (
+    id INTEGER PRIMARY KEY, manifest_id INTEGER NOT NULL REFERENCES dispatch_manifest(id),
+    digest TEXT NOT NULL, created_at TEXT NOT NULL, counts TEXT NOT NULL, rows_json TEXT NOT NULL,
+    UNIQUE(manifest_id,digest)
+);
 

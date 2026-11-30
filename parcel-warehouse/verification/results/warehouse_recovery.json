@@ -43,6 +43,19 @@
     "create",
     "close"
   ],
+  "restored_dispatch": {
+    "plan_version": 1,
+    "plan_source_rows": 2,
+    "scan_evidence_rows": 2,
+    "counts": {
+      "local": 1,
+      "missing": 1,
+      "other_station": 0,
+      "planned": 2,
+      "unexpected": 1
+    },
+    "snapshots_after_replay": 1
+  },
   "restored_case_actions": [
     "create",
     "transfer"
@@ -50,8 +63,9 @@
   "source_state_unchanged_during_restore": true,
   "restored_bytes_match_backup_before_startup": true,
   "sha256": {
-    "parcel-warehouse/verification/recover_warehouse.py": "f988f1fce7c966caad6dc8531a3828fa6e9fd0bfd2bdd540dae9cd5c2751fde9",
+    "parcel-warehouse/verification/recover_warehouse.py": "2ef0fe61d46af8bd2446e74795426a54371bb0a0841312f911040c3caa84e565",
     "parcel-warehouse/verification/acceptance.py": "202d59dc824d6d11eb419b72ef2fd0d10788a72ff33b5880545d266dff7350a8",
+    "parcel-warehouse/manifests.py": "de923b816e4e0f2b09541468dc6e31797d2f06e359a0714ace9aef54a6566310",
     "verification/sqlite_backup.py": "bc184e7c1dfab46014899cb1a5591d8fe69ae3e6df17cec5d3448ce045da47b3"
   }
 }

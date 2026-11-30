@@ -26,14 +26,17 @@ BATCHES = [
                 [("SPLIT", 58000), ("MISSING", 42000), ("LATE", 21900), ("OK", 1500)]],
      "payments": [{"bankRef": bank, "orderRef": ref, "amountCents": n} for bank, ref, n in
                   [("BK-1", "SPLIT", 29000), ("BK-2", "SPLIT", 29000), ("BK-3", "OK", 1500)]]},
-    {**SCOPE, "name": "恢复样本 · 次日回单", "businessDate": "2026-12-01", "orders": [],
-     "payments": [{"bankRef": "BK-4", "orderRef": "LATE", "amountCents": 21900}]},
+    {**SCOPE, "name": "恢复样本 · 次日回单", "businessDate": "2026-12-01",
+     "orders": [{"orderRef": "SALE-1", "amountCents": 35800}, {"orderRef": "SALE-2", "amountCents": 14200}],
+     "payments": [{"bankRef": "BK-4", "orderRef": "LATE", "amountCents": 21900},
+                  {"bankRef": "PAYOUT-01", "orderRef": "NET-01", "amountCents": 49000}]},
 ]
 DECISION = {"action": "ESCALATE", "note": "需渠道核查结算依据"}
 CLOSURE = {"evidenceRef": "CLR-RCV-01", "note": '两笔各 290 元，核对“清算清单”后结案。\n回函原文："已核实" 🧾'}
 LATE_CLOSURE = {"evidenceRef": "CLR-RCV-02", "note": "渠道后续补交回函"}
 TABLES = ("batches", "order_lines", "payment_lines", "runs", "entries", "issues", "audit", "issue_reviewers",
-          "settlement_scopes", "batch_context", "cross_day_links", "investigations")
+          "settlement_scopes", "batch_context", "cross_day_links", "investigations",
+          "channel_statements", "channel_statement_lines", "channel_confirmations", "channel_order_uses")
 
 
 def check(condition, message):
@@ -133,6 +136,20 @@ def db_state(sql):
     return dict(zip(TABLES, map(int, counts))), foreign_keys, raw_orders, raw_receipts
 
 
+def confirm_channel_payout(base, batch_id, review):
+    form = {"batchId": batch_id, "statementRef": "RECOVERY-PAYOUT", "bankBatchId": batch_id, "bankRef": "PAYOUT-01",
+            "lines": [{"orderRef": "SALE-1", "grossCents": 35800, "feeCents": 800, "feeRef": "FEE-01"},
+                      {"orderRef": "SALE-2", "grossCents": 14200, "feeCents": 200, "feeRef": "FEE-02"}]}
+    statement = request(base, "/api/settlements", form)
+    path = "/api/settlements/" + statement["id"]
+    reason = {"note": "两笔渠道费与银行合并净额一致"}
+    request(base, path + "/confirm", reason, review)
+    saved = request(base, path)
+    check(saved["status"] == "CONFIRMED" and saved["deltaCents"] == 0 and saved["netCents"] == 49000
+          and saved["confirmedBy"] == REVIEWER and len(saved["lines"]) == 2, "channel evidence missing before backup")
+    return form, path, reason, saved
+
+
 def drill(bin_dir, jar):
     reviewers = {name: secrets.token_urlsafe(32) for name in (REVIEWER, HANDLER)}
     review, handler = ({"Authorization": "Bearer "+reviewers[k]} for k in (REVIEWER, HANDLER))
@@ -148,6 +165,7 @@ def drill(bin_dir, jar):
             source_uuid = source("SELECT @@server_uuid")
             with start_jar(measured, source_dir, env, reviewers) as base:
                 ids, paths, confirmation, link = seed(base, review, handler)
+                statement_form, statement_path, statement_reason, statement = confirm_channel_payout(base, ids[1], review)
                 before = daily(base, ids)
                 investigations = [request(base, path+"/investigation") for path in paths]
                 check([i["state"] for i in investigations] == ["CLOSED","CLAIMED"] and
@@ -184,6 +202,10 @@ def drill(bin_dir, jar):
                 check(request(base,paths[0]+"/investigation/claim",{},handler) == investigations[0], "claim replay changed")
                 check(request(base,paths[0]+"/investigation/close",CLOSURE,handler) == investigations[0], "close replay changed")
                 check(request(base,"/api/cross-day/confirm",confirmation,review) == link, "cross-day replay changed")
+                check(request(base, statement_path) == statement, "restored channel settlement differs")
+                check(request(base, "/api/settlements", statement_form)["id"] == statement["id"], "statement import duplicated")
+                request(base, statement_path + "/confirm", statement_reason, review)
+                check(request(base, statement_path) == statement, "statement confirmation replay changed")
                 check(daily(base,ids) == before and db_state(target) == original, "a replay created side effects")
                 request(base,paths[1]+"/investigation/close",LATE_CLOSURE,review,expected=(403,))
                 receipt = request(base,paths[1]+"/investigation/close",LATE_CLOSURE,handler)
@@ -198,7 +220,9 @@ def drill(bin_dir, jar):
                 "tables":len(TABLES),"foreign_keys":original[1],"snapshot_rows":original[0],
                 "http_batch_snapshots_equal":len(before),"identical_csv_exports":len(csvs),
                 "investigation_states_at_snapshot":[i["state"] for i in investigations],
-                "post_snapshot_changes_excluded":["later_closure","new_batch"],"idempotent_replays_without_side_effects":6,
+                "post_snapshot_changes_excluded":["later_closure","new_batch"],"idempotent_replays_without_side_effects":8,
+                "channel_settlement":{"restored_lines":len(statement["lines"]), "restored_fee_cents":statement["feeCents"],
+                                      "restored_net_cents":statement["netCents"], "restored_status":statement["status"]},
                 "restored_write":{"unauthorized_http_status":403,"new_closure_audit_events":1,"followup_count":0}}
 
 

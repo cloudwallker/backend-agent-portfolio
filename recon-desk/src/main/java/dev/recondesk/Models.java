@@ -31,7 +31,7 @@ public class Models {
     public record ClaimRequest() {}
     public record Closure(String evidenceRef,String note) {}
     public record Detail(Batch batch, Run run, List<Entry> entries, List<Event> trace,
-                         List<Investigation> investigations,int followupCount) {}
+                         List<Investigation> investigations,int followupCount,List<Settlements.Use> settlementUses) {}
     public record Reviewer(String mode, String reviewer, boolean canApprove) {}
     public record Decision(String action, String note) {}
     public record Id(String id) {}

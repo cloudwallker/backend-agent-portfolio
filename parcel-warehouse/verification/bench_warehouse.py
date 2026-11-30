@@ -214,7 +214,7 @@ def environment():
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
             cpu = winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
     files = ["warehouse.py", "schema.sql", "app.py", "handoffs.py", "followups.py", "operations.py",
-             "sample_data.py", "analytics.py", "stream_ingest.py", "investigator.py",
+             "sample_data.py", "analytics.py", "stream_ingest.py", "investigator.py", "manifests.py",
              "verification/acceptance.py", "verification/bench_warehouse.py"]
     return {"os": platform.system(), "os_version": platform.version(), "arch": platform.machine(),
             "cpu": cpu, "logical_cpus": os.cpu_count(), "python": platform.python_version(),

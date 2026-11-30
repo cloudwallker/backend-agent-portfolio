@@ -62,3 +62,28 @@ CREATE TABLE IF NOT EXISTS investigations (
          (closed_at IS NOT NULL AND evidence_ref IS NOT NULL AND close_note IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_0900_bin;
 
+CREATE TABLE IF NOT EXISTS channel_statements (
+  id VARCHAR(36) PRIMARY KEY, merchant VARCHAR(40) NOT NULL, channel VARCHAR(40) NOT NULL,
+  statement_ref VARCHAR(64) NOT NULL, batch_id VARCHAR(36) NOT NULL, bank_batch_id VARCHAR(36) NOT NULL,
+  bank_ref VARCHAR(64) NOT NULL, UNIQUE(merchant,channel,statement_ref),
+  FOREIGN KEY(batch_id) REFERENCES batch_context(batch_id), FOREIGN KEY(bank_batch_id) REFERENCES batch_context(batch_id)
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+CREATE TABLE IF NOT EXISTS channel_statement_lines (
+  statement_id VARCHAR(36) NOT NULL, order_ref VARCHAR(64) NOT NULL, gross_cents BIGINT NOT NULL,
+  fee_cents BIGINT NOT NULL, fee_ref VARCHAR(64), PRIMARY KEY(statement_id,order_ref),
+  CHECK(gross_cents > 0 AND fee_cents >= 0 AND fee_cents <= gross_cents),
+  FOREIGN KEY(statement_id) REFERENCES channel_statements(id)
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+CREATE TABLE IF NOT EXISTS channel_confirmations (
+  statement_id VARCHAR(36) PRIMARY KEY, merchant VARCHAR(40) NOT NULL, channel VARCHAR(40) NOT NULL,
+  bank_ref VARCHAR(64) NOT NULL, reviewer VARCHAR(80) NOT NULL, note VARCHAR(500) NOT NULL,
+  confirmed_at TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
+  UNIQUE(merchant,channel,bank_ref), FOREIGN KEY(statement_id) REFERENCES channel_statements(id)
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+CREATE TABLE IF NOT EXISTS channel_order_uses (
+  merchant VARCHAR(40) NOT NULL, channel VARCHAR(40) NOT NULL, order_ref VARCHAR(64) NOT NULL,
+  statement_id VARCHAR(36) NOT NULL, PRIMARY KEY(merchant,channel,order_ref),
+  FOREIGN KEY(statement_id,order_ref) REFERENCES channel_statement_lines(statement_id,order_ref),
+  FOREIGN KEY(statement_id) REFERENCES channel_confirmations(statement_id)
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+

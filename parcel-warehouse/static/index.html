@@ -5,15 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Parcel Warehouse · 履约运营台</title>
   <link rel="stylesheet" href="/static/workspace.css">
+  <link rel="stylesheet" href="/static/manifests.css">
   <script defer src="/static/workspace.js"></script>
   <script defer src="/static/analysis-streams.js"></script>
   <script defer src="/static/handoffs.js"></script>
   <script defer src="/static/followups.js"></script>
+  <script defer src="/static/manifests.js"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#overview" aria-label="Parcel Warehouse 总览"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Parcel Warehouse</a>
-    <nav aria-label="工作区"><a href="#overview">履约总览</a><a href="#analytics">履约分析</a><a href="#ingest">数据接入</a><a href="#streams">事件流</a><a href="#diagnostics">诊断记录</a><a href="#followups">签收催办</a><a href="#handoffs">异常交接</a></nav>
+    <nav aria-label="工作区"><a href="#overview">履约总览</a><a href="#analytics">履约分析</a><a href="#manifests">发运交班</a><a href="#ingest">数据接入</a><a href="#streams">事件流</a><a href="#diagnostics">诊断记录</a><a href="#followups">签收催办</a><a href="#handoffs">异常交接</a></nav>
   </header>
   <main>
     <div class="hero"><div><h1 id="title">履约总览</h1><p id="subtitle">按发运日追踪签收进度、准点表现和异常运单。</p></div><button type="button" id="open-import" class="primary">导入扫描事件</button></div>
@@ -87,6 +89,18 @@
       <div class="reports"><section class="card"><div class="heading"><h2>运行历史</h2></div><div id="history" class="list"></div></section>
         <section class="card" id="report"><div class="heading"><h2>诊断详情</h2></div><div id="report-body" class="list"><p class="empty">选择左侧记录，或从履约总览运行诊断。</p></div></section></div>
     </section>
+    <section id="manifests" hidden>
+      <div class="queue-guide"><div class="inline-actions"><button type="button" class="dark" id="manifest-open">导入应发清单</button><button type="button" id="manifest-example">载入交班样例</button></div>
+        <button type="button" id="manifest-late" hidden>补录 F 的发运</button></div>
+      <p id="manifest-error" class="inline-error" role="alert" hidden></p>
+      <section class="card"><div class="heading"><label>站点日清单 <select id="manifest-pick"></select></label><button id="manifest-freeze" class="primary" type="button">核对并保存快照</button></div>
+        <div id="manifest-summary" class="manifest-summary" aria-live="polite"></div></section>
+      <section class="card"><div class="heading"><div><h2>运单核对明细</h2><small id="manifest-stamp"></small></div>
+        <label>查看 <select id="manifest-filter"><option value="all">全部运单</option><option value="issues">仅差异</option></select></label></div>
+        <div class="table-wrap" tabindex="0" aria-label="运单核对明细"><table><thead><tr><th>运单</th><th>交接状态</th><th>应发凭证</th><th>实际发运站</th><th>扫描凭证</th></tr></thead><tbody id="manifest-rows"></tbody></table></div>
+        <div class="queue-pager"><span id="manifest-range"></span><div class="inline-actions"><button id="manifest-prev" type="button">上一页</button><button id="manifest-next" type="button">下一页</button></div></div></section>
+      <section class="card"><div class="heading"><h2>该版本的交接历史</h2></div><div class="list" id="manifest-history"></div></section>
+    </section>
     <section id="followups" hidden>
       <form id="queue-form" class="filter-row">
         <label>判断时刻<select id="queue-mode"><option value="live">服务器当前时刻</option><option value="reference">指定时刻（UTC+8）</option></select></label>
@@ -110,6 +124,14 @@
       </div>
     </section>
   </main>
+  <dialog id="manifest-dialog"><form id="manifest-form"><div class="heading"><h2>导入整站日应发清单</h2><button type="button" id="manifest-close">关闭</button></div>
+    <label>整站名称<input id="manifest-station" required maxlength="100"></label>
+    <label>发运业务日（UTC+8）<input id="manifest-day" type="date" required></label>
+    <label>读取清单文件<input id="manifest-file" type="file" accept=".csv,text/csv"></label>
+    <label>来源文件名<input id="manifest-filename" required maxlength="160" value="dispatch-plan.csv"></label>
+    <label>完整清单 CSV<textarea id="manifest-csv" rows="6" required spellcheck="false" placeholder="parcel_id"></textarea></label>
+    <p id="manifest-base"></p><p id="manifest-dialog-error" class="inline-error" role="alert" hidden></p><button class="primary" type="submit">保存清单版本</button></form></dialog>
+  <dialog id="manifest-line"><div class="heading"><h2>清单来源行</h2><button id="manifest-line-close" type="button">关闭</button></div><div id="manifest-line-body"></div></dialog>
   <dialog id="case-dialog"><form id="case-create"><div class="heading"><h2>交给负责班组</h2><button id="cancel-case" aria-label="关闭" type="button">关闭</button></div><p id="case-parcel"></p>
     <label for="case-team">负责班组</label><select id="case-team" required></select>
     <p id="case-create-error" role="alert" hidden></p><button type="submit" class="primary">进入工单</button>

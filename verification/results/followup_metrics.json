@@ -11,7 +11,7 @@
       "investigation_claim": 1,
       "investigation_close": 1
     },
-    "jar_sha256": "7a31f51793d76b5c037b371c5b81360c6643c657b53390e1029f5befb9ebc040"
+    "jar_sha256": "b48846c18627a7f07c70039dff1666865c13491a871cb82fa32d889b5847d852"
   },
   "travel": {
     "submission_rounds": 2,
@@ -40,13 +40,14 @@
   "script_sha256": "966da37e23513fcafaf29e80a608f0452b4dfcf1bfff5bd09237837eb5925a3d",
   "python_service_sha256": {
     "parcel-warehouse/analytics.py": "4a989e6c876687d4c16c7c45e3d904420d607be69d53628321132289cdb305e5",
-    "parcel-warehouse/app.py": "85d1641ec1045210c17e87ece56aa71eef85b0be4450d6dc6ff8a25e62d61fa7",
+    "parcel-warehouse/app.py": "7ea445c86215aa736224031c88ffc329a40a8061f8e1d85927faccd992761797",
     "parcel-warehouse/followups.py": "89cf3354a9a76a83888bd258415d503999974909da3fac661579a0e8aa5a4347",
     "parcel-warehouse/handoffs.py": "cd33545e0eedcd62762c0bfff356ba66c6fbec8991b1e893c7c0c49686a1f197",
     "parcel-warehouse/investigator.py": "950f55bbc2e357c69009deeeca8d1fde5034f6b872dbc0a636f71546fef8e6de",
-    "parcel-warehouse/operations.py": "f400d042c896852585b824fc75cdcf6b048a9f5d06ac2ba3e7559a7bb2f16d2d",
-    "parcel-warehouse/sample_data.py": "a7706b10a4275a71c609a940aed59a5373f74a83f2d91a3a82f1cd5e1a2fa077",
-    "parcel-warehouse/schema.sql": "302af2c8346e8d13f426d067b5bfe4581a0990fcf910fbb3d168ba199bb9e573",
+    "parcel-warehouse/manifests.py": "de923b816e4e0f2b09541468dc6e31797d2f06e359a0714ace9aef54a6566310",
+    "parcel-warehouse/operations.py": "0fb18226fccbfe3357d4e0f859ff1eb1285550f632b95e55b047ef317be75b8c",
+    "parcel-warehouse/sample_data.py": "4b60c4fbc5ef1be9d6675a6a551dbcec3ec9f41be00befea98a1b5d78381a7dc",
+    "parcel-warehouse/schema.sql": "38115b39f0e3f037638aea60264ad3e3c0b9d84ae81b9f3cf2d30bc905142f35",
     "parcel-warehouse/stream_ingest.py": "0bf8415bc017c2fd98c2d9b4cd811ab1ba8816e720adcf4790951cacbfcb7711",
     "parcel-warehouse/warehouse.py": "acdd33c9233efb3f5946c509df44b2277207c97379748d2e53b8c4e86356a1ee",
     "policy-atlas/agent.py": "2f729e896ae15c63861cd901f9af65e2d72e93b15dbfb805fbd48298bd92230d",

@@ -1,8 +1,8 @@
 # 衡账 · Recon Desk
 
-衡账是日终对账与交班工作台。财务人员核对订单和银行流水，将待查差异转交给下一班。经办人可用个人身份受理调查，凭渠道回函或清算凭证结案。昨天记为缺款的订单今天到账时，也可用银行流水跨日核销，在两个批次回查依据。
+衡账是日终对账与交班工作台。财务人员核对订单和银行流水，追踪次日到账，或把差异转交给经办人凭证结案。面对多笔订单合并到账，清算岗可独立导入渠道结算单，逐笔核对毛额和手续费，在银行净入账与应付净额相符后署名核销。
 
-Recon Desk reconciles orders with bank receipts and gives the next shift a list of unresolved items. A named handler can claim an escalated discrepancy and close it with a clearing reference and written findings. The handover shows both the original referral and the investigation outcome. Late receipts can also be matched across business days while retaining both daily snapshots.
+Recon Desk reconciles daily orders and bank receipts, tracks late payments and hands open investigations to the next shift. For a combined payout, finance staff import a separate channel statement, compare each order's gross amount and documented fee against the bank receipt, and sign off on the net settlement. Daily snapshots retain their original amounts and classifications.
 
 Java 17+ · Spring Boot 3.5 · Spring JDBC · H2 / MySQL 8.4 · JavaScript
 
@@ -20,7 +20,24 @@ java -jar target/recon-desk-1.0.0.jar
 1. 在默认批次中打开 `SO-704`。预期收款 580 元，银行有两笔各 290 元的入账。即使总额相等，仍需要核对拆单原因。
 2. 打开「导入批次」，点击「载入示例」后提交，再点击「开始核账」。也可以直接粘贴两份无表头的清单，金额单位为分，两份合计最多 2000 行。
 3. 点击「待复核」，打开一单，检查实收凭证，录入意见并确认差异或转交调查。「已处理」可回看意见，底部「任务轨迹」记录每次决策。页面刷新与服务重启后仍能回读。
-4. 交班时点击「交班待跟进」，查看待复核、转交待接单和调查中的单据。已确认、跨日已核销及调查已结案的单据退出待跟进清单，仍可从「全部」回查和导出。
+4. 交班时点击「交班待跟进」，查看待复核、转交待接单和调查中的单据。已确认、跨日已核销、渠道已核销及调查已结案的单据退出待跟进清单，仍可从「全部」回查和导出。
+
+## 渠道结算单与银行净入账
+
+青禾门店两笔订单分别应收 358 元、142 元，渠道分别扣费 8 元、2 元，银行以一笔 490 元回单入账。日结按订单号比对会列出两笔缺款和一笔无对应订单的流水，清算岗可以用渠道结算单解释三条记录。
+
+1. 在工作台右上打开「渠道结算单」，点击「载入示例批次」，保存合成订单与银行流水并启动日结。使用自有样例时，先从工作台导入具有商户、渠道、业务日的订单批次和银行批次，分别完成核账。两者可来自同一批次。
+2. 点击「导入结算单」，选择订单和银行的来源批次，填写渠道单号、银行回单号以及明细，或点击「填入示例单据」。每行按订单号、毛额分、手续费分、费用凭证号录入。服务端从已有订单读取应收，从实际银行流水读取实收。
+3. 核对页面中的渠道毛额 500 元、费用 10 元、应付净额 490 元，以及银行实收 490 元。非零费用须填写可供复核的渠道凭证编号，文件原件由财务在渠道系统核验。银行少入 1 分即显示 −0.01 元；即使净额对得上，缺费用凭证或逐笔毛额有误仍须调查。
+4. 按下文配置个人令牌，在本页启用审批身份，填写核对依据并确认。回到工作台可从任一方的批次、差异详情、交班 CSV 回查结算单和核销人。待跟进数扣除已经核销的差异，原日结收入、差额和分类均保留。
+
+![两笔订单的费用凭证、490 元银行净入账及实名核销记录](../verification/previews/recon-settlement.png)
+
+一个结算单对应一个订单来源批次、一个银行来源批次和一笔回单，银行业务日须在订单业务日当天或之后。结算单号、订单号与回单号以商户、渠道为范围，区分大小写。单据号与规范化明细构成幂等导入依据，调换行序可重复导入，改写内容返回 409。已导入的缺凭或不符单据保留供查阅，有更正依据时用新的渠道更正单号单独导入。确认时重新检查范围内的重复订单、重复回单、其他入账、现有审批和跨日核销。在同一事务内锁定商户渠道、登记订单和回单的唯一占用、记录实名意见，并给双方涉及的批次写审计。同人原样重试取回原确认。
+
+**实测。** 独立 MySQL 8.4.0 上，6 张预先标注的合成结算单中，1 张满足核销条件，5 张分别因少入 1 分、缺手续费凭证、渠道毛额不符、缺银行回单、缺订单而阻断。8 个请求同时首次导入相同单据，只生成 1 张单。8 位复核员争同一回单，1 位成功，7 位收到 409，胜出者重复提交 8 次均取回原确认。分别只复用订单或只复用回单的两张新单，即使净额相符也无法重复核销。与跨日核销、普通审批竞争时，两组均只产生一次有效处置。服务重启后逐份对照 10 张结算单的完整详情。[合成验收与原始断言](../verification/measure_settlements.py) · [实测结果与 JAR 指纹](../verification/results/settlement_metrics.json)
+
+在项目目录执行 `mvn package`。然后在作品集根目录执行 `python verification/measure_settlements.py --mysql-bin "<MySQL 8.4 bin 目录>"`。浏览器验收使用 `python verification/browser_settlement.py`，需预先安装 Playwright 及 Chromium。
 
 ## 受理调查与结案
 
@@ -60,14 +77,14 @@ H2 和 MySQL 均以差异行锁串行化受理和结案。调查表以差异单�
 ## 后端设计
 
 - **不可变导入**。每批订单号、银行流水号分别唯一；订单号可关联多笔流水。单边清单也能核账。导入在一个事务内写入，幂等键有唯一约束，重复提交相同载荷返回同一个批次。键相同而载荷不同返回 HTTP 409。行顺序计入载荷摘要。
-- **金额与规则**。以整数分保存正向收款。SQL 取两边单号的并集，将银行流水聚合后对比。依次判定无订单、无流水、多笔入账、金额不符、一致。多笔入账优先进入复核，在行内同时展示金额差和每笔流水。退款、多币种和手续费拆分超出本版规则。
+- **金额与规则**。以整数分保存人民币正向收款。普通日结取订单号并集，将银行流水聚合后依次判定无订单、无流水、多笔入账、金额不符、一致。多笔入账优先进入复核。渠道结算单按各订单明确列示的费用和凭证核对银行净额。退款和多币种换汇另需独立的业务规则。
 - **核账任务**。每个不可变批次对应一个持久任务。工作进程按数据库中的阶段选择确定性工具。比对后根据差异数直接完成或建复核单。每步在一个短事务内锁定任务、重读阶段、写入结果与轨迹并推进阶段。进程退出后可从最近提交的阶段恢复。工具异常回滚本步并另起事务记录失败；同一阶段连续失败三次进入 FAILED。终止后保留现场供诊断。
 - **人工审批**。服务端根据个人令牌或共享复核席位确定身份。单据行锁串行化竞争操作，单据状态、审批人和审计事件同一事务提交。同一身份以相同意见和处理方式重试返回成功。其他身份重放、或以不同内容尝试改写，返回 HTTP 409。
 - **存储边界**。默认 H2 文件模式由单个 JVM 管理，可供进程内多个线程访问，`WRITE_DELAY=0` 让提交同步写盘。MySQL profile 使用 InnoDB、区分大小写的编号、唯一约束及相同的事务路径。两个 profile 均默认开启建表和样例导入。
 
 ## 审批身份
 
-默认使用「共享复核席」。能访问服务的使用者均可进行单批次初审，记录归属到席位。调查受理、结案和跨日核销要求个人身份。请在服务端环境变量 `RECON_REVIEWERS_JSON` 中配置“显示名 → 私有令牌”的 JSON 对象，再启动应用。显示名支持 1 至 40 个文字、数字、空格或 `_.-`，两端不能有空格。每人分配独立、高熵的随机令牌，限定 24 至 256 个字母、数字、下划线或连字符。令牌可从密码管理器生成。显示名是历史记录的稳定标识，轮换令牌时保留原名。
+默认使用「共享复核席」。能访问服务的使用者均可进行单批次初审，记录归属到席位。调查受理、结案、跨日核销和渠道结算单确认要求个人身份。请在服务端环境变量 `RECON_REVIEWERS_JSON` 中配置“显示名 → 私有令牌”的 JSON 对象，再启动应用。显示名支持 1 至 40 个文字、数字、空格或 `_.-`，两端不能有空格。每人分配独立、高熵的随机令牌，限定 24 至 256 个字母、数字、下划线或连字符。令牌可从密码管理器生成。显示名是历史记录的稳定标识，轮换令牌时保留原名。
 
 在 PowerShell 7 中可以从密码管理器粘贴专用令牌，终端隐藏输入：
 
@@ -105,6 +122,10 @@ jdbc:mysql://127.0.0.1:3306/recon_desk?connectionTimeZone=UTC&forceConnectionTim
 | GET /api/batches/{id} | 读取批次、任务状态、核账明细与轨迹 |
 | GET /api/batches/{id}/handoff.csv | 按现状导出标准 13 列。页面使用 `?view=investigation` 下载 18 列详细版，追加调查经办人、受理时间、结案凭证号、结案时间、结案意见。两种格式均保留原始复核人和原始转交意见 |
 | GET /api/batches/{id}/cross-day | 返回本批次涉及的候选 candidates 和已核销 confirmed 记录，双方均可查 |
+| POST /api/settlements | 独立导入 `batchId`、`bankBatchId`、`statementRef`、`bankRef` 和 `lines`。每行含 `orderRef`、`grossCents`、`feeCents`、`feeRef` |
+| GET /api/batches/{id}/settlements | 列出该批作为订单或银行来源的渠道结算单 |
+| GET /api/settlements/{id} | 查看逐行原始应收、渠道金额、扣费凭证、银行实收与差额。`status` 为 READY、BLOCKED 或 CONFIRMED，`problems` 列出阻断原因 |
+| POST /api/settlements/{id}/confirm | 以个人 Bearer 提交 `{"note":"核对依据"}`。响应含核销人、UTC 时间和意见；证据已被占用或冲突返回 409 |
 | POST /api/cross-day/confirm | 使用个人 Bearer 令牌和 orderIssueId、paymentIssueId、note 确认候选，成功或同人同内容重放返回同一条记录（HTTP 200） |
 | POST /api/batches/{id}/runs | 幂等发起任务 |
 | GET /api/batches/{id}/payments?orderRef=SO-101 | 按该批次与订单号回查银行凭证 |
@@ -153,7 +174,7 @@ Pop-Location
 python verification/bench_recon.py --mysql-bin "<MySQL 8.4 bin 目录>"
 ```
 
-**实测结果。** 在 Windows x64、Java 20.0.2、Spring Boot 3.5.11 和独立 MySQL 8.4.0 / InnoDB 上，从当前源码构建 JAR 后经 HTTP 导入 9,750 笔订单与 10,000 笔流水。两边共有 10,000 个不同业务单号，逐组分类、应收、实收及流水笔数全部符合真值。
+**实测结果。** 在 Windows x64、Java 21.0.1、Spring Boot 3.5.11 和独立 MySQL 8.4.0 / InnoDB 上，从当前源码构建 JAR 后经 HTTP 导入 9,750 笔订单与 10,000 笔流水。两边共有 10,000 个不同业务单号，逐组分类、应收、实收及流水笔数全部符合真值。
 
 | 同一批输入的比较 | 实测 |
 | --- | --- |
@@ -171,7 +192,7 @@ python verification/bench_recon.py --mysql-bin "<MySQL 8.4 bin 目录>"
 
 源服务和源数据库停止、临时数据目录清理后，脚本用新的数据目录和凭据初始化第二个 MySQL 实例，核对两个服务端 UUID 不同且目标库为空。通过 `mysql` 恢复后，新的应用进程会关闭自动建表和样例导入。它通过 HTTP 对照两批明细、完整审计、调查署名与结案意见、跨日核销关系，以及两份详细交接 CSV 的完整字节。
 
-**实测结果。** Windows、MySQL 8.4.0 / InnoDB 上恢复了 12 张表、12 个外键和 17 条审计事件。快照中的已结案和已受理状态均可回读，快照后才新增的批次和结案均被排除。依次重放原导入、启动核账、转交、受理、结案和跨日核销共 6 个请求，业务记录与审计条数保持一致。最后由原经办人在恢复实例结清待办，恰好新增 1 条审计；其他身份提交结案返回 403。[验收脚本](../verification/recover_recon.py) · [完整实测计数](../verification/results/recon_recovery.json)
+**实测结果。** 在独立 MySQL 8.4.0 实例恢复了 16 张表和 18 个外键。恢复库保存了 2 批日结、跨日核销、调查记录，以及两笔订单合并到账 490 元的渠道结算单。重放批次导入、启动核账、转交、受理、结案、跨日核销、结算单导入和结算确认共 8 个请求，业务记录和审计条数均保持一致。随后由原经办人结清待办，新增 1 条审计。[验收脚本](../verification/recover_recon.py) · [完整实测计数](../verification/results/recon_recovery.json)
 
 在作品集根目录运行，需要已构建的 JAR、Python 3.9+、JDK 17+ 和含 `mysqld`、`mysqladmin`、`mysqldump`、`mysql` 的 MySQL 8.4 发行版。
 

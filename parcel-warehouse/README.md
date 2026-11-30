@@ -2,7 +2,7 @@
 
 昨天发出的包裹，今天才补传签收记录。哪一天的日报应该改？那天的准点率从多少变成多少？这个全栈项目用一套可重放的包裹扫描数据回答这两个问题，并把诊断结论追溯到导入文件的具体记录。
 
-Parcel Warehouse is a full-stack application for parcel fulfillment analytics. It accepts CSV batches and offset-tracked event streams, updates affected shipping-day cohorts, compares stations and preserves the evidence behind each diagnostic run. Operations teams can assign an exception to a shift, track updated delivery evidence, transfer ownership and close or reopen the case.
+Parcel Warehouse is a full-stack application for parcel fulfillment analytics. It accepts CSV batches and offset-tracked event streams, updates affected shipping-day cohorts, compares stations and preserves the evidence behind each diagnostic run. Shift teams can reconcile an independent dispatch manifest against shipment scans, revisit a prior handover, assign an exception and close or reopen the case.
 
 面向数仓开发、数据集成与 BI 实习。项目用 Python、Flask、SQLite、SQL 窗口函数与原生 JavaScript 实现文件导入、事件分段接入及站点分析。最初五份[岗位调研](docs/岗位调研.md)说明选题由来；新增六份[岗位样本与三项目面试导航](docs/求职方向与演示.md)给出按数据、测试、平台、后端与 Agent 岗位选择作品的方法。
 
@@ -72,6 +72,20 @@ python -X utf8 verification/recover_warehouse.py --output verification/results/w
 
 恢复工具先核验归档 SHA-256，再将快照写入新路径。恢复服务读到游标 **3** 和仍待处理的工单，重放首段后从该游标提交签收，再重放续段。两次重放都返回原回执，最终恰有 2 个分段、4 条扫描和 2 个日报版本。恢复库将工单独立转交客户服务，源库仍保留结单记录。报告保留业务计数、两边的工单动作与脚本指纹。[演练脚本](verification/recover_warehouse.py) · [实测报告](verification/results/warehouse_recovery.json)
 
+快照中还有一份 V1 应发清单：2 件应发中 1 件有本站凭证、1 件缺扫，另有 1 件计划外。恢复后逐字段比对清单原始行及两条发运扫描的批次、行号。重传清单并再次核对，仍只保留 1 份清单、1 份交接快照。
+
+## 站点收班时核对应发与实发
+
+进入[发运交班](http://127.0.0.1:8764/#manifests)，点击「载入交班样例」。南城集货站在 11 月 7 日计划发运 A 至 F 共 6 件。已入仓的扫描里，A–D 在本站发运，E 在松山湖发运，F 缺少当日发运扫描。本站还扫到了计划外的 X。值班员可找松山湖核实 E，找始发仓追 F 的扫描和 X 的清单归属。「仅差异」保留这 3 件，点击「清单行」查看应发依据，点击「批次 / 行」查看发运扫描的站点、事件、文件和行号。
+
+点击「补录 F 的发运」。此时仓库已收到次日的到站事件，F 的补传扫描仍归入 7 日。计划内在本站扫到的运单由 **4/6 变为 5/6**，历史快照继续显示原来的缺扫 F。「导入应发清单」支持 UTF-8 文件或粘贴单列 `parcel_id` CSV，选择整站名称与 UTC+8 发运日，提交完整计划以建立或更正版本。清单版本和交接时点分别保存，交接员可选择旧版本，再打开当班凭证。
+
+核对按运单的规范发运记录归属站点与日期。每票取最早的 `SHIPPED`，同时刻按事件号定序。计划内的运单分入本站、异站和当日缺扫三项。计划外只计当天在本站实际发运的其他运单。单纯到站、签收、其他日期的发运均不能替代当日本站发运。整站日计划应来自独立上游，清单表头后可以没有运单，表示该日应发零件；样例使用合成清单和扫描。
+
+实测中，6 个并发请求提交同一版本只建立 1 份清单，6 个并发查核只生成 1 份快照。两人用 V1 编写不同更正时，一份升为 V2，另一份收到 409。流分段重传、同一事件重复、同一运单另一个编号的发运扫描均未增加本站件数。重启服务后，补传前后的两份快照逐字段回读一致。[清单接口与版本规则](BACKEND.md#站点日清单与交接快照) · [HTTP 实测计数](verification/results/manifest_metrics.json)
+
+![南城集货站收班时的三项差异及来源凭证](verification/previews/dispatch-manifest.png)
+
 ## 数据口径与实现
 
 | 环节 | 具体行为 |
@@ -93,8 +107,8 @@ python -X utf8 verification/recover_warehouse.py --output verification/results/w
 
 | 发运日 | 包裹 / 完整扫描数 | 补录签收 / 修订分区 | 补录耗时，中位数（最小–最大） | 空库导入全部扫描，中位数（最小–最大） |
 | --- | ---: | ---: | ---: | ---: |
-| 30 天 | 3,600 / 6,840 | 12 条 / 1 天 | 24.0 ms（14.2–26.8） | 352.5 ms（349.7–383.9） |
-| 90 天 | 10,800 / 20,520 | 36 条 / 3 天 | 24.9 ms（24.1–35.4） | 1,118.8 ms（1,039.4–1,177.1） |
+| 30 天 | 3,600 / 6,840 | 12 条 / 1 天 | 18.9 ms（18.4–40.0） | 468.1 ms（377.7–496.2） |
+| 90 天 | 10,800 / 20,520 | 36 条 / 3 天 | 34.4 ms（27.8–54.9） | 1,149.9 ms（1,138.3–1,260.1） |
 
 每个业务日发运 120 件，最终签收 108 件，其中 72 件准点。每隔 30 天选一个发运日扣留 12 条准点签收。补录后，受影响日期的准点率从 **60/96（62.50%）变为 72/108（66.67%）**。每轮都逐日检查发运、签收、有效签收、准点、超时、在途和准点率七个返回字段，并按主键逐行比较两个库的扫描内容与包裹事实。对补录文件换名重传，服务返回原批次，新增批次、事件和分区修订数均为 0。将同一批事件倒序重传，会新增 1 条批次记录并累计 12 或 36 条重复行，事件和分区修订仍各新增 0。
 
@@ -115,6 +129,7 @@ python -X utf8 verification/recover_warehouse.py --output verification/results/w
 .\.venv\Scripts\python.exe verification/acceptance.py
 .\.venv\Scripts\python.exe verification/pipeline_acceptance.py
 .\.venv\Scripts\python.exe verification/diagnostic_eval.py
+.\.venv\Scripts\python.exe verification/manifest_acceptance.py --output verification/results/manifest_metrics.json
 ```
 
 独立 HTTP 验收在临时数据库上启动服务。用 **30 个业务日、360 个包裹、720 条扫描** 进行两次建仓。第一次扣留同一发运日的 6 条签收再补传，第二次从空库倒序一次导入全部事件。补传只修订 1 个分区，其准点率从 **3/6（50%）变为 9/12（75%）**。30 天的六项业务指标逐日与全量结果及按样本手算的期望值一致。脚本还检查了换名重传、换序重传、扫描证据反查，以及进程重启后两版诊断的逐字段回放。[HTTP 验收脚本](verification/acceptance.py)
@@ -128,4 +143,5 @@ python -X utf8 verification/recover_warehouse.py --output verification/results/w
 .\.venv\Scripts\python.exe verification/browser_expansion.py
 .\.venv\Scripts\python.exe verification/browser_handoffs.py
 .\.venv\Scripts\python.exe verification/browser_followups.py
+.\.venv\Scripts\python.exe verification/browser_manifests.py
 ```
