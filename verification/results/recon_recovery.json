@@ -1,0 +1,44 @@
+{
+  "drill": "recon-mysql-logical-recovery-v1",
+  "mysql": "8.4.0",
+  "engine": "InnoDB",
+  "jar_sha256": "7a31f51793d76b5c037b371c5b81360c6643c657b53390e1029f5befb9ebc040",
+  "script_sha256": "e66f5dafd6a050bc73de8c28dbc6e13dcbc4cf550fa14759a8ef590cf6b6bca4",
+  "independent_server_uuids": true,
+  "source_removed_before_restore": true,
+  "restored_into_empty_schema": true,
+  "application_schema_init_on_restore": false,
+  "transactional_dump_bytes": 16934,
+  "tables": 12,
+  "foreign_keys": 12,
+  "snapshot_rows": {
+    "batches": 2,
+    "order_lines": 4,
+    "payment_lines": 4,
+    "runs": 2,
+    "entries": 5,
+    "issues": 4,
+    "audit": 17,
+    "issue_reviewers": 2,
+    "settlement_scopes": 1,
+    "batch_context": 2,
+    "cross_day_links": 1,
+    "investigations": 2
+  },
+  "http_batch_snapshots_equal": 2,
+  "identical_csv_exports": 2,
+  "investigation_states_at_snapshot": [
+    "CLOSED",
+    "CLAIMED"
+  ],
+  "post_snapshot_changes_excluded": [
+    "later_closure",
+    "new_batch"
+  ],
+  "idempotent_replays_without_side_effects": 6,
+  "restored_write": {
+    "unauthorized_http_status": 403,
+    "new_closure_audit_events": 1,
+    "followup_count": 0
+  }
+}

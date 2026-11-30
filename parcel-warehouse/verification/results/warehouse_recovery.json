@@ -1,0 +1,57 @@
+{
+  "scope": "synthetic; online WAL snapshot; isolated restore; HTTP business-state assertions",
+  "environment": {
+    "python": "3.9.25",
+    "sqlite": "3.51.0"
+  },
+  "snapshot": {
+    "next_offset": 3,
+    "stream_chunks": 1,
+    "import_batches": 1,
+    "unique_scans": 3,
+    "raw_scans": 3,
+    "partition_revisions": 1
+  },
+  "restored_before_resume": {
+    "next_offset": 3,
+    "stream_chunks": 1,
+    "import_batches": 1,
+    "unique_scans": 3,
+    "raw_scans": 3,
+    "partition_revisions": 1
+  },
+  "restored_after_resume": {
+    "next_offset": 4,
+    "stream_chunks": 2,
+    "import_batches": 2,
+    "unique_scans": 4,
+    "raw_scans": 4,
+    "partition_revisions": 2
+  },
+  "live_final": {
+    "next_offset": 4,
+    "stream_chunks": 2,
+    "import_batches": 2,
+    "unique_scans": 4,
+    "raw_scans": 4,
+    "partition_revisions": 2
+  },
+  "late_receipt_rows": 1,
+  "unchanged_replays": 2,
+  "matched_evidence_rows": 2,
+  "source_case_actions": [
+    "create",
+    "close"
+  ],
+  "restored_case_actions": [
+    "create",
+    "transfer"
+  ],
+  "source_state_unchanged_during_restore": true,
+  "restored_bytes_match_backup_before_startup": true,
+  "sha256": {
+    "parcel-warehouse/verification/recover_warehouse.py": "f988f1fce7c966caad6dc8531a3828fa6e9fd0bfd2bdd540dae9cd5c2751fde9",
+    "parcel-warehouse/verification/acceptance.py": "202d59dc824d6d11eb419b72ef2fd0d10788a72ff33b5880545d266dff7350a8",
+    "verification/sqlite_backup.py": "bc184e7c1dfab46014899cb1a5591d8fe69ae3e6df17cec5d3448ce045da47b3"
+  }
+}

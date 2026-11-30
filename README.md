@@ -66,6 +66,8 @@ For a team trial, place the services behind an access-controlled HTTPS gateway. 
 
 ## Verify
 
+**Can the next shift resume from a backup?** A fresh MySQL instance recovered two reconciliation batches, all 17 audit events and two byte-identical handover exports. An online SQLite backup preserved five citations across two policy runs. A restored parcel consumer resumed at offset 3 and advanced to 4, with four distinct scans after two replays. Each drill also checks changes made to the source after the backup. [Recovery commands and recorded results](docs/数据恢复.md)
+
 | Workflow | Reproducible check |
 | --- | --- |
 | Shift handover | Eight investigators compete for one case. Eight identical valid supplements create one rerun. A delivery backfill removes the eighth parcel from the next overdue worklist and preserves its handover evidence. [HTTP fixtures and assertions](verification/measure_followups.py) · [Recorded results](verification/results/followup_metrics.json) |

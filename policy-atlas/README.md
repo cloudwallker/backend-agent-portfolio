@@ -46,6 +46,21 @@ python -m venv .venv
 
 经办署名由填表人提供。此版本面向受信任的操作人员，应用自身没有账户登录、角色授权或身份核验，复核意见也不会触发报销审批或付款。多人使用时，访问权限由部署环境控制。
 
+### 备份并恢复待补件的复核单
+
+服务运行时，可对 `POLICY_ATLAS_DB` 指向的制度库执行在线备份。下面的 PowerShell 命令从本目录运行，使用默认库路径。备份和恢复各需一个尚未占用的目标文件名。妥善保存备份返回的 SHA-256，恢复时用它校验归档。
+
+```powershell
+$archiveSha = python ../verification/sqlite_backup.py backup ./var/atlas.sqlite3 ./atlas-backup.sqlite3
+python ../verification/sqlite_backup.py restore ./atlas-backup.sqlite3 ./atlas-restored.sqlite3 --sha256 $archiveSha
+```
+
+在另一个终端将 `POLICY_ATLAS_DB` 设为恢复文件的绝对路径，执行 `python app.py --port 8763`。到「运行记录」回放原问答，再到「复核队列 → 待补件」核对经办意见、已补制度和各轮引用。归档包含制度正文和经办记录，应由有权读取原库的人员保管。
+
+合成演练用两个独立的服务进程检验这个过程。源服务在线提交冲突问答与首轮补件，测试持有更早的 WAL 读事务。恢复后，原问答的 2 条引用和首轮复查的 3 条引用连同出差日期、人员身份及工具轨迹均逐字段相同。源库在快照后增加的一份制度和一条子运行均未出现在恢复库。恢复库继续提交第二轮，旧轮与新轮各重试一次，只有一次新建子运行。两库各自记录了不同的第二轮材料，仍有冲突的原单留在待补件队列。重启恢复服务后再次核对全部历史。[演练结果](../verification/results/policy_recovery.json)
+
+从本目录运行 `python -X utf8 ../verification/recover_policy.py` 可在临时库中复现。附加 `--output <文件名>` 可保存合成指标。
+
 ### 按出差日期核验
 
 在「制度库」另存两份《苏州差旅标准》。第一份写“苏州酒店住宿每晚限额为460元。”，截止日期设为 2026-06-30。第二份写“苏州酒店住宿每晚限额为520元。”，生效日期设为 2026-07-02。查询“苏州住宿每晚限额是多少？”时，可以核对以下四种结果。

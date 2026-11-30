@@ -165,6 +165,25 @@ python verification/bench_recon.py --mysql-bin "<MySQL 8.4 bin 目录>"
 
 [基准脚本](../verification/bench_recon.py) · [实测计数](../verification/results/recon_metrics.json)
 
+## MySQL 备份与恢复演练
+
+这项演练回答一个交班问题：如果昨晚的数据库只能从备份恢复，哪些调查已结案，哪些仍需跟进？脚本先启动独立的 MySQL 8.4 实例，在两个合成批次中录入一张已结案调查、一张已受理待结案调查，以及一笔跨日到账。它在源应用运行期间用 `mysqldump --single-transaction --quick` 读取 InnoDB 一致性快照。随后再通过源应用结案并新增一个批次，作为快照边界的对照。
+
+源服务和源数据库停止、临时数据目录清理后，脚本用新的数据目录和凭据初始化第二个 MySQL 实例，核对两个服务端 UUID 不同且目标库为空。通过 `mysql` 恢复后，新的应用进程会关闭自动建表和样例导入。它通过 HTTP 对照两批明细、完整审计、调查署名与结案意见、跨日核销关系，以及两份详细交接 CSV 的完整字节。
+
+**实测结果。** Windows、MySQL 8.4.0 / InnoDB 上恢复了 12 张表、12 个外键和 17 条审计事件。快照中的已结案和已受理状态均可回读，快照后才新增的批次和结案均被排除。依次重放原导入、启动核账、转交、受理、结案和跨日核销共 6 个请求，业务记录与审计条数保持一致。最后由原经办人在恢复实例结清待办，恰好新增 1 条审计；其他身份提交结案返回 403。[验收脚本](../verification/recover_recon.py) · [完整实测计数](../verification/results/recon_recovery.json)
+
+在作品集根目录运行，需要已构建的 JAR、Python 3.9+、JDK 17+ 和含 `mysqld`、`mysqladmin`、`mysqldump`、`mysql` 的 MySQL 8.4 发行版。
+
+```powershell
+Push-Location recon-desk
+mvn package
+Pop-Location
+python verification/recover_recon.py --mysql-bin "<MySQL 8.4 bin 目录>"
+```
+
+默认向终端输出 JSON。要保存此次复测结果，可追加 `--output verification/results/recon_recovery_rerun.json`，文件名须为新名称。转储和专用客户端凭据文件位于受控临时目录，脚本直接以二进制流连接客户端，结束时清理。演练范围是单个应用库的逻辑快照。目标数据库账户和应用身份配置由演练重新提供；线上备份保留、异地复制、binlog 增量追赶和恢复时限需要单独演练。
+
 ## 验证
 
 `mvn test` 运行 Spring 上下文、MockMvc 与 H2 集成测试。覆盖五种匹配结果、无差异短路、输入拒绝、并发导入和启动、审批竞争，以及故障注入后的回滚、恢复与重试上限。审批和交接用例覆盖匿名访问与鉴权、旧席位重放、未知历史归属、未完成和空差异导出、金额符号、表格公式、引号、换行和审批时间。八位审核员同时提交相同意见时，测试核对获准人数、数据库中的姓名和审计条数。
