@@ -1,46 +1,36 @@
-# 后端与 Agent 全栈作品集
+# 支付对账、差旅审单与物流履约
 
-[English](README.md) · 中文
+[English](README.md) · 中文 · [量化结果与复测方法](parcel-warehouse/docs/三个项目量化指标.md) · [岗位调研](parcel-warehouse/docs/求职方向与演示.md)
 
-三个可独立运行的全栈项目，分别处理订单与流水核对、差旅政策核证和物流履约分析。每个项目都附带浏览器界面、持久化数据库、合成样例和复测脚本。[三个项目的量化指标](parcel-warehouse/docs/三个项目量化指标.md) · [岗位调研与演示导航](parcel-warehouse/docs/求职方向与演示.md)
+三个独立的全栈项目，覆盖财务复核员、差旅经办人和物流运营班组每天会遇到的例外情况。每个项目都有浏览器界面、数据库与可重复导入的合成业务样本。
 
-![对账工作台](verification/previews/recon-desk.png)
+## 财务交班 · 衡账 Recon Desk
 
-![政策证据台](verification/previews/policy-atlas.png)
+订单 SO-704 应收 580 元，银行分两笔各入账 290 元。两边总额相等，复核员仍要查看凭证，判断能否确认或转交调查。下一班可以按批次导出差异交接单，核对待处理项、已作决定、审批时间和意见。用独立令牌审批时，记录同时保留经办身份。[项目、启动与身份配置](recon-desk/README.md)
 
-![物流履约数仓的站点分析](parcel-warehouse/verification/previews/analytics.png)
+![财务复核与批次交接](verification/previews/recon-desk.png)
 
-| 方向 | 项目 | 可以现场验证的问题 |
+## 差旅审单 · 政策证据台 Policy Atlas
+
+员工在制度换版时到苏州出差，十月版住宿限额 480 元，十一月版 530 元。经办人按出差日期查询，核对引用的制度原文；日期落在空档或条款冲突时，可以从该次问答发起人工复核。处理意见与 Agent 当时使用的证据分别保存，之后仍能查看当时为何给出该结论。[项目、制度导入与复核流程](policy-atlas/README.md)
+
+![差旅政策证据与复核](verification/previews/policy-atlas.png)
+
+## 物流交接 · 物流履约数仓 Parcel Warehouse
+
+网点补传了昨天的签收扫描。运营先查哪些发运日报被修订，再从保存的诊断定位运单和源文件行。异常可交给运输调度、网点运营或客户服务；下一班打开工单时，能同时看到建单时的诊断和最新签收状态。重复建单、处理意见、结案与重开都有明确结果。[项目、数据导入与运营流程](parcel-warehouse/README.md)
+
+![从运单证据到异常交接工单](parcel-warehouse/verification/previews/handoff.png)
+
+## 启动与团队试用
+
+| 服务 | 在项目目录执行 | 默认浏览器入口 |
 | --- | --- | --- |
-| Java 业务后端、平台开发 | [衡账 · Recon Desk](recon-desk/README.md) · Spring Boot、JDBC、MySQL 8.4、原生 JavaScript | 两名复核员对同一笔差异同时点确认，谁的审批生效？另一人重试能否改变署名？ |
-| Python 全栈、Agent 应用开发 | [Policy Atlas · 政策证据台](policy-atlas/README.md) · Flask、SQLite、中文检索、工具调用、原生 JavaScript | 同城出差跨越制度换版日时，Agent 会引用哪一版？新增重叠条款后能否回放当时的原文？ |
-| 数据开发、BI、数据平台 | [物流履约数仓](parcel-warehouse/README.md) · Flask、SQLite、SQL、原生 JavaScript | 一批签收延迟入仓，哪些历史分区需要修订？进程重启后重新提交该批，会产生几次入库？ |
+| 衡账 | 安装 JDK 17+ 与 Maven 3.9，依次执行 `mvn package`、`java -jar target/recon-desk-1.0.0.jar` | [财务工作台](http://127.0.0.1:8311) |
+| 政策证据台 | 安装 Python 3.9+，依次执行 `python -m pip install -r requirements.txt`、`python app.py --port 8762` | [差旅审单](http://127.0.0.1:8762) |
+| 物流履约数仓 | 安装 Python 3.9+，依次执行 `python -m pip install -r requirements.txt`、`python app.py --port 8764` | [物流运营台](http://127.0.0.1:8764) |
 
-## 在本机启动
-
-在本目录选择一个项目运行。要同时演示多个项目，可分别打开 PowerShell 窗口，按 Ctrl+C 退出服务。
-
-```powershell
-.\Start-Demo.ps1 recon
-```
-
-```powershell
-.\Start-Demo.ps1 policy
-```
-
-```powershell
-.\Start-Demo.ps1 parcel
-```
-
-打开[对账工作台](http://127.0.0.1:8311)、[政策证据台](http://127.0.0.1:8762)或[物流履约运营台](http://127.0.0.1:8764)。可用 `-Port` 改端口。对账项目首次启动生成 H2 文件库，政策项目内置三份虚构制度，物流项目内置四天的包裹扫描记录。
-
-如需在另一台电脑演示，对账项目需要 JDK 17+，从源码打包需要 Maven 3.9；政策项目需要 Python 3.9+ 和 Flask，依赖见子目录的 `requirements.txt`。MySQL 数据源与可选模型服务的环境变量见各自 README。
-
-## 演示顺序
-
-**对账。** 默认以「本机演示员」操作。要展示权限，可按项目说明用环境变量配置两位复核员。访客可以导入和核账，审批时须在页面输入个人令牌。浏览器样例的 6 笔订单和 6 条流水产生 3 张复核单，确认一笔后剩 2 张。退出审批身份，打开已办单仍可看到处理人和意见。[配置方法](recon-desk/README.md) · [实际页面](verification/previews/recon-desk.png)
-
-**政策。** 在制度库分别导入两条苏州住宿限额。十月版为 480 元，有效期到 10 月 31 日；十一月版为 530 元，从 11 月 2 日生效。用同一问题查询 10 月 31 日、11 月 1 日、11 月 2 日，依次查看旧条款、依据不足、新条款。再导入有效期重叠且金额不同的制度，重查会提示冲突，历史记录仍保留首次查询的原文与工具轨迹。[实际页面](verification/previews/policy-atlas.png)
+Windows 下也可以从仓库根目录分别执行 `.\Start-Demo.ps1 recon`、`.\Start-Demo.ps1 policy` 或 `.\Start-Demo.ps1 parcel`。财务默认使用 H2，可切换到 MySQL 8.4；两个 Python 服务分别使用独立的 SQLite 数据库。通过团队域名访问时，网关负责 TLS 和人员准入，应用按配置验证域名及浏览器写入来源。[团队访问配置、数据目录与验收命令](docs/团队访问.md)
 
 ## 复现关键结果
 
@@ -56,7 +46,7 @@
 | 新旧数据库兼容 | 用旧版写入 H2 和 MySQL 的已办意见，升级后可回读，审批身份标为未知。旧 SQLite 制度可按原 ID 读取，相同内容重新导入复用原 ID；历史问答快照逐字段相同。 | 两个验收脚本支持传入上版对账 JAR，HTTP 脚本还支持传入上版政策源码目录。 |
 | 政策查询对照实验 | 18 道固定题中，两种方法均命中 7 道可答题。对 10 道依据不足题，直接返回首条检索结果误答 9 次，离线条件核验误答 0 次；另 1 道冲突题保留两份引用。 | [评测脚本](policy-atlas/evaluate.py)、[完整题集](policy-atlas/evaluations.json) |
 | 制度有效期 | 9 道额外的日期用例覆盖闰日、首尾日期、空档、重叠与缺日期。先按出差日期筛选，再对候选条款排序。同日有两种金额时列出两份出处。 | [日期题集](policy-atlas/date_evaluations.json)、[浏览器操作](verification/browser_policy.py) |
-| 真实模型 | 本机 Ollama 0.40.19 加载 Qwen3 0.6B，通过原生结构化动作协议运行两轮。每轮均能引用 650 元的单一条款；增加 580 元条款后，每轮均提示冲突并引用两处原文。模型可选择改写检索后重读，再由服务端核验。 | [正常运行快照](verification/results/answered.json)、[冲突运行快照](verification/results/conflict.json)、[复测脚本](verification/model_smoke.py) |
+| 真实模型 | Ollama 0.40.19 加载 Qwen3 0.6B，通过原生结构化动作协议运行两轮。每轮均能引用 650 元的单一条款；增加 580 元条款后，每轮均提示冲突并引用两处原文。模型可选择改写检索后重读，再由服务端核验。 | [正常运行快照](verification/results/answered.json)、[冲突运行快照](verification/results/conflict.json)、[复测脚本](verification/model_smoke.py) |
 | 浏览器操作 | 通过页面导入数据、处理差异或查询条款，检查刷新、历史记录和 390 像素宽度下的操作。 | [对账脚本](verification/browser_recon.py)、[政策脚本](verification/browser_policy.py) |
 
 下面的命令在作品集根目录运行。HTTP 验收需要先构建对账 JAR，并将 `JAVA_HOME` 指向 JDK。Python 解释器需装有政策项目依赖。脚本使用临时数据库和随机回环端口。

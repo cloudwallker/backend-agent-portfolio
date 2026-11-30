@@ -10,6 +10,8 @@ function setIdentity(current, token) {
   identity=current;
   activeToken=token;
   $("identityStatus").textContent=current.canApprove ? "审批身份 · "+current.reviewer : "审批身份 · 访客";
+  $("identityHint").textContent=current.mode==="DEMO" ? "共享席位审批会以席位名称留痕。"
+    : "个人令牌用于审批。访客可导入、核账、查看和导出交接单。";
   $("identityBtn").hidden=current.mode==="DEMO";
   $("identityBtn").textContent=current.canApprove ? "退出身份" : "启用审批身份";
   if (reviewing) showReviewIdentity(reviewing);
@@ -22,6 +24,8 @@ function showReviewIdentity(entry) {
     message=identity?.canApprove ? "将以「"+identity.reviewer+"」身份审批" : "请先启用审批身份，再处理差异。";
   } else if (entry.issueId) {
     message="复核人 · "+(entry.reviewedBy || "历史记录，身份未知");
+    if (entry.reviewIdentity==="DEMO") message+="（共享席位）";
+    if (entry.decidedAt) message+=" · "+new Date(entry.decidedAt).toLocaleString("zh-CN",{hour12:false});
   }
   $("reviewIdentity").textContent=message;
 }
@@ -115,7 +119,19 @@ function render() {
   });
   $("open").textContent=run?.stage==="DONE" ? entries.filter(e=>e.decision==="OPEN").length : "—";
   $("issueCount").textContent="共 "+entries.filter(e=>e.issueId).length+" 张复核单";
-  const visible=entries.filter(e=>filter==="all" || (filter==="open" ? e.decision==="OPEN" : e.decision && e.decision!=="OPEN"));
+  $("handoff").hidden=run?.stage!=="DONE";
+  if (!$("handoff").hidden) {
+    $("exportHandoff").href="/api/batches/"+encodeURIComponent(batch.id)+"/handoff.csv";
+    for (const [element,state] of [["handoffOpen","OPEN"],["handoffEscalated","ESCALATE"],["handoffApproved","APPROVE"]]) {
+      $(element).textContent=entries.filter(entry=>entry.decision===state).length;
+    }
+  }
+  const visible=entries.filter(e=>{
+    if (filter==="open") return e.decision==="OPEN";
+    if (filter==="followup") return e.decision==="OPEN" || e.decision==="ESCALATE";
+    if (filter==="closed") return e.decision==="APPROVE" || e.decision==="ESCALATE";
+    return true;
+  });
   $("rows").replaceChildren(...visible.map(e=>{
     const row=document.createElement("tr");
     const result=document.createElement("td");
@@ -125,7 +141,7 @@ function render() {
     link.onclick=()=>openCase(e);
     action.append(link);
     row.append(node("td",e.orderRef),result,node("td",money(e.expectedCents),"num"),node("td",money(e.receivedCents),"num"),
-      node("td",decisions[e.decision] || "—","muted"),action);
+      node("td",decisions[e.decision] || "—","progress "+(e.decision || "")),action);
     return row;
   }));
   $("empty").hidden=visible.length>0;
@@ -139,6 +155,7 @@ function render() {
 }
 $("batchList").onchange=()=>{
   selected=$("batchList").value;
+  $("handoff").hidden=true;
   history.replaceState(null,"","#"+selected);
   refresh();
 };

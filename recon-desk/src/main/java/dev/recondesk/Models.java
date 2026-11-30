@@ -10,7 +10,8 @@ public class Models {
     public record Batch(String id, String name, OffsetDateTime createdAt, int orderCount, int paymentCount) {}
     public record Run(String id, String stage, int failures) {}
     public record Entry(String orderRef, long expectedCents, long receivedCents, int receipts,
-                        String kind, String issueId, String decision, String note, String reviewedBy, String reviewIdentity) {}
+                        String kind, String issueId, String decision, String note, String reviewedBy,
+                        String reviewIdentity, OffsetDateTime decidedAt) {}
     public record Event(long id, String tool, String detail, OffsetDateTime at) {}
     public record Detail(Batch batch, Run run, List<Entry> entries, List<Event> trace) {}
     public record Reviewer(String mode, String reviewer, boolean canApprove) {}

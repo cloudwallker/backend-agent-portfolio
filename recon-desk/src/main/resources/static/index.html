@@ -4,10 +4,10 @@
 <body>
 <aside><a class="brand" href="/"><i class="mark" aria-hidden="true">≡</i><span>衡账<small>RECON DESK</small></span></a>
 <div class="nav-label">结算管理</div><div class="nav-active">▤　对账工作台</div>
-<div class="side-foot"><span class="lamp"></span> 本地工作区<br><small>CNY · 人民币结算</small></div></aside>
+<div class="side-foot">结算运营<br><small>CNY · 人民币结算</small></div></aside>
 <main><header><span>结算管理　/　对账工作台</span><span class="unit">CNY</span></header>
 <section class="page-top"><div><h1>对账工作台</h1><p>核对订单与银行流水，跟进每一笔结算差异。</p></div><button id="importBtn" class="primary">＋ 导入批次</button></section>
-<section class="identity-bar" aria-label="审批身份"><div><b id="identityStatus" aria-live="polite">读取审批身份…</b><small>身份用于确认差异和转交调查。批次导入、核账和查看对本机使用者开放。</small></div><button id="identityBtn" hidden>启用审批身份</button></section>
+<section class="identity-bar" aria-label="审批身份"><div><b id="identityStatus" aria-live="polite">读取审批身份…</b><small id="identityHint">读取服务端审批设置…</small></div><button id="identityBtn" hidden>启用审批身份</button></section>
 <div id="error" role="alert" hidden></div>
 <section class="batch-bar"><label for="batchList">结算批次</label><select id="batchList"></select><span id="stage" class="tag">加载中</span><button id="runBtn" hidden>开始核账</button></section>
 <section class="metrics" aria-label="批次概览">
@@ -15,7 +15,11 @@
 <article><label>银行实收</label><strong id="received">—</strong><small id="payments">—</small></article>
 <article><label>收支净差额</label><strong id="difference">—</strong><small>银行实收减订单应收</small></article>
 <article><label>待人工复核</label><strong id="open">—</strong><small id="issueCount">—</small></article></section>
-<section class="card"><div class="card-head"><h2>核账明细</h2><div class="filters" aria-label="明细筛选"><button data-filter="all" aria-pressed="true">全部</button><button data-filter="open" aria-pressed="false">待复核</button><button data-filter="closed" aria-pressed="false">已处理</button></div></div>
+<section id="handoff" class="handoff" aria-labelledby="handoffTitle" hidden>
+<div class="handoff-heading"><span class="sheet-icon" aria-hidden="true">⇩</span><div><h2 id="handoffTitle">差异交接单</h2><small>按批次汇总差异、复核人及处理意见</small></div></div>
+<div class="handoff-states"><span>待复核 <b id="handoffOpen">0</b></span><span>已转交 <b id="handoffEscalated">0</b></span><span>已确认 <b id="handoffApproved">0</b></span></div>
+<a id="exportHandoff" class="download" download>导出交接单 <small>CSV</small></a></section>
+<section class="card"><div class="card-head"><h2>核账明细</h2><div class="filters" aria-label="明细筛选"><button data-filter="all" aria-pressed="true">全部</button><button data-filter="open" aria-pressed="false">待复核</button><button data-filter="followup" aria-pressed="false" title="待复核和已转交调查的差异">交班待跟进</button><button data-filter="closed" aria-pressed="false">已处理</button></div></div>
 <div class="table-wrap"><table><thead><tr><th>订单编号</th><th>核账结果</th><th class="num">应收 / 元</th><th class="num">实收 / 元</th><th>处理进度</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty">读取中…</p></section>
 <section class="card trace"><div class="card-head"><h2>任务轨迹</h2><small>按执行顺序</small></div><ol id="trace"></ol></section></main>
 <dialog id="importDialog"><form id="importForm"><div class="dialog-head"><h2>导入结算批次</h2><button type="button" class="close" aria-label="关闭">×</button></div>

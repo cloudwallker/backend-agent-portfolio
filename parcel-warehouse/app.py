@@ -1,9 +1,10 @@
-"""Local parcel fulfillment warehouse service."""
+"""Parcel fulfillment warehouse service."""
 
 import argparse
 import csv
 import json
 import os
+import re
 import sqlite3
 from datetime import date
 from pathlib import Path
@@ -11,6 +12,7 @@ from pathlib import Path
 from flask import Flask, abort, jsonify, request
 
 from analytics import register_analytics
+from handoffs import register_handoffs
 from investigator import investigate
 from operations import register_operations
 from sample_data import samples
@@ -29,8 +31,18 @@ from warehouse import (
 ROOT = Path(__file__).resolve().parent
 
 
+def trusted_hosts():
+    configured = os.environ.get("PARCEL_TRUSTED_HOSTS", "localhost,127.0.0.1")
+    hosts = [value.strip().lower() for value in configured.split(",")]
+    label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+    if any(len(host) > 253 or not re.fullmatch(label + r"(?:\." + label + r")*", host) for host in hosts):
+        raise ValueError("PARCEL_TRUSTED_HOSTS 需要逗号分隔的完整主机名或 IPv4 地址。")
+    return hosts
+
+
 def create_app(database=None, seed=None):
     app = Flask(__name__, static_folder=str(ROOT / "static"))
+    app.config["TRUSTED_HOSTS"] = trusted_hosts()
     path = str(database or os.environ.get("PARCEL_DB") or ROOT / "var" / "parcels.sqlite")
     if seed is None:
         value = os.environ.get("PARCEL_SEED", "1")
@@ -43,6 +55,7 @@ def create_app(database=None, seed=None):
     register_analytics(app, path)
     register_stream(app, path)
     register_operations(app, path)
+    register_handoffs(app, path)
 
     def payload():
         data = request.get_json(silent=True)
@@ -174,9 +187,7 @@ def create_app(database=None, seed=None):
         return jsonify(error="数据库暂不可用。"), 503
 
     @app.before_request
-    def local():
-        if request.host.split(":")[0].lower() not in ("localhost", "127.0.0.1"):
-            raise InputError("仅支持本机访问。")
+    def same_origin():
         if request.method == "POST" and request.headers.get("Origin") not in (
             None,
             request.host_url.rstrip("/"),

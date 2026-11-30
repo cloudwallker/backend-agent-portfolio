@@ -1,8 +1,8 @@
 # Policy Atlas · 政策证据台
 
-面向企业差旅报销的本地制度检索工作台。使用者导入制度、提出问题，再从每条答复跳到原文。财务可以回放某次查询使用的工具、耗时、引用和当时的结论。内置资料均为虚构示例。
+员工按出差日期查报销标准，财务核对条款原文。遇到条款冲突或依据不足时，可以转入人工复核队列，记录经办意见。之后回看同一笔查询，能同时看到 Agent 当时给出的证据和经办人后续的处置。内置制度和截图数据均为虚构示例。
 
-A local evidence workbench for travel-expense policies. A bounded agent retrieves policy clauses, checks the evidence and saves a replayable decision. It supports offline execution and an optional tool-calling model.
+A travel-expense policy workbench for employees and finance teams. A bounded agent retrieves clauses effective on the trip date and preserves the evidence for each answer. Staff can refer conflicting or unsupported cases for manual review, record a disposition and replay the original evidence. The planner supports offline rules and an optional tool-calling model.
 
 ## 启动
 
@@ -14,14 +14,25 @@ python -m venv .venv
 .\.venv\Scripts\python app.py --port 8762
 ```
 
-打开 [本机政策证据台](http://127.0.0.1:8762)。已有 Flask 环境可直接运行 `python app.py --port 8762`。首次启动自动导入 3 份制度、9 条样例。SQLite 数据默认保存在 `var/atlas.sqlite3`，可用 `POLICY_ATLAS_DB` 指定其他路径。服务仅绑定本机，适合个人演示。
+已有 Flask 环境可直接执行 `python app.py --port 8762`，在浏览器访问工作台。首次启动会导入 3 份示例制度、9 条原文。SQLite 数据默认保存在 `var/atlas.sqlite3`，可用 `POLICY_ATLAS_DB` 指定持久化路径。[打开政策证据台](http://127.0.0.1:8762)
+
+开发服务默认监听 `127.0.0.1`。WSGI 入口为 `app:create_app()`。通过反向代理使用时，设置 `POLICY_TRUSTED_HOSTS` 为逗号分隔的确切主机名或 IPv4 地址，例如 `policy.example.org,127.0.0.1`；此配置替换默认的 `localhost,127.0.0.1`。代理须保留原始 Host，并为 WSGI 提供客户端访问的协议，使浏览器提交的 Origin 与对外地址一致。应用只信任配置的主机，并拒绝跨源浏览器写入。
 
 ## 三分钟演示
 
 1. 在「制度检索」提交“北京出差住宿每晚能报销多少钱？”。展开证据原文，可看到 650 元的原始条款和四步运行轨迹。点击引用打开制度全文。
 2. 到「制度库」添加《北京出差执行细则》，正文填写“北京出差住宿每人每晚报销上限为580元。”。也可读取 UTF-8 TXT 再保存，每个非空行单独编号。
 3. 再次提出同一问题。工作台提示“条款待核”，展示 580 元与 650 元两份依据。到「运行记录」打开第一次查询，仍能看到当时的 650 元依据。
-4. 问“北京出差酒店可以带宠物吗？”。资料缺少宠物条款时返回“依据不足”，引用为空。
+4. 点击「提交人工复核」，到「复核队列」打开待处理单。填写经办署名，选择「要求补充材料」，写明“请制度发布部门说明两份标准的适用范围”，保存并办结。在「已办结」和「运行记录」中都能找到这条意见和原有两份冲突证据。
+5. 问“北京出差酒店可以带宠物吗？”。资料缺少宠物条款时返回“依据不足”，同样可以提交复核。补充资料后可导入制度、重新发起查询，新查询保存独立的运行记录。
+
+![同一出差日期命中两条住宿标准，复核岗要求补充材料](../verification/previews/policy-atlas.png)
+
+### 复核的处置与身份
+
+每次查询最多建一张复核单。经办人可以「给出执行意见」或「要求补充材料」，两种处置都办结本次复核。系统记录提交时间、办结时间、署名和完整意见。重复提交复用已有单据；重复发送相同处置可安全重试。两位经办人同时提交不同意见时，首个成功事务保留意见，后续提交返回冲突。原始 Agent 的结论、引用和轨迹始终从当次运行快照回放。
+
+经办署名由填表人提供。此版本面向受信任的操作人员，应用自身没有账户登录、角色授权或身份核验，复核意见也不会触发报销审批或付款。多人使用时，访问权限由部署环境控制。
 
 ### 按出差日期核验
 
@@ -48,12 +59,13 @@ python -m venv .venv
 | Agent | 离线规则规划按检索、读取、核验、提交执行。模型读取条文摘录后，可选择核验，或改写关键词补检一次。补检会优先排列新检索的命中项，并要求再次读取。每次检索均覆盖原问题，整个流程最多 6 步。 |
 | 核验 | 结论引用逐字原文。金额、天数不同或识别到相反报销许可时提示人工核对。条件不足或候选数超过 96 时拒答。 |
 | 审计 | 每次运行保存问题、模式、状态、用时、工具参数、观察结果和引用快照。模型调用出错也留存失败记录。历史页显示最近 50 次，可按 ID 回放更早查询。 |
+| 复核 | `reviews` 以运行 ID 为主键，并独立保存人工处置。队列按待处理、已办结筛选，每页 20 单，最新提交在前。 |
 
 词法核验最适合一次询问单个费用项目或流程。未覆盖的同义表达可能拒答。生效日期以导入时填写的字段为准。职级优先级、条款效力等需要人工判断。演示样例与固定评测覆盖的领域是中文国内差旅。
 
 ## 接入模型规划
 
-默认 `tools` 协议适用于支持 Chat Completions 形式的 `tools`、`tool_choice: required` 和结构化 `tool_calls` 的模型服务。例如，在 PowerShell 为已经安装并加载工具模型的本地服务设置以下变量，然后启动应用。模型名称填写本机服务实际提供的名称。
+默认 `tools` 协议适用于支持 Chat Completions 形式的 `tools`、`tool_choice: required` 和结构化 `tool_calls` 的模型服务。在 PowerShell 设置服务地址和已加载模型名称，再启动应用。
 
 ```powershell
 $env:POLICY_MODEL_PROTOCOL = 'tools'
@@ -62,7 +74,7 @@ $env:POLICY_MODEL_NAME = '<已加载模型名称>'
 python app.py --port 8762
 ```
 
-对本地 Ollama 模型也可使用原生结构化动作协议。将模型名称替换为本机 `ollama list` 已有的标签。
+Ollama 支持原生结构化动作协议。将模型名称替换为 `ollama list` 列出的标签。
 
 ```powershell
 $env:POLICY_MODEL_PROTOCOL = 'ollama'
@@ -74,7 +86,7 @@ python app.py --port 8762
 
 此模式向服务根地址下的 `/api/chat` 发送非流式请求，温度设为零，使用 JSON Schema 约束当步的合法动作。检索动作必须给出关键词，其他动作的关键词必须为空。服务端解析模型的 `message.content`，通过与 tools 协议相同的校验后执行。每次模型任务快照中的 planner 字段记录实际协议和模型名称，协议错误会出现在失败轨迹中。[Ollama Chat API](https://docs.ollama.com/api/chat)
 
-如果服务要求鉴权，在进程环境中提供 `POLICY_MODEL_KEY`。可按本机速度设置以下参数，重启工作台后生效。
+如果服务要求鉴权，在进程环境中提供 `POLICY_MODEL_KEY`。可按模型服务的响应速度设置以下参数，重启工作台后生效。
 
 | 环境变量 | 默认值 | 用途 |
 | --- | --- | --- |
@@ -82,11 +94,11 @@ python app.py --port 8762
 | POLICY_MODEL_MAX_TOKENS | 256 | 每次模型生成的 token 预算，tools 协议通过 max_tokens 发送，Ollama 通过 num_predict 发送，支持 64–1024 的整数。 |
 | POLICY_MODEL_NO_THINK | 0 | 设为 1 时在系统提示中加入 /no_think。Ollama 同时发送 think=false。 |
 
-例如，在本地 Qwen3 首轮加载较慢时，可设置 `$env:POLICY_MODEL_TIMEOUT = '120'` 和 `$env:POLICY_MODEL_NO_THINK = '1'`。模型是否执行软开关取决于具体模型和模板。[Qwen3 官方说明](https://qwenlm.github.io/zh/blog/qwen3/)
+例如，Qwen3 首轮加载较慢时，可设置 `$env:POLICY_MODEL_TIMEOUT = '120'` 和 `$env:POLICY_MODEL_NO_THINK = '1'`。模型是否执行软开关取决于具体模型和模板。[Qwen3 官方说明](https://qwenlm.github.io/zh/blog/qwen3/)
 
-在界面显式切换「模型工具规划」后，后端向该服务发送问题、出差日期、工具运行摘要和最近一次读取的候选摘录，每次请求最多包含 3 条摘录，每条为原文前 120 字并附条款 ID 和制度有效期。补查后重新读取期间清空上一批摘录。离线规划始终是默认选项。模型请求失败会在轨迹中显示并结束。模型只规划只读工具动作，证据筛选和原文引用由本地工具完成。本项目的协议测试运行本地 HTTP 替身，覆盖依据真实摘录选择补检、重新读取以及非法调用。
+在界面显式切换「模型工具规划」后，后端向该服务发送问题、出差日期、工具运行摘要和最近一次读取的候选摘录，每次请求最多包含 3 条摘录，每条为原文前 120 字并附条款 ID 和制度有效期。补查后重新读取期间清空上一批摘录。离线规划是默认选项。模型请求失败会在轨迹中显示并结束。模型规划只读工具动作，服务端完成证据筛选和原文引用。人工复核记录独立存放，模型请求不包含经办署名或意见。协议测试以 HTTP 替身覆盖依据摘录补检、重新读取和非法调用。
 
-### 本地模型实测
+### Ollama 模型实测
 
 加入有效期字段前，在 Ollama 0.40.19 与 `qwen3:0.6b` 上，用相同的北京住宿问题验证两轮正常与冲突场景。每轮均通过状态与原文引用断言。模型可在首次读取后直接核验，也可改写补检并重读，因此实际轨迹为 4 或 6 步。日期过滤新增的模型请求参数和摘录范围另以受控协议测试验证。
 
@@ -107,7 +119,7 @@ python ..\verification\model_smoke.py
 python ..\verification\model_smoke.py --conflict
 ```
 
-同一模型的兼容 tools 端点在本机的单一条款用例中首次超时，延长等待后仍未给出可用的 tool_calls。失败已进入运行轨迹。tools 协议的功能覆盖来自本地 HTTP 替身，原生协议的上述两项结果来自实际模型。若要复核兼容端点，在上述环境中切换两项参数后运行同一单一条款脚本。
+同一模型的兼容 tools 端点在单一条款用例中首次超时，延长等待后仍未给出可用的 tool_calls。失败已进入运行轨迹。tools 协议的功能覆盖来自 HTTP 替身，原生协议的上述两项结果来自实际模型。若要复核兼容端点，在上述环境中切换两项参数后运行同一单一条款脚本。
 
 ```powershell
 $env:POLICY_MODEL_PROTOCOL = 'tools'
@@ -124,9 +136,10 @@ python -X utf8 -m unittest discover -s tests -v
 
 - 题集位于 `evaluations.json`。18 题中，7 题应给出带来源的答案，10 题应拒答，1 题应提示跨文档冲突。评测逐条检查状态、关键事实、空引用或原文一致性，输出逐类通过数和未通过的问题。固定题集与规则共享领域词汇，分数仅用于回归。
 - 日期题集 `date_evaluations.json` 的 9 题逐项验证当天适用的版本 ID、原文、起止日期和结论，覆盖闰年、单边日期、重叠首日、区间空档和缺日期。实测原题 18/18、日期题 9/9。
-- 12 个自动化测试覆盖评测全集、10 次并发重复导入、跨文档冲突、重启后回放、相反许可条款、候选溢出、输入错误及两种模型协议。模型日期测试放入 101 条过期文本以及有效条款，确认检索在候选上限前排除过期版本，模型端可见出差日期与有效条款摘录。每次验证使用独立临时数据库。
+- 17 个自动化测试中，12 个覆盖检索评测、10 次并发重复导入、跨文档冲突、重启后回放、相反许可条款、候选溢出、输入错误及两种模型协议。模型日期测试放入 101 条过期文本以及有效条款，确认检索在候选上限前排除过期版本，模型端可见出差日期与有效条款摘录。每次验证使用独立临时数据库。
+- 另 5 个测试覆盖复核提交与办结重试、6 个并发客户端竞争、无效意见或状态、队列分页、旧库加表，以及受信主机和浏览器同源限制。6 个客户端对同一运行提交不同意见，只能有 1 个成功，其余 5 个收到 HTTP 409。
 - 4 个独立 Python 进程同时启动升级旧库，检查旧版导入幂等、原 ID 可查和历史原样回放。针对旧库初次切换 WAL 的锁竞争增加有界重试后，单独重复该测试 32 轮均通过。
-- 浏览器验收走过 TXT 导入、按日期查询、引用跳转、缺日期提示、重叠冲突及旧结果回放，并检查了窄屏布局。
+- 浏览器验收走过制度导入、按日期查询、引用跳转、缺日期提示和重叠冲突，再把冲突单提交给财务、填写补件意见并办结，刷新后从历史回放原始证据和经办意见。窄屏另测依据不足时提交复核。安装 Playwright 与 Chromium 后，在项目目录运行 `python ../verification/browser_policy.py` 可重现并刷新截图。
 
 对照实验复用相同条款、问题、索引和排序。基线总是直接返回排名第一的条款，无候选时才拒答。可答命中要求返回正确状态，且引用原文包含题目预期的事实。
 
@@ -178,6 +191,9 @@ python -X utf8 measure_quality.py --output metrics.json
 | POST | /api/runs | JSON 包含 question 以及可选的 mode（offline 或 model）和 travel_date；返回 201 与完整快照。 |
 | GET | /api/runs | 最近 50 次运行摘要 |
 | GET | /api/runs/<id> | 该次运行快照 |
+| GET / POST | /api/runs/<id>/review | 读取该次运行的复核单，未提交时返回 `{"review": null}`。POST 空 JSON 对象提交，首次返回 201，重试返回现有记录与 200。 |
+| POST | /api/runs/<id>/review/resolve | JSON 包含 reviewer、decision、note。decision 可取 guidance 或 request_documents。首次办结和原样重试均返回 200，不同意见冲突返回 409。 |
+| GET | /api/reviews?state=pending&page=1 | state 可取 pending 或 resolved，默认待处理，第 1 页。返回 items、total、page、page_size。 |
 
 正常业务结果为 `answered`、`insufficient`、`conflict`。模型错误返回 HTTP 502 及 `failed` 快照，可按其 ID 回查。数据库暂不可用返回 503。
 

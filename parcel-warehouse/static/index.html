@@ -7,11 +7,12 @@
   <link rel="stylesheet" href="/static/workspace.css">
   <script defer src="/static/workspace.js"></script>
   <script defer src="/static/analysis-streams.js"></script>
+  <script defer src="/static/handoffs.js"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#overview" aria-label="Parcel Warehouse 总览"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Parcel Warehouse</a>
-    <nav aria-label="工作区"><a href="#overview">履约总览</a><a href="#analytics">履约分析</a><a href="#ingest">数据接入</a><a href="#streams">事件流</a><a href="#diagnostics">诊断记录</a></nav>
+    <nav aria-label="工作区"><a href="#overview">履约总览</a><a href="#analytics">履约分析</a><a href="#ingest">数据接入</a><a href="#streams">事件流</a><a href="#diagnostics">诊断记录</a><a href="#handoffs">异常交接</a></nav>
   </header>
   <main>
     <div class="hero"><div><h1 id="title">履约总览</h1><p id="subtitle">按发运日追踪签收进度、准点表现和异常运单。</p></div><button type="button" id="open-import" class="primary">导入扫描事件</button></div>
@@ -85,11 +86,21 @@
       <div class="reports"><section class="card"><div class="heading"><h2>运行历史</h2></div><div id="history" class="list"></div></section>
         <section class="card" id="report"><div class="heading"><h2>诊断详情</h2></div><div id="report-body" class="list"><p class="empty">选择左侧记录，或从履约总览运行诊断。</p></div></section></div>
     </section>
+    <section id="handoffs" hidden>
+      <div class="reports">
+        <section class="card"><div class="heading"><h2>班组工单</h2><select id="case-filter" aria-label="工单状态"><option value="open">待处理</option><option value="closed">已结案</option></select></div><div id="case-list" class="list"></div></section>
+        <section class="card"><div class="heading"><h2>处理记录</h2></div><div id="case-detail" class="list"></div></section>
+      </div>
+    </section>
   </main>
+  <dialog id="case-dialog"><form id="case-create"><div class="heading"><h2>交给负责班组</h2><button id="cancel-case" aria-label="关闭" type="button">关闭</button></div><p id="case-parcel"></p>
+    <label for="case-team">负责班组</label><select id="case-team" required></select>
+    <p id="case-create-error" role="alert" hidden></p><button type="submit" class="primary">进入工单</button>
+  </form></dialog>
   <dialog id="import-dialog"><form id="import-form">
     <div class="heading"><h2>导入扫描事件</h2><button type="button" id="close-import" aria-label="关闭">关闭</button></div>
     <p>读取 UTF-8 CSV，或载入合成样例查看迟到扫描如何改变历史分区。</p>
-    <div class="source-actions"><label class="upload">读取本地 CSV<input id="csv-file" type="file" accept=".csv,text/csv" aria-label="读取本地 CSV"></label><button type="button" id="sample-initial">初始样例</button><button type="button" id="sample-late">迟到样例</button><button type="button" id="sample-stations">多站点样例</button></div>
+    <div class="source-actions"><label class="upload">读取 CSV 文件<input id="csv-file" type="file" accept=".csv,text/csv" aria-label="读取 CSV 文件"></label><button type="button" id="sample-initial">初始样例</button><button type="button" id="sample-late">迟到样例</button><button type="button" id="sample-stations">多站点样例</button></div>
     <label for="filename">批次文件名</label><input id="filename" required maxlength="160" value="scans.csv">
     <label for="csv">CSV 内容</label><textarea id="csv" rows="7" required spellcheck="false" placeholder="event_id,parcel_id,kind,occurred_at,promised_at,station"></textarea>
     <p id="import-error" role="alert" hidden></p><button type="submit" class="primary">提交导入</button>

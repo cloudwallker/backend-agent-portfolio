@@ -101,20 +101,49 @@ public class Ledger {
           (rs,i) -> new Run(rs.getString(1),rs.getString(2),rs.getInt(3)),batchId).stream().findFirst().orElse(null);
     }
 
-    @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
-    public Detail detail(String id) {
-        Batch batch = readBatches(" WHERE b.id=?",id).stream().findFirst().orElseThrow(Ledger::missing);
-        var entries = db.query("""
+    private Batch findBatch(String id) {
+        return readBatches(" WHERE b.id=?",id).stream().findFirst().orElseThrow(Ledger::missing);
+    }
+
+    private List<Entry> readEntries(String id) {
+        return db.query("""
             SELECT e.order_ref,expected,received,receipts,kind,i.id,decision,note,r.reviewer_name,
-              CASE WHEN i.decision <> 'OPEN' AND r.issue_id IS NULL THEN 'UNKNOWN' ELSE r.identity_mode END
+              CASE WHEN i.decision <> 'OPEN' AND r.issue_id IS NULL THEN 'UNKNOWN' ELSE r.identity_mode END, i.decided_at
             FROM entries e
             LEFT JOIN issues i ON e.batch_id=i.batch_id AND e.order_ref=i.order_ref
             LEFT JOIN issue_reviewers r ON r.issue_id=i.id
             WHERE e.batch_id=? ORDER BY CASE WHEN kind='MATCH' THEN 1 ELSE 0 END,e.order_ref
             """,(rs,i)->new Entry(rs.getString(1),rs.getLong(2),rs.getLong(3),rs.getInt(4),rs.getString(5),
-               rs.getString(6),rs.getString(7),rs.getString(8),rs.getString(9),rs.getString(10)),id);
+               rs.getString(6),rs.getString(7),rs.getString(8),ReviewAccess.displayName(rs.getString(10),rs.getString(9)),
+               rs.getString(10),rs.getTimestamp(11)==null ? null : rs.getTimestamp(11).toInstant().atOffset(java.time.ZoneOffset.UTC)),id);
+    }
+
+    @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
+    public byte[] handoff(String id) {
+        Batch batch = findBatch(id);
+        Run job = run(id);
+        if (job == null || !"DONE".equals(job.stage())) throw conflict("核账完成后可导出交接单");
+        return HandoffCsv.encode(batch,readEntries(id));
+    }
+
+    @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
+    public Detail detail(String id) {
+        Batch batch = findBatch(id);
+        var entries = readEntries(id);
+        // Present the current shared-seat label only for a verified, exact legacy decision event.
+        Map<String,String> legacyEvents = new HashMap<>();
+        for (Entry entry : entries) {
+            if ("DEMO".equals(entry.reviewIdentity()) && ReviewAccess.DEMO.reviewer().equals(entry.reviewedBy())) {
+                String prefix = entry.orderRef()+" · "+entry.decision()+" · ";
+                legacyEvents.put(prefix+ReviewAccess.LEGACY_DESK_NAME+" · "+entry.note(),prefix+entry.reviewedBy()+" · "+entry.note());
+            }
+        }
         var trace = db.query("SELECT id,tool,detail,at_time FROM audit WHERE batch_id=? ORDER BY id",
-            (rs,i)->new Event(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getTimestamp(4).toInstant().atOffset(java.time.ZoneOffset.UTC)),id);
+            (rs,i)->{
+                String tool=rs.getString(2), message=rs.getString(3);
+                if ("human_decision".equals(tool)) message=legacyEvents.getOrDefault(message,message);
+                return new Event(rs.getLong(1),tool,message,rs.getTimestamp(4).toInstant().atOffset(java.time.ZoneOffset.UTC));
+            },id);
         return new Detail(batch,run(id),entries,trace);
     }
 
@@ -140,7 +169,7 @@ public class Ledger {
         String note = decision.note().trim();
         if (!"OPEN".equals(row.get("DECISION"))) {
             List<Reviewer> recorded = db.query("SELECT identity_mode,reviewer_name FROM issue_reviewers WHERE issue_id=?",
-                (rs,i) -> new Reviewer(rs.getString(1),rs.getString(2),true),issueId);
+                (rs,i) -> new Reviewer(rs.getString(1),ReviewAccess.displayName(rs.getString(1),rs.getString(2)),true),issueId);
             if (recorded.contains(reviewer) && status.equals(row.get("DECISION")) && note.equals(row.get("NOTE"))) return;
             throw conflict("该差异已处理，请刷新查看最新结果");
         }

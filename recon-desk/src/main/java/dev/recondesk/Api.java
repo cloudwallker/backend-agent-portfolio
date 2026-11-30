@@ -32,6 +32,14 @@ public class Api {
         return ledger.create(key,data);
     }
     @GetMapping("/batches/{id}") public Detail detail(@PathVariable String id) { return ledger.detail(id); }
+    @GetMapping("/batches/{id}/handoff.csv")
+    public org.springframework.http.ResponseEntity<byte[]> handoff(@PathVariable String id) {
+        byte[] csv=ledger.handoff(id);
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+            .contentType(org.springframework.http.MediaType.parseMediaType("text/csv;charset=UTF-8"))
+            .header("Content-Disposition","attachment; filename=\"recon-handoff-"+id.replaceAll("[^A-Za-z0-9-]","_")+".csv\"")
+            .body(csv);
+    }
     @PostMapping("/batches/{id}/runs") public Run run(@PathVariable String id) { return ledger.enqueue(id); }
     @GetMapping("/batches/{id}/payments")
     public List<Payment> evidence(@PathVariable String id,@RequestParam String orderRef) {

@@ -1,5 +1,5 @@
 {
-  "started_at_utc": "2026-11-30T15:09:03+00:00",
+  "started_at_utc": "2026-11-30T16:00:07+00:00",
   "environment": {
     "os": "Windows",
     "os_version": "10.0.26200",
@@ -11,10 +11,11 @@
     "sqlite": "3.51.0",
     "source_sha256": {
       "warehouse.py": "acdd33c9233efb3f5946c509df44b2277207c97379748d2e53b8c4e86356a1ee",
-      "schema.sql": "b88cda4e792cd1cb5b7249e5646703afed3bf1d960870fbd519c8344ffd3f00b",
-      "app.py": "989c5caa8b594d754f5b67ed52d87179be3cd4534d2f8c52d074f5a205acc3a0",
-      "verification/acceptance.py": "72cfcecaaac473ccfbb5166b52d0c2c4af6cdd8e3db33dd170720e1ffe0bfcfe",
-      "verification/bench_warehouse.py": "cfb880c0564234b21f7b966033e33b31640af41d477ea1adc4cee726d5cee621"
+      "schema.sql": "097eb5a275fa9e1835c752d463083db2565c549f905be083748e01cb8a30de3d",
+      "app.py": "ccd91d733f10bd1f6cd1f7d542ed3c1157aa21bc6c11d48efa0c697a8b6d26b9",
+      "handoffs.py": "addefaf44cbf46889e37da7e67b0ec9b83ff5e50bf2ae86dded79c6b1046d448",
+      "verification/acceptance.py": "202d59dc824d6d11eb419b72ef2fd0d10788a72ff33b5880545d266dff7350a8",
+      "verification/bench_warehouse.py": "4b4be5aaac2ac3f84f7cd93f664adac9373b943ab3b3414a61d106120889a147"
     }
   },
   "method": {
@@ -104,44 +105,44 @@
         {
           "round": 1,
           "order": "backfill_then_full",
-          "backfill_ms": 14.098,
-          "full_import_ms": 381.688
+          "backfill_ms": 37.727,
+          "full_import_ms": 356.475
         },
         {
           "round": 2,
           "order": "full_then_backfill",
-          "backfill_ms": 24.396,
-          "full_import_ms": 333.538
+          "backfill_ms": 22.689,
+          "full_import_ms": 364.933
         },
         {
           "round": 3,
           "order": "backfill_then_full",
-          "backfill_ms": 13.55,
-          "full_import_ms": 328.74
+          "backfill_ms": 18.887,
+          "full_import_ms": 380.396
         },
         {
           "round": 4,
           "order": "full_then_backfill",
-          "backfill_ms": 23.92,
-          "full_import_ms": 389.146
+          "backfill_ms": 32.396,
+          "full_import_ms": 362.948
         },
         {
           "round": 5,
           "order": "backfill_then_full",
-          "backfill_ms": 14.441,
-          "full_import_ms": 351.821
+          "backfill_ms": 13.84,
+          "full_import_ms": 370.393
         }
       ],
       "summary": {
         "backfill_ms": {
-          "min": 13.55,
-          "median": 14.441,
-          "max": 24.396
+          "min": 13.84,
+          "median": 22.689,
+          "max": 37.727
         },
         "full_import_ms": {
-          "min": 328.74,
-          "median": 351.821,
-          "max": 389.146
+          "min": 356.475,
+          "median": 364.933,
+          "max": 380.396
         }
       }
     },
@@ -220,47 +221,47 @@
         {
           "round": 1,
           "order": "backfill_then_full",
-          "backfill_ms": 48.992,
-          "full_import_ms": 1105.688
+          "backfill_ms": 27.266,
+          "full_import_ms": 1089.017
         },
         {
           "round": 2,
           "order": "full_then_backfill",
-          "backfill_ms": 50.062,
-          "full_import_ms": 1057.454
+          "backfill_ms": 25.137,
+          "full_import_ms": 1327.316
         },
         {
           "round": 3,
           "order": "backfill_then_full",
-          "backfill_ms": 50.074,
-          "full_import_ms": 1022.441
+          "backfill_ms": 35.599,
+          "full_import_ms": 1074.922
         },
         {
           "round": 4,
           "order": "full_then_backfill",
-          "backfill_ms": 35.124,
-          "full_import_ms": 1038.539
+          "backfill_ms": 37.867,
+          "full_import_ms": 1054.696
         },
         {
           "round": 5,
           "order": "backfill_then_full",
-          "backfill_ms": 27.197,
-          "full_import_ms": 1095.464
+          "backfill_ms": 29.3,
+          "full_import_ms": 1121.32
         }
       ],
       "summary": {
         "backfill_ms": {
-          "min": 27.197,
-          "median": 48.992,
-          "max": 50.074
+          "min": 25.137,
+          "median": 29.3,
+          "max": 37.867
         },
         "full_import_ms": {
-          "min": 1022.441,
-          "median": 1057.454,
-          "max": 1105.688
+          "min": 1054.696,
+          "median": 1089.017,
+          "max": 1327.316
         }
       }
     }
   ],
-  "finished_at_utc": "2026-11-30T15:09:39+00:00"
+  "finished_at_utc": "2026-11-30T16:00:40+00:00"
 }

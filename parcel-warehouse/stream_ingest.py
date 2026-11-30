@@ -1,4 +1,4 @@
-"""Offset-checked local producer API backed by the existing warehouse transaction."""
+"""Offset-checked producer API backed by the existing warehouse transaction."""
 
 import hashlib
 import json

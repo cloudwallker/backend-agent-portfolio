@@ -60,5 +60,17 @@ CREATE TABLE IF NOT EXISTS investigation (
     id TEXT PRIMARY KEY, day TEXT NOT NULL, created_at TEXT NOT NULL, snapshot TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS investigation_created ON investigation(created_at DESC);
+CREATE TABLE IF NOT EXISTS handoff (
+    id INTEGER PRIMARY KEY, parcel_id TEXT NOT NULL UNIQUE,
+    investigation_id TEXT NOT NULL REFERENCES investigation(id),
+    finding TEXT NOT NULL, team TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('open','closed')),
+    version INTEGER NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS handoff_event (
+    handoff_id INTEGER NOT NULL REFERENCES handoff(id), version INTEGER NOT NULL,
+    action TEXT NOT NULL, team TEXT NOT NULL, note TEXT NOT NULL, recorded_at TEXT NOT NULL,
+    PRIMARY KEY(handoff_id,version)
+);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY,value TEXT);
 

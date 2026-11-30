@@ -1,4 +1,4 @@
-"""Read-only readiness and Prometheus exposition for the persisted local warehouse."""
+"""Read-only readiness and Prometheus exposition for the fulfillment warehouse."""
 
 import sqlite3
 from contextlib import closing
@@ -19,6 +19,8 @@ SCHEMA_PROBES = (
     "SELECT key,value FROM settings LIMIT 1",
     "SELECT source,next_offset,chunk_count FROM stream_source LIMIT 1",
     "SELECT source,start_offset,batch_id,result FROM stream_chunk LIMIT 1",
+    "SELECT id,parcel_id,status,version FROM handoff LIMIT 1",
+    "SELECT handoff_id,version,action FROM handoff_event LIMIT 1",
 )
 
 # A single SELECT gives one committed snapshot even while new chunks arrive.

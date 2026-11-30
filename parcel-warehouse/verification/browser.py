@@ -38,7 +38,7 @@ def service():
                 except (URLError, TimeoutError):
                     time.sleep(0.15)
             else:
-                raise RuntimeError("等待本机服务超时。")
+                raise RuntimeError("等待应用服务超时。")
             yield base
         finally:
             if process.poll() is None:

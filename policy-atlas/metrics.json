@@ -1,5 +1,5 @@
 {
-  "scope": "本地虚构差旅案例、单条款检索与离线规则核验，均按同一出差日期过滤。",
+  "scope": "虚构差旅审单案例，对照单条款检索与离线规则核验，均按同一出差日期过滤。",
   "environment": {
     "os": "Windows",
     "python": "3.9.25",
@@ -7,12 +7,12 @@
     "flask": "3.1.2"
   },
   "sha256": {
-    "quality_cases.json": "fa6b6ec9b59e03274894df2c7d567842f0b3d3e448582012bdbfd9ef6910eeb6",
-    "measure_quality.py": "6faeaa3ca3261dac458053adef051d215c83b0cded1bb8ffaa0dfb3e13fa8864",
+    "quality_cases.json": "ad8842dfbffa35034d5fe07b1945c89f059dd0674d3ba0ee5b7547b8c7ec3e4b",
+    "measure_quality.py": "d9602977324ae60c5fdb6e9b5b15a092270a0dd9e67f95155dac259aed82d49f",
     "retrieval.py": "f4aab9ec41f2a2bba89b059b616759feef1562018beb5660b100480147d50324",
     "agent.py": "b3736fe5be9c239642d199a1ba98d2269916b28fc590fa5202489a4ab4a77744",
-    "store.py": "44bf96f87172bb9978ad2713be555ae5bd2f5d9930438bb2258ab15c0ac5d3de",
-    "app.py": "e24f7191d8f36a220ab4b06a9eff6169dcef4ab260c90c4e46cec09cc1530e4a"
+    "store.py": "886cab84af0ee0aa871bee6654139b77e4dbeb805895bf2d700a66a3d5ba6b51",
+    "app.py": "d6ea131df5e03ae71e7e70601b984e4f262efdfaeb92318ff9a62834c1401d7f"
   },
   "summary": {
     "top1": {
@@ -548,7 +548,7 @@
     {
       "id": "stale-neighbor",
       "phase": 2,
-      "scenario": "本地条款已过期，其他城市仍有同类费用",
+      "scenario": "出差目的地的条款已过期，其他城市仍有同类费用",
       "question": "南昌夜班补贴限额是多少？",
       "travel_date": "2026-06-15",
       "expected": "insufficient",

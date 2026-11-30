@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 import sqlite3
 from datetime import date
 from pathlib import Path
@@ -10,6 +11,7 @@ from flask import Flask, abort, jsonify, request
 
 import store
 from agent import run_agent
+from reviews import register_reviews
 
 ROOT = Path(__file__).resolve().parent
 
@@ -32,6 +34,14 @@ def create_app(database=None, overrides=None):
                       MODEL_NO_THINK=os.getenv("POLICY_MODEL_NO_THINK", "0"))
     if overrides:
         app.config.update(overrides)
+    hosts = app.config.get("TRUSTED_HOSTS")
+    if hosts is None:
+        hosts = os.getenv("POLICY_TRUSTED_HOSTS", "localhost,127.0.0.1").split(",")
+    hosts = [host.strip().lower() for host in hosts]
+    if not hosts or any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?", host)
+                        or ".." in host for host in hosts):
+        raise ValueError("POLICY_TRUSTED_HOSTS 需填写逗号分隔的确切主机名或 IPv4 地址。")
+    app.config["TRUSTED_HOSTS"] = hosts
     if app.config["MODEL_PROTOCOL"] not in ("tools", "ollama"):
         raise ValueError("POLICY_MODEL_PROTOCOL 必须为 tools 或 ollama。")
     app.config["MODEL_TIMEOUT"] = bounded_setting(app.config, "MODEL_TIMEOUT", 1, 300)
@@ -56,6 +66,8 @@ def create_app(database=None, overrides=None):
 
     def has_model():
         return bool(app.config["MODEL_BASE"] and app.config["MODEL_NAME"])
+
+    register_reviews(app, payload, field)
 
     def optional_date(data, key):
         value = data.get(key)
@@ -103,7 +115,12 @@ def create_app(database=None, overrides=None):
     def runs():
         if request.method == "GET":
             with store.connect(app.config["DB"]) as db:
-                return jsonify([dict(row) for row in db.execute("SELECT id,created,mode,status,question,travel_date FROM runs ORDER BY created DESC,id LIMIT 50")])
+                rows = db.execute("""
+                    SELECT r.id,r.created,r.mode,r.status,r.question,r.travel_date,v.state AS review_state
+                    FROM runs r LEFT JOIN reviews v ON v.run_id=r.id
+                    ORDER BY r.created DESC,r.id LIMIT 50
+                """)
+                return jsonify([dict(row) for row in rows])
         data = payload()
         question = field(data, "question", 240)
         travel_date = optional_date(data, "travel_date")
@@ -123,6 +140,7 @@ def create_app(database=None, overrides=None):
 
     @app.errorhandler(400)
     @app.errorhandler(404)
+    @app.errorhandler(409)
     @app.errorhandler(413)
     def error(exc):
         return jsonify(error="请求体过大。" if exc.code == 413 else exc.description), exc.code
@@ -132,11 +150,9 @@ def create_app(database=None, overrides=None):
         app.logger.exception("数据库暂不可用")
         return jsonify(error="数据库暂不可用。"), 503
 
-    # Local tool. Reject browser cross-origin writes, including loopback DNS rebinding.
+    # Flask validates the Host while routing. Browsers must also write from the same origin.
     @app.before_request
     def restrict():
-        if request.host.split(":")[0].lower() not in ("localhost", "127.0.0.1"):
-            abort(400, "仅接受本机主机名。")
         if request.method == "POST" and request.headers.get("Origin") not in (None, request.host_url.rstrip("/")):
             abort(400, "请求来源与当前应用不一致。")
 

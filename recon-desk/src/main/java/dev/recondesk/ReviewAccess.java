@@ -21,7 +21,13 @@ class ReviewAccess {
     private record Credential(String name, byte[] digest) {}
     private final List<Credential> credentials = new ArrayList<>();
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{24,256}");
-    static final Reviewer DEMO = new Reviewer("DEMO", "本机演示员", true);
+    // Older databases used this stored name for the shared duty desk.
+    static final String LEGACY_DESK_NAME = "本机演示员";
+    static final Reviewer DEMO = new Reviewer("DEMO", "共享复核席", true);
+
+    static String displayName(String mode, String storedName) {
+        return "DEMO".equals(mode) && LEGACY_DESK_NAME.equals(storedName) ? DEMO.reviewer() : storedName;
+    }
 
     ReviewAccess(Environment env) {
         String config = env.getProperty("RECON_REVIEWERS_JSON");
@@ -37,7 +43,7 @@ class ReviewAccess {
         names.fields().forEachRemaining(entry -> {
             String name = entry.getKey();
             String token = entry.getValue().textValue();
-            if (!name.matches("[\\p{L}\\p{N}_. -]{1,40}") || !name.equals(name.trim()) || "本机演示员".equals(name)
+            if (!name.matches("[\\p{L}\\p{N}_. -]{1,40}") || !name.equals(name.trim()) || LEGACY_DESK_NAME.equals(name)
                 || token == null || !TOKEN.matcher(token).matches()) throw invalidConfig();
             byte[] digest = hash(token);
             if (credentials.stream().anyMatch(c -> MessageDigest.isEqual(c.digest(),digest))) throw invalidConfig();

@@ -175,7 +175,7 @@ def measure():
     ):
         checksums[filename] = hashlib.sha256((ROOT / filename).read_bytes()).hexdigest()
     return {
-        "scope": "本地虚构差旅案例、单条款检索与离线规则核验，均按同一出差日期过滤。",
+        "scope": "虚构差旅审单案例，对照单条款检索与离线规则核验，均按同一出差日期过滤。",
         "environment": {
             "os": platform.system(),
             "python": platform.python_version(),

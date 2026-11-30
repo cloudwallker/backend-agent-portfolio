@@ -1,6 +1,8 @@
 """Run the reconciliation UI against an isolated file database using Chromium."""
 
+import csv
 import json
+from datetime import datetime, timedelta
 import secrets
 import tempfile
 from pathlib import Path
@@ -11,7 +13,7 @@ from runtime import ROOT, free_port, java_binary, running
 
 
 PREVIEW = ROOT / "verification" / "previews" / "recon-desk.png"
-REVIEWER = "月结复核员"
+REVIEWER = "夜班复核席A"
 
 
 def check_mobile_layout(page):
@@ -22,8 +24,37 @@ def check_mobile_layout(page):
     assert widths["content"] <= widths["viewport"] + 1, widths
 
 
+def verify_handoff(page, batch_name, note, investigation):
+    with page.expect_download() as pending:
+        page.get_by_role("link", name="导出交接单", exact=False).click()
+    download = pending.value
+    batch_id = page.locator("#batchList").input_value()
+    assert download.suggested_filename == f"recon-handoff-{batch_id}.csv"
+    with Path(download.path()).open(encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        assert reader.fieldnames == ["批次编号", "批次名称", "订单编号", "差异类型", "应收分", "实收分", "净差额分",
+                                     "流水笔数", "处理进度", "复核身份", "复核人", "审批时间（UTC）", "处理意见"]
+        rows = list(reader)
+    assert [r["订单编号"] for r in rows] == ["SO-8304", "SO-8305", "SO-8302"]
+    expected = [
+        ("缺少流水", 42000, 0, -42000, 0, "待复核", "", "", ""),
+        ("多笔入账", 93000, 93000, 0, 2, "已转交", "个人令牌", REVIEWER, investigation),
+        ("金额不符", 35800, 35000, -800, 1, "已确认", "个人令牌", REVIEWER, note),
+    ]
+    for row, values in zip(rows, expected):
+        assert row["批次编号"] == batch_id and row["批次名称"] == batch_name
+        assert (row["差异类型"], *(int(row[k]) for k in ("应收分", "实收分", "净差额分", "流水笔数")),
+                row["处理进度"], row["复核身份"], row["复核人"], row["处理意见"]) == values
+        stamp = row["审批时间（UTC）"]
+        if row["处理进度"] == "待复核":
+            assert not stamp
+        else:
+            assert datetime.fromisoformat(stamp.replace("Z", "+00:00")).utcoffset() == timedelta(0)
+
+
 def exercise(page, token):
-    batch_name = "华东直营网点 · 月末清算"
+    batch_name = "澄江门店 · 晚班收款交接"
+    investigation = "两笔入账合计等于应收，请渠道核对拆分凭证。"
     note = "已与渠道结算单核实，差额为本期手续费。"
     orders = ["SO-8301,128000", "SO-8302,35800", "SO-8303,88000", "SO-8304,42000",
               "SO-8305,93000", "SO-8306,16000"]
@@ -38,6 +69,7 @@ def exercise(page, token):
     form.get_by_role("button", name="提交批次").click()
     expect(form).not_to_be_visible()
     expect(page.locator("#batchList option:checked")).to_contain_text(batch_name)
+    expect(page.locator("#handoff")).to_be_hidden()
     page.get_by_role("button", name="开始核账").click()
     row = page.get_by_role("row").filter(has_text="SO-8302")
     review = row.get_by_role("button", name="复核", exact=True)
@@ -62,6 +94,14 @@ def exercise(page, token):
     dialog.get_by_role("button", name="确认差异").click()
     expect(dialog).not_to_be_visible()
     expect(page.locator("#open")).to_have_text("2")
+    split = page.get_by_role("row").filter(has_text="SO-8305")
+    split.get_by_role("button", name="复核", exact=True).click()
+    expect(dialog).to_contain_text("BK-994")
+    expect(dialog).to_contain_text("BK-995")
+    dialog.get_by_label("处理意见").fill(investigation)
+    dialog.get_by_role("button", name="转交调查").click()
+    expect(dialog).not_to_be_visible()
+    expect(page.locator("#open")).to_have_text("1")
     identity.click()
     expect(identity).to_have_text("启用审批身份")
     expect(page.locator("#identityStatus")).not_to_contain_text(REVIEWER)
@@ -74,16 +114,25 @@ def exercise(page, token):
 
     page.reload()
     expect(page.locator("#batchList option:checked")).to_have_text(batch_name)
-    expect(page.locator("#open")).to_have_text("2")
+    expect(page.locator("#open")).to_have_text("1")
+    for state in ("Open", "Escalated", "Approved"):
+        expect(page.locator("#handoff" + state)).to_have_text("1")
     expect(page.locator("#trace")).to_contain_text(note)
     expect(page.locator("#trace")).to_contain_text(REVIEWER)
+    expect(page.locator("#rows tr")).to_have_count(6)
+    page.get_by_role("button", name="交班待跟进", exact=True).click()
+    expect(page.locator("#rows tr")).to_have_count(2)
+    expect(split).to_be_visible()
+    expect(pending).to_be_visible()
+    verify_handoff(page, batch_name, note, investigation)
+    page.get_by_role("button", name="全部", exact=True).click()
     expect(page.locator("#rows tr")).to_have_count(6)
     PREVIEW.parent.mkdir(exist_ok=True)
     page.screenshot(path=str(PREVIEW), animations="disabled")
 
     check_mobile_layout(page)
     page.get_by_role("button", name="已处理", exact=True).click()
-    expect(page.locator("#rows tr")).to_have_count(1)
+    expect(page.locator("#rows tr")).to_have_count(2)
     expect(row).to_be_visible()
     details = row.get_by_role("button")
     details.scroll_into_view_if_needed()
@@ -93,7 +142,7 @@ def exercise(page, token):
     expect(dialog).to_contain_text(REVIEWER)
     dialog.get_by_role("button", name="关闭").click()
     page.get_by_role("button", name="待复核", exact=True).click()
-    expect(page.locator("#rows tr")).to_have_count(2)
+    expect(page.locator("#rows tr")).to_have_count(1)
     check_mobile_layout(page)
 
 
@@ -118,7 +167,7 @@ def main():
                 page.goto(base)
                 exercise(page, token)
                 assert not errors, errors
-    print("PASS recon-desk: import, reconciliation, reviewer sign-in/out, attribution, replay and mobile layout")
+    print("PASS recon-desk: 3 decisions, follow-up queue, signed-in review, signed-out CSV, 13 columns and mobile layout")
 
 
 if __name__ == "__main__":

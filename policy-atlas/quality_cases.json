@@ -212,7 +212,7 @@
         },
         {
           "id": "stale-neighbor",
-          "scenario": "本地条款已过期，其他城市仍有同类费用",
+          "scenario": "出差目的地的条款已过期，其他城市仍有同类费用",
           "question": "南昌夜班补贴限额是多少？",
           "status": "insufficient",
           "refs": [],

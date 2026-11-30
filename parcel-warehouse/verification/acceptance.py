@@ -56,7 +56,7 @@ def server(db):
                 except (URLError, TimeoutError):
                     time.sleep(0.1)
             else:
-                raise RuntimeError("Local service did not become ready")
+                raise RuntimeError("Warehouse service did not become ready")
             yield base
         finally:
             if proc.poll() is None:

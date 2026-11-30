@@ -1,6 +1,12 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const states = {answered:"已有依据", conflict:"条款待核", insufficient:"依据不足", failed:"运行失败"};
+const reviewStates = {pending:"待处理", resolved:"已办结"};
+const decisions = {guidance:"给出执行意见", request_documents:"要求补充材料"};
+let activeRun = null;
+let replaySource = "history";
+let queuePage = 1;
+let queueRequest = 0;
 const labels = {search_policy:"检索制度",read_sources:"读取原文",compare_evidence:"核验证据",finish:"保存结论",model_error:"模型错误"};
 const el = (name, text, cls) => {
   const node = document.createElement(name);
@@ -19,9 +25,14 @@ async function api(path, data) {
   return result;
 }
 function page(name) {
-  for (const id of ["ask","library","history"]) $(id).hidden = id !== name;
+  for (const id of ["ask","library","history","reviews"]) $(id).hidden = id !== name;
   document.querySelectorAll("nav button").forEach(button => button.classList.toggle("active", button.dataset.page === name));
   error();
+  $("lookup-controls").hidden = false;
+  $("library-preview").hidden = false;
+  $("replay-heading").hidden = true;
+  if (name === "reviews") refreshQueue().catch(e => error(e.message));
+  if (name === "history") refreshHistory().catch(e => error(e.message));
   window.scrollTo(0,0);
 }
 function button(title, fn, cls) {
@@ -63,6 +74,10 @@ async function refreshDocuments() {
   }
 }
 function renderRun(run) {
+  activeRun = run;
+  $("review-panel").hidden = true;
+  $("review-feedback").hidden = true;
+  $("review-form").reset();
   $("result").hidden = false;
   $("question").value = run.question;
   $("travel-date").value = run.travel_date || "";
@@ -87,12 +102,99 @@ function renderRun(run) {
     li.append(el("b",labels[step.tool]+"　"),el("code",step.tool),el("div",step.observation+" · "+step.elapsed_ms+" ms"));
     $("trace").append(li);
   }
+  if (run.status === "conflict" || run.status === "insufficient") {
+    return refreshReview(run.id);
+  }
 }
-async function replay(id) {
+async function replay(id, source = "history") {
   const run = await api("/api/runs/"+id);
+  replaySource = source;
   page("ask");
-  renderRun(run);
-  $("result").scrollIntoView({block:"start"});
+  $("lookup-controls").hidden = true;
+  $("library-preview").hidden = true;
+  $("replay-heading").hidden = false;
+  $("back-to-list").textContent = source === "reviews" ? "← 返回复核队列" : "← 返回运行记录";
+  $("replay-title").textContent = source === "reviews" ? "复核单详情" : "查询详情";
+  $("replay-question").textContent = run.question;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.page === source));
+  await renderRun(run);
+}
+function displayReview(id, review) {
+  if (activeRun?.id !== id) return;
+  $("review-panel").hidden = false;
+  $("review-state").textContent = review ? reviewStates[review.state] : "未提交";
+  $("open-review").hidden = Boolean(review);
+  $("review-form").hidden = review?.state !== "pending";
+  $("review-record").hidden = review?.state !== "resolved";
+  if (review?.state === "pending") {
+    $("review-opened").textContent = "提交于 " + new Date(review.opened_at).toLocaleString("zh-CN");
+  }
+  if (review?.state === "resolved") {
+    $("review-outcome").textContent = decisions[review.decision];
+    $("review-opinion").textContent = review.note;
+    const time = new Date(review.resolved_at).toLocaleString("zh-CN");
+    $("review-meta").textContent = "经办署名　" + review.reviewer + "　·　办结于 " + time;
+  }
+}
+async function refreshReview(id) {
+  const result = await api("/api/runs/" + id + "/review");
+  displayReview(id, result.review);
+}
+async function saveReview(submit, suffix, data) {
+  const id = activeRun.id;
+  submit.disabled = true;
+  $("review-feedback").hidden = true;
+  error();
+  try {
+    const result = await api("/api/runs/" + id + "/review" + suffix, data);
+    displayReview(id, result.review);
+    await refreshHistory();
+  } catch (e) {
+    if (activeRun?.id === id) {
+      $("review-feedback").textContent = e.message;
+      $("review-feedback").hidden = false;
+      // Another operator may have completed the review between opening and saving.
+      try { await refreshReview(id); } catch { /* Keep the original failure visible. */ }
+    }
+  } finally {
+    submit.disabled = false;
+  }
+}
+$("open-review").addEventListener("click", e => saveReview(e.currentTarget, "", {}));
+$("review-form").addEventListener("submit", e => {
+  e.preventDefault();
+  saveReview($("resolve-review"), "/resolve", {
+    reviewer:$("reviewer").value, decision:$("review-decision").value, note:$("review-note").value
+  });
+});
+$("back-to-list").addEventListener("click", () => page(replaySource));
+async function refreshQueue() {
+  const serial = ++queueRequest;
+  const state = $("queue-state").value;
+  const result = await api("/api/reviews?state=" + state + "&page=" + queuePage);
+  if (serial !== queueRequest) return;
+  if (queuePage > 1 && !result.items.length) {
+    queuePage = Math.max(1, Math.ceil(result.total / result.page_size));
+    return refreshQueue();
+  }
+  $("queue-count").textContent = reviewStates[state] + " " + result.total + " 单";
+  $("queue-list").replaceChildren();
+  for (const item of result.items) {
+    const row = button("", () => replay(item.run_id, "reviews"), "history-row");
+    const date = item.travel_date ? "出差 " + item.travel_date : "未指定出差日期";
+    const disposition = item.state === "resolved" ? " · " + decisions[item.decision] : "";
+    const opened = new Date(item.opened_at).toLocaleString("zh-CN");
+    row.append(el("span",item.question), el("small",date + " · " + states[item.status] + disposition + " · 提交于 " + opened + "　→"));
+    $("queue-list").append(row);
+  }
+  if (!result.total) $("queue-list").append(el("p","当前没有" + reviewStates[state] + "的复核单。","empty"));
+  $("queue-pages").hidden = result.total <= result.page_size;
+  $("queue-prev").disabled = queuePage === 1;
+  $("queue-next").disabled = queuePage * result.page_size >= result.total;
+}
+$("queue-state").addEventListener("change", () => {queuePage = 1; refreshQueue().catch(e => error(e.message));});
+for (const [id, delta] of [["queue-prev",-1],["queue-next",1]]) {
+  $(id).addEventListener("click", () => {queuePage += delta; refreshQueue().catch(e => error(e.message));});
 }
 async function refreshHistory() {
   const runs = await api("/api/runs");
@@ -106,7 +208,8 @@ async function refreshHistory() {
   for (const r of runs) {
     const row = button("",() => replay(r.id),"history-row");
     const trip = r.travel_date ? "出差 " + r.travel_date + " · " : "";
-    row.append(el("span",r.question),el("small",trip + states[r.status]+" · "+new Date(r.created).toLocaleString("zh-CN")));
+    const review = r.review_state ? " · 复核" + reviewStates[r.review_state] : "";
+    row.append(el("span",r.question),el("small",trip + states[r.status]+ review +" · "+new Date(r.created).toLocaleString("zh-CN")));
     $("history-list").append(row);
   }
 }
@@ -123,7 +226,7 @@ $("ask-form").addEventListener("submit", async event => {
   error();
   try {
     const result = await api("/api/runs",{question:$("question").value.trim(),mode:$("mode").value,travel_date:$("travel-date").value || null});
-    renderRun(result);
+    await renderRun(result);
     await refreshHistory();
   } catch(e) {error(e.message);}
   finally {$("run").disabled = false; $("run").textContent = "检索制度 ↗";}

@@ -4,3 +4,12 @@
 
 .identity-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin-bottom:10px;border-left:3px solid #6f8b63;background:#eef2e9}
 .identity-bar small{display:block;margin-top:3px}.identity-bar button{flex-shrink:0}#reviewIdentity{font-weight:600;color:#385c49}#authDialog p{line-height:1.6}
+.handoff{display:flex;align-items:center;justify-content:space-between;gap:18px;background:#edf3eb;border:1px solid #c6d6c4;border-radius:7px;padding:16px 18px}
+.handoff-heading,.handoff-states{display:flex;align-items:center;gap:12px}.handoff-heading small{display:block;margin-top:3px}
+.sheet-icon{display:grid;place-items:center;width:36px;height:40px;border:1px solid #acd0ac;border-radius:5px;color:#286348;background:#deeadb;font:24px/1 sans-serif}
+.handoff-states{gap:15px;flex-wrap:wrap;color:#45634f;font-size:13px}.handoff-states b{margin-left:2px;font-variant-numeric:tabular-nums;color:#1c3c2a}
+.download{display:inline-flex;align-items:center;gap:8px;background:#245746;border-radius:5px;color:white;font-weight:600;padding:9px 13px;text-decoration:none;white-space:nowrap}
+.download:hover{background:#173f32}.download:focus-visible{outline:3px solid #94ae6b;outline-offset:2px}.download small{color:#d3e4c9;font:11px monospace}
+.progress{color:#637367}.progress.ESCALATE{color:#8c5425}.progress.APPROVE{color:#246746}.progress.OPEN{color:#89661c}
+@media(max-width:1100px){.handoff{flex-wrap:wrap}.handoff-states{gap:9px}.card-head{flex-wrap:wrap}}
+@media(max-width:650px){.handoff{gap:12px;padding:12px}.handoff-heading{width:100%}.handoff-states{flex:1}.sheet-icon{width:29px;height:33px}.download{padding:8px}.filters{flex-wrap:wrap}}

@@ -1,4 +1,4 @@
-"""Measure a late-arrival backfill and a fresh rebuild through the local HTTP API."""
+"""Measure a late-arrival backfill and a fresh rebuild through the loopback HTTP API."""
 
 import argparse
 import csv
@@ -213,7 +213,8 @@ def environment():
         import winreg
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0") as key:
             cpu = winreg.QueryValueEx(key, "ProcessorNameString")[0].strip()
-    files = ["warehouse.py", "schema.sql", "app.py", "verification/acceptance.py", "verification/bench_warehouse.py"]
+    files = ["warehouse.py", "schema.sql", "app.py", "handoffs.py",
+             "verification/acceptance.py", "verification/bench_warehouse.py"]
     return {"os": platform.system(), "os_version": platform.version(), "arch": platform.machine(),
             "cpu": cpu, "logical_cpus": os.cpu_count(), "python": platform.python_version(),
             "flask": version("flask"), "sqlite": sqlite3.sqlite_version,

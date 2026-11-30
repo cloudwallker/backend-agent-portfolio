@@ -461,6 +461,31 @@ small,.metadata {
   display: none!important;
 }
 
+.back-link { padding: 0; margin-bottom: 15px; }
+#review-panel {
+  background: #f0f5ee;
+  border: 1px solid #c9d9c9;
+  border-left: 4px solid #49775e;
+  border-radius: 5px;
+  padding: 16px 18px;
+  margin: 20px 0;
+}
+#review-panel .sectionhead { margin: 0 0 12px; }
+#review-record p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; margin: 5px 0 9px; }
+.review-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+#review-opened { margin-bottom: 12px; }
+#review-form label { margin-bottom: 10px; }
+#review-form input, #review-form select, #review-form textarea { display: block; width: 100%; margin-top: 5px; }
+.queue-head,.queue-pages,.filter-label { display: flex; gap: 12px; align-items: center; }
+.queue-head { justify-content: space-between; padding-bottom: 15px; border-bottom: 1px solid #cdd6c7; }
+#queue-count { color: #586953; font-size: 13px; }
+.queue-pages { justify-content: flex-end; margin-top: 16px; }
+.history-row span { overflow-wrap: anywhere; }
+@media(max-width:460px) {
+  .review-fields { grid-template-columns: 1fr; gap: 0; }
+  nav { flex-wrap: wrap; }
+}
+
 @media(max-width:760px) {
   header {
     height: 58px;

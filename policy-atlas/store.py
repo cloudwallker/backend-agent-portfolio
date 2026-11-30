@@ -43,6 +43,15 @@ CREATE TABLE IF NOT EXISTS runs (
  travel_date TEXT
 );
 CREATE INDEX IF NOT EXISTS runs_created ON runs(created DESC);
+CREATE TABLE IF NOT EXISTS reviews (
+ run_id TEXT PRIMARY KEY REFERENCES runs(id),
+ state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','resolved')),
+ opened_at TEXT NOT NULL,
+ reviewer TEXT, decision TEXT CHECK(decision IN ('guidance','request_documents')), note TEXT, resolved_at TEXT,
+ CHECK((state='pending' AND reviewer IS NULL AND decision IS NULL AND note IS NULL AND resolved_at IS NULL)
+    OR (state='resolved' AND reviewer IS NOT NULL AND decision IS NOT NULL AND note IS NOT NULL AND resolved_at IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS review_queue ON reviews(state,opened_at,run_id);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 

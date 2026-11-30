@@ -5,7 +5,8 @@ const pages = {
   ingest: ["数据接入", "核对扫描事件的导入结果、受影响分区与质量隔离记录。"],
   analytics: ["履约分析", "按发运日期和站点比较准点率、签收耗时及每日趋势。"],
   streams: ["事件流", "按偏移提交扫描事件，查看断点续传和重复提交的处理结果。"],
-  diagnostics: ["诊断记录", "回看规则 Agent 在运行当时读取的指标、运单与扫描证据。"]
+  diagnostics: ["诊断记录", "回看规则 Agent 在运行当时读取的指标、运单与扫描证据。"],
+  handoffs: ["异常交接", "按负责班组跟进异常运单，对照最新签收状态和交接记录。"]
 };
 const kinds = {SHIPPED: "发运", ARRIVED: "到站", DELIVERED: "签收"};
 let historyRows = [];
@@ -170,6 +171,12 @@ function renderReport(result) {
     const item = node("details",null,"finding");
     item.append(node("summary",finding.title + "　" + fmt(finding.count) + " 件"));
     if (finding.parcel_ids.length) item.append(node("p","关联运单：" + finding.parcel_ids.join("、")));
+    for (const parcel of finding.parcel_ids) {
+      const handoff = node("button", "交接 " + parcel, "minor");
+      handoff.type = "button";
+      handoff.onclick = () => prepareCase(result.id, parcel).catch(fail);
+      item.append(handoff);
+    }
     for (const e of finding.evidence) {
       const event = node("p",[e.parcel_id,e.event_id,kinds[e.kind] || e.kind,e.station,localTime(e.occurred_at)].join(" · ") + "　","event");
       event.append(batchLink(e.batch_id,e));
@@ -203,6 +210,7 @@ async function navigate() {
   }
   if (page === "analytics") await loadAnalytics();
   if (page === "streams") await loadStreams();
+  if (page === "handoffs") await loadHandoffs(id);
   if (page === "diagnostics") {
     const rows = await api("investigations");
     if (version !== viewGeneration) return;

@@ -1,4 +1,4 @@
-"""Check date-sensitive policy retrieval and immutable run evidence in Chromium."""
+"""Exercise dated retrieval, manual review and immutable evidence in Chromium."""
 import os
 import sys
 import tempfile
@@ -83,9 +83,6 @@ def main():
             expect_evidence(page, NEW_CLAUSE, new_start, new_end)
             expect(page.locator("#answer")).to_contain_text("530元")
             expect(page.locator("#run-meta")).to_contain_text(day)
-        previews = Path(__file__).resolve().parent / "previews"
-        previews.mkdir(exist_ok=True)
-        page.screenshot(path=str(previews / "policy-atlas.png"), animations="disabled")
         page.locator("#citations button").click()
         expect(page.locator("#doc-detail")).to_contain_text(new_title)
         expect(page.locator("#doc-detail")).to_contain_text(NEW_CLAUSE)
@@ -104,15 +101,57 @@ def main():
         expect(page.locator("#verdict")).to_have_text("条款待核")
         expect(page.locator("#citations")).to_contain_text("510元")
         expect(page.locator("#citations")).to_contain_text(OLD_CLAUSE)
+        conflict_answer = page.locator("#answer").inner_text()
+        conflict_sources = page.locator("#citations").inner_text()
+        conflict_trace = page.locator("#trace").inner_text()
+        page.get_by_role("button", name="提交人工复核").click()
+        expect(page.locator("#review-state")).to_have_text("待处理")
+        page.locator("nav [data-page=reviews]").click()
+        expect(page.locator("#queue-count")).to_have_text("待处理 1 单")
+        page.locator("#queue-list button").filter(has_text=QUESTION).click()
+        expect(page.locator("#replay-title")).to_have_text("复核单详情")
+        expect(page.locator("#review-form")).to_be_visible()
+        page.locator("#reviewer").fill("差旅复核岗")
+        page.locator("#review-decision").select_option("request_documents")
+        opinion = "两份制度在出差当天同时有效。请补充发布部门对适用范围的书面说明，再核定住宿金额。"
+        page.locator("#review-note").fill(opinion)
+        page.get_by_role("button", name="保存意见并办结").click()
+        expect(page.locator("#review-state")).to_have_text("已办结")
+        page.locator("#back-to-list").click()
+        expect(page.locator("#queue-count")).to_have_text("待处理 0 单")
+        page.locator("#queue-state").select_option("resolved")
+        expect(page.locator("#queue-count")).to_have_text("已办结 1 单")
+        page.locator("#queue-list button").filter(has_text=QUESTION).click()
+        expect(page.locator("#review-outcome")).to_have_text("要求补充材料")
+        expect(page.locator("#review-meta")).to_contain_text("差旅复核岗")
+        expect(page.locator("#review-opinion")).to_have_text(opinion)
+        assert page.locator("#answer").inner_text() == conflict_answer
+        assert page.locator("#citations").inner_text() == conflict_sources
+        assert page.locator("#trace").inner_text() == conflict_trace
+        page.locator("#result summary").click()
+        page.evaluate("window.scrollTo(0,0)")
+        previews = Path(__file__).resolve().parent / "previews"
+        previews.mkdir(exist_ok=True)
+        page.screenshot(path=str(previews / "policy-atlas.png"), animations="disabled")
+
+        page.reload()
+        page.locator("nav [data-page=history]").click()
+        page.locator("#history-list button").filter(has_text="复核已办结").click()
+        expect(page.locator("#review-opinion")).to_have_text(opinion)
+        expect(page.locator("#review-form")).to_be_hidden()
+        expect(page.locator("#verdict")).to_have_text("条款待核")
         page.set_viewport_size({"width": 390, "height": 844})
-        expect(page.locator("#question")).to_be_visible()
-        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         ask(page, new_start, "宠物寄养每天可以报销多少钱？")
         expect_abstention(page)
+        page.locator("#open-review").click()
+        expect(page.locator("#review-form")).to_be_visible()
+        page.locator("nav [data-page=reviews]").click()
+        expect(page.locator("#queue-list")).to_contain_text("宠物寄养")
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         assert not errors, errors
         browser.close()
     print("PASS policy-atlas: dated imports, inclusive bounds, coverage gaps, citations, "
-          "immutable replay, overlapping conflict and mobile query")
+          "immutable replay, overlapping conflict, manual disposition, history and mobile intake")
 
 
 if __name__ == "__main__":
