@@ -2,6 +2,8 @@
 import re
 from collections import defaultdict
 
+from audience import assess, identity
+
 # Common question forms are normalized to the same concepts as the policy clauses.
 ALIASES = [
     (r"(?:入住|住在|住)?(?:酒店住宿|酒店|宾馆)|住宿费", "住宿"), (r"高铁票|动车|高铁列车", "高铁"),
@@ -83,14 +85,50 @@ def supports(question, clause):
     return True
 
 
+def same_amount_or_duration(question, applicable, undecided):
+    """A universal clause can already settle a simple quantitative question."""
+    q = normalize(question)
+    if not applicable or not any(term in q for term in ("限额", "期限")):
+        return False
+    if any(re.search("不得报销|不予报销|禁止报销|不能报销|不可报销", row["text"])
+           for row in applicable + undecided):
+        return False
+    values = [CLAIM.findall(row["text"]) for row in applicable + undecided]
+    return all(len(row) == 1 and row == values[0] for row in values)
+
+
+def verify(question, rows, travel_date=None, applicant_role=None):
+    role, source, business_question = identity(question, applicant_role)
+    relevant = [row for row in rows if supports(business_question, row["text"])]
+    applicable, undecided, check = assess(relevant, role, source)
+    clarification = None
+    if not travel_date and any(row.get("valid_from") or row.get("valid_to") for row in applicable + undecided):
+        verdict = ("insufficient", [], "相关制度设有有效期，请补充出差日期以确定应当采用的版本。")
+    elif undecided and (any(row["result"] == "unresolved" for row in check["clauses"])
+                        or not same_amount_or_duration(question, applicable, undecided)):
+        if any(row["result"] == "unresolved" for row in check["clauses"]):
+            verdict = ("insufficient", [], "原文的人员限定无法唯一判定，请核实适用人群或提交人工复核。")
+        else:
+            clarification = "applicant_role"
+            hints = {"missing": "相关条款按人员身份限定。", "ambiguous": "当前信息包含不同身份。",
+                     "unknown": "当前身份无法对应到制度中的适用人群。"}
+            verdict = ("insufficient", [], hints.get(check["source"], "") + "请补充或确认本次出差人员身份后重新核验。")
+    elif check["clauses"] and not applicable:
+        verdict = ("insufficient", [], "现有条款未给出适用于该身份的标准。请补充适用制度或提交人工复核。")
+    else:
+        verdict = compare_evidence(business_question, applicable, travel_date)
+    return verdict, check, clarification
+
+
 def compare(question, rows, travel_date=None):
-    evidence = [r for r in rows if supports(question, r["text"])]
+    return verify(question, rows, travel_date)[0]
+
+
+def compare_evidence(question, evidence, travel_date):
     if not evidence:
         if travel_date:
             return "insufficient", [], f"{travel_date} 没有找到既在有效期内、又满足问题条件的条款。请核对日期或补充制度。"
         return "insufficient", [], "现有条款无法同时支持问题中的条件。请补充相关制度，或把问题限定到一项费用或流程。"
-    if travel_date is None and any(r.get("valid_from") or r.get("valid_to") for r in evidence):
-        return "insufficient", [], "相关制度设有有效期，请补充出差日期以确定应当采用的版本。"
     # Without a location, a geographic accommodation schedule is ambiguous.
     if "住宿" in normalize(question) and len(evidence) > 1:
         cities = {c for r in evidence for c in re.findall(r"([\u4e00-\u9fa5]{2,4}?)(?=出差住宿|酒店住宿|住宿每)", r["text"])}

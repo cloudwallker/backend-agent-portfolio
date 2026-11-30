@@ -25,10 +25,11 @@ def import_version(page, title, clause, valid_from, valid_to):
     expect(page.locator("#title")).to_have_value("")
 
 
-def ask(page, day, question=QUESTION):
+def ask(page, day, question=QUESTION, role=""):
     page.locator("nav [data-page=ask]").click()
     page.locator("#question").fill(question)
     page.locator("#travel-date").fill(day)
+    page.locator("#applicant-role").fill(role)
     with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/api/runs")) as pending:
         page.locator("#run").click()
     assert pending.value.ok, pending.value.status
@@ -148,10 +149,48 @@ def main():
         page.locator("nav [data-page=reviews]").click()
         expect(page.locator("#queue-list")).to_contain_text("宠物寄养")
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        page.set_viewport_size({"width": 1376, "height": 1040})
+        role_question = "宁波出差住宿每晚限额是多少？"
+        lead_rule = "宁波出差住宿每晚限额为560元，仅适用于项目负责人，实习生除外。"
+        staff_rule = "宁波出差住宿每晚限额为420元，仅适用于正式员工。"
+        import_version(page, "宁波项目差旅细则", lead_rule, old_start, old_end)
+        import_version(page, "宁波员工住宿标准", staff_rule, old_start, old_end)
+        ask(page, old_end, role_question)
+        expect_abstention(page)
+        expect(page.locator("#answer")).to_contain_text("请补充或确认")
+        expect(page.locator("#scope-records")).to_contain_text("排除：实习生")
+        page.locator("nav [data-page=history]").click()
+        page.locator("#history-list button").filter(has_text=role_question).click()
+        expect(page.locator("#clarify-role")).to_be_visible()
+        if page.locator("#result details").get_attribute("open") is not None:
+            page.locator("#result summary").click()
+        page.evaluate("window.scrollTo(0,0)")
+        page.screenshot(path=str(previews / "policy-audience.png"), animations="disabled")
+        page.locator("#clarify-role").click()
+        expect(page.locator("#applicant-role")).to_be_focused()
+        expect(page.locator("#question")).to_have_value(role_question)
+        expect(page.locator("#travel-date")).to_have_value(old_end)
+        page.locator("#applicant-role").fill("项目负责人")
+        page.locator("#run").click()
+        expect(page.locator("#scope-role")).to_have_text("项目负责人")
+        expect(page.locator("#verdict")).to_have_text("已有依据")
+        expect(page.locator("#citations blockquote")).to_have_text([lead_rule])
+        ask(page, old_end, role_question, "实习生")
+        expect_abstention(page)
+        expect(page.locator("#scope-records")).to_contain_text("原文排除此身份")
+        expect(page.locator("#clarify-role")).to_be_hidden()
+        page.reload()
+        page.locator("nav [data-page=history]").click()
+        page.locator("#history-list button").filter(has_text=role_question).filter(has_text="项目负责人").click()
+        expect(page.locator("#scope-role")).to_have_text("项目负责人")
+        expect(page.locator("#citations blockquote")).to_have_text([lead_rule])
+        page.set_viewport_size({"width": 390, "height": 844})
+        expect(page.locator("#scope-records")).to_contain_text("项目负责人")
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         assert not errors, errors
         browser.close()
     print("PASS policy-atlas: dated imports, inclusive bounds, coverage gaps, citations, "
-          "immutable replay, overlapping conflict, manual disposition, history and mobile intake")
+          "immutable replay, manual disposition, identity clarification, role-scoped evidence and mobile intake")
 
 
 if __name__ == "__main__":

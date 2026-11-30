@@ -1,0 +1,155 @@
+{
+  "rules": [
+    {
+      "key": "liuzhou_jun",
+      "title": "柳州六月住宿细则",
+      "body": "柳州出差住宿限额为510元，仅适用于项目负责人，实习生除外。",
+      "valid_from": "2026-06-01",
+      "valid_to": "2026-06-30"
+    },
+    {
+      "key": "liuzhou_jul",
+      "title": "柳州七月住宿细则",
+      "body": "柳州出差住宿限额为545元，仅适用于项目负责人，实习生除外。",
+      "valid_from": "2026-07-01",
+      "valid_to": "2026-07-31"
+    },
+    {
+      "key": "liuzhou_extra",
+      "title": "柳州会务期补充细则",
+      "body": "柳州出差住宿限额为570元，仅适用于项目负责人。",
+      "valid_from": "2026-07-10",
+      "valid_to": "2026-07-12"
+    },
+    {
+      "key": "luoyang",
+      "title": "洛阳住宿细则",
+      "body": "洛阳出差住宿限额为410元。",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "key": "weifang",
+      "title": "潍坊通用住宿细则",
+      "body": "潍坊出差住宿限额为390元。",
+      "valid_from": null,
+      "valid_to": null
+    },
+    {
+      "key": "weifang_lead",
+      "title": "潍坊专项住宿细则",
+      "body": "潍坊出差住宿限额为550元，仅适用于项目负责人。",
+      "valid_from": null,
+      "valid_to": null
+    }
+  ],
+  "cases": [
+    {
+      "id": "june-last",
+      "question": "柳州住宿限额是多少？",
+      "applicant_role": "项目负责人",
+      "travel_date": "2026-06-30",
+      "expected": "answered",
+      "sources": [
+        "liuzhou_jun"
+      ]
+    },
+    {
+      "id": "july-first",
+      "question": "柳州住宿限额是多少？",
+      "applicant_role": "项目负责人",
+      "travel_date": "2026-07-01",
+      "expected": "answered",
+      "sources": [
+        "liuzhou_jul"
+      ]
+    },
+    {
+      "id": "excluded",
+      "question": "柳州住宿限额是多少？",
+      "applicant_role": "实习生",
+      "travel_date": "2026-07-01",
+      "expected": "insufficient",
+      "sources": []
+    },
+    {
+      "id": "ask-role",
+      "question": "柳州住宿限额是多少？",
+      "applicant_role": null,
+      "travel_date": "2026-07-01",
+      "expected": "ask_role",
+      "sources": []
+    },
+    {
+      "id": "free-text",
+      "question": "实习生在柳州出差，住宿限额是多少？",
+      "applicant_role": null,
+      "travel_date": "2026-06-30",
+      "expected": "insufficient",
+      "sources": []
+    },
+    {
+      "id": "unscoped",
+      "question": "洛阳住宿限额是多少？",
+      "applicant_role": null,
+      "travel_date": "2026-06-30",
+      "expected": "answered",
+      "sources": [
+        "luoyang"
+      ]
+    },
+    {
+      "id": "general-fallback",
+      "question": "潍坊住宿限额是多少？",
+      "applicant_role": "实习生",
+      "travel_date": "2026-07-01",
+      "expected": "answered",
+      "sources": [
+        "weifang"
+      ]
+    },
+    {
+      "id": "overlap",
+      "question": "柳州住宿限额是多少？",
+      "applicant_role": "项目负责人",
+      "travel_date": "2026-07-10",
+      "expected": "conflict",
+      "sources": [
+        "liuzhou_jul",
+        "liuzhou_extra"
+      ]
+    },
+    {
+      "id": "overlap-excluded",
+      "question": "柳州住宿限额是多少？",
+      "applicant_role": "实习生",
+      "travel_date": "2026-07-10",
+      "expected": "insufficient",
+      "sources": []
+    },
+    {
+      "id": "no-date-match",
+      "question": "柳州住宿限额是多少？",
+      "applicant_role": "项目负责人",
+      "travel_date": "2026-08-01",
+      "expected": "insufficient",
+      "sources": []
+    },
+    {
+      "id": "inconsistent",
+      "question": "实习生在柳州出差，住宿限额是多少？",
+      "applicant_role": "项目负责人",
+      "travel_date": "2026-06-30",
+      "expected": "ask_role",
+      "sources": []
+    },
+    {
+      "id": "follow-up",
+      "question": "潍坊住宿限额是多少？",
+      "applicant_role": null,
+      "travel_date": "2026-07-01",
+      "expected": "ask_role",
+      "sources": []
+    }
+  ]
+}

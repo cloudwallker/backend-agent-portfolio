@@ -37,4 +37,20 @@ CREATE TABLE IF NOT EXISTS issue_reviewers (
   reviewer_name VARCHAR(80) NOT NULL,
   FOREIGN KEY(issue_id) REFERENCES issues(id)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+CREATE TABLE IF NOT EXISTS settlement_scopes (
+  merchant VARCHAR(40) NOT NULL, channel VARCHAR(40) NOT NULL, PRIMARY KEY(merchant,channel)
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+CREATE TABLE IF NOT EXISTS batch_context (
+  batch_id VARCHAR(36) PRIMARY KEY, merchant VARCHAR(40) NOT NULL, channel VARCHAR(40) NOT NULL, business_day DATE NOT NULL,
+  FOREIGN KEY(batch_id) REFERENCES batches(id),
+  FOREIGN KEY(merchant,channel) REFERENCES settlement_scopes(merchant,channel),
+  INDEX idx_context_scope(merchant,channel,business_day)
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+CREATE TABLE IF NOT EXISTS cross_day_links (
+  id VARCHAR(36) PRIMARY KEY, order_issue_id VARCHAR(36) NOT NULL UNIQUE, payment_issue_id VARCHAR(36) NOT NULL UNIQUE,
+  merchant VARCHAR(40) NOT NULL, channel VARCHAR(40) NOT NULL, order_ref VARCHAR(64) NOT NULL, bank_ref VARCHAR(64) NOT NULL,
+  reviewer VARCHAR(80) NOT NULL, note VARCHAR(500) NOT NULL, confirmed_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  UNIQUE(merchant,channel,order_ref), UNIQUE(merchant,channel,bank_ref),
+  FOREIGN KEY(order_issue_id) REFERENCES issues(id), FOREIGN KEY(payment_issue_id) REFERENCES issues(id)
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_0900_bin;
 

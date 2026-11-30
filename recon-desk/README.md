@@ -1,8 +1,8 @@
 # 衡账 · Recon Desk
 
-衡账是财务运营的日终对账与交班工作台。值班人员导入订单和银行流水，核对缺款、金额不符或拆分入账，凭原始流水确认差异或转交调查。接班人可以筛出待跟进事项，并下载含复核人、时间和意见的批次交接单。
+衡账是日终对账与交班工作台。财务人员核对订单和银行流水，处理少收、缺款及拆分入账。昨天记为缺款的订单今天到账时，可凭银行流水跨日核销，在两个批次回查确认人及处理依据，并导出更新后的交接单。
 
-Recon Desk helps finance teams close a settlement batch and hand unresolved items to the next shift. It matches orders to bank receipts, flags missing or split payments, and records the reviewer’s decision against the underlying evidence. A downloadable CSV lists every discrepancy, its disposition, reviewer, decision time and notes.
+Recon Desk reconciles orders with bank receipts and gives the next shift a list of unresolved items. When a missing receipt arrives on a later business day, a reviewer can link it to the original order using the bank reference and matching amount. Both daily snapshots remain intact, and either batch shows who confirmed the link and why.
 
 Java 17+ · Spring Boot 3.5 · Spring JDBC · H2 / MySQL 8.4 · JavaScript
 
@@ -20,7 +20,23 @@ java -jar target/recon-desk-1.0.0.jar
 1. 在默认批次中打开 `SO-704`。预期收款 580 元，银行有两笔各 290 元的入账。即使总额相等，仍需要核对拆单原因。
 2. 打开「导入批次」，点击「载入示例」后提交，再点击「开始核账」。也可以直接粘贴两份无表头的清单，金额单位为分，两份合计最多 2000 行。
 3. 点击「待复核」，打开一单，检查实收凭证，录入意见并确认差异或转交调查。「已处理」可回看意见，底部「任务轨迹」记录每次决策。页面刷新与服务重启后仍能回读。
-4. 交班时点击「交班待跟进」，查看仍待复核与已转交调查的单据。点击「导出交接单」下载本批次全部差异。CSV 将待复核单排在最前，随后为已转交、已确认，同一状态内按订单编号排列。
+4. 交班时点击「交班待跟进」，查看仍待复核与已转交调查的单据。点击「导出交接单」下载本批次全部差异。CSV 依次排列待复核、已转交、已确认和跨日已核销记录，同一状态内按订单编号排列。
+
+## 跨日到账核销
+
+11 月 30 日，应收订单 `SO-N401` 为 580 元，当日无对应流水。12 月 1 日，银行凭证 `BK-1201-A` 到账 580 元。保留两个业务日的金额和原始差异分类，另外建立一条可从双方回查的核销记录。
+
+1. 打开「导入批次」，选择「跨日 · 原订单」并点击「载入示例」，提交并开始核账。再按同样步骤导入「跨日 · 次日到账」。两份样例的商户均为 `CJ-STORE`，渠道均为 `BANK-CNY`。原样重复载入返回同一批次。
+2. 在任一批次打开「跨日到账核销」中的「查看凭证」。核对双方业务日、订单号、银行流水号及金额。启用个人审批身份，填写核销依据后确认。访客和共享席位可以查看候选，个人身份的服务端配置见下文。
+3. 切回订单批次。11 月 30 日的日结应收和实收仍为原金额。该笔差异的处理进度显示「跨日已核销」，从「交班待跟进」移出。CSV 中的原应收、实收和差额保持日结口径，处理意见列列出到账日、银行凭证及核销依据。
+
+![跨日到账的待核销凭证和已核销记录](../verification/previews/recon-cross-day.png)
+
+**候选口径。** 两个批次已完成核账、处于同一商户及渠道，且付款业务日严格晚于订单业务日。订单侧应为待复核的缺少流水，到账侧应为待复核的无对应订单。系统检查该范围内全部已导入的原始清单，包括尚未执行核账的批次。仅当同单号恰有一笔订单、一笔等额流水、银行流水号也只出现一次时才出候选。同日、提前到账、拆分、重复凭证、累计同号及已处置差异需要人工判断。金额单位为整数分。不同商户或渠道分别判断，跨年也按业务日比较。
+
+**确认与重试。** 确认时先锁定商户与渠道，再按固定顺序锁定双方差异单，重新检查候选。导入同一范围的新批次与核销确认使用同一把范围锁。数据库唯一约束限制同一范围的一笔订单或银行凭证只被消费一次。关系、确认人、UTC 时间、意见与双方各一条审计事件在同一事务提交。同一人重放相同双方单号与意见可取回同一记录。改动意见、其他人重放、双方中任何一方已审批或关联发生变化均返回 409。
+
+**独立实测。** 在 MySQL 8.4.0 / InnoDB 上，两侧批次均找到全部 20 对跨月次日到账，46 组反例全部排除，另有 5 条其他商户的同号凭证未被采用。8 位审核人同时核销同一凭证，仅 1 人成功。最终 20 条核销关系对应 40 条双方审计，154 条原日结明细逐行对照保持一致。重启后 20 条关系均可回查。复测命令为 `python verification/measure_cross_day.py --mysql-bin "<MySQL 8.4 bin 目录>"`，在作品集根目录运行。[验收脚本](../verification/measure_cross_day.py) · [完整计数和样本指纹](../verification/results/cross_day_metrics.json)
 
 ## 差异交接单
 
@@ -38,7 +54,7 @@ java -jar target/recon-desk-1.0.0.jar
 
 ## 审批身份
 
-默认使用「共享复核席」。能访问该服务的使用者都可审批，审批记录只能归属到席位。若需按人记录，在服务端环境变量 `RECON_REVIEWERS_JSON` 中配置“显示名 → 私有令牌”的 JSON 对象，再启动应用。显示名支持 1 至 40 个文字、数字、空格或 `_.-`，两端不能有空格。每人分配独立、高熵的随机令牌，限定 24 至 256 个字母、数字、下划线或连字符。令牌可从密码管理器生成。显示名是历史记录的稳定标识，轮换令牌时保留原名。
+默认使用「共享复核席」。能访问服务的使用者均可处理单批次差异，记录归属到席位。跨日核销要求个人身份。请在服务端环境变量 `RECON_REVIEWERS_JSON` 中配置“显示名 → 私有令牌”的 JSON 对象，再启动应用。显示名支持 1 至 40 个文字、数字、空格或 `_.-`，两端不能有空格。每人分配独立、高熵的随机令牌，限定 24 至 256 个字母、数字、下划线或连字符。令牌可从密码管理器生成。显示名是历史记录的稳定标识，轮换令牌时保留原名。
 
 在 PowerShell 7 中可以从密码管理器粘贴专用令牌，终端隐藏输入：
 
@@ -72,20 +88,27 @@ jdbc:mysql://127.0.0.1:3306/recon_desk?connectionTimeZone=UTC&forceConnectionTim
 | --- | --- |
 | GET /api/reviewer | 查询当前身份模式、显示名、审批权限；可使用 Authorization Bearer 请求头验证个人令牌 |
 | GET /api/batches | 按创建时间列出批次 |
-| POST /api/batches | 导入批次，要求 Idempotency-Key 请求头 |
+| POST /api/batches | 导入批次，要求 Idempotency-Key 请求头。可选的 merchant、channel、businessDate 三项一起提供 |
 | GET /api/batches/{id} | 读取批次、任务状态、核账明细与轨迹 |
 | GET /api/batches/{id}/handoff.csv | 下载已核账批次的差异交接单，权限同批次明细 |
+| GET /api/batches/{id}/cross-day | 返回本批次涉及的候选 candidates 和已核销 confirmed 记录，双方均可查 |
+| POST /api/cross-day/confirm | 使用个人 Bearer 令牌和 orderIssueId、paymentIssueId、note 确认候选，成功或同人同内容重放返回同一条记录（HTTP 200） |
 | POST /api/batches/{id}/runs | 幂等发起任务 |
 | GET /api/batches/{id}/payments?orderRef=SO-101 | 按该批次与订单号回查银行凭证 |
 | POST /api/issues/{id}/decision | 提交 action 与 note；action 取 APPROVE 或 ESCALATE，令牌模式要求 Authorization: Bearer 请求头 |
 
 身份接口返回 `mode`、`reviewer` 和 `canApprove`。令牌模式下，匿名查询返回 `TOKEN`、`null`、`false`。无效令牌或匿名提交审批返回 401。批次明细的 `reviewedBy` 是服务端认定的姓名或席位，`reviewIdentity` 为 `TOKEN`、`DEMO`，历史已办未知时为 `UNKNOWN`。`decidedAt` 是 UTC 审批时间。未审批时三个字段均为空。
 
+`merchant`、`channel` 为区分大小写的 1 至 40 字符编号，支持文字、数字和 `._-`。`businessDate` 是 `YYYY-MM-DD` 格式的结算业务日。既有批次及沿用旧格式导入的批次，其范围信息为空，继续原日结及审批流程。相同的旧版请求可用原幂等键重放。范围或业务日变化视为新的导入内容。
+
 导入请求示例：
 
 ```json
 {
   "name": "门店日结",
+  "merchant": "CJ-STORE",
+  "channel": "BANK-CNY",
+  "businessDate": "2026-11-30",
   "orders": [{"orderRef": "SO-101", "amountCents": 12500}],
   "payments": [{"bankRef": "BN-001", "orderRef": "SO-101", "amountCents": 12300}]
 }

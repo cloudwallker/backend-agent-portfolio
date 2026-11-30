@@ -43,6 +43,8 @@
             <textarea id="question" maxlength="240" required="">北京出差住宿每晚能报销多少钱？</textarea>
             <div class="date-fields">
               <label>出差日期（可选）<input id="travel-date" type="date" /></label>
+              <label>人员身份（可选）<input id="applicant-role" list="known-roles" maxlength="40" placeholder="如：项目负责人" /></label>
+              <datalist id="known-roles"></datalist>
             </div>
             <div class="actions">
               <select aria-label="规划模式" id="mode">
@@ -50,7 +52,7 @@
               </select>
               <button class="primary" id="run">检索制度 <span aria-hidden="true">↗</span></button>
             </div>
-            <small hidden="" id="model-note">将向配置的模型服务发送问题、出差日期、运行摘要及条款摘录（含有效期）。每次最多 3 条，每条最多 120 字。</small>
+            <small hidden="" id="model-note">将向配置的模型服务发送问题、出差日期、填写的人员身份、运行摘要及条款摘录（含有效期）。每次最多 3 条，每条最多 120 字。</small>
           </form>
           <div class="examples">
             <span>试一试</span>
@@ -70,6 +72,11 @@
             </div>
             <p id="answer"></p>
             <div class="metadata" id="run-meta"></div>
+            <section id="scope-panel" hidden>
+              <div class="sectionhead"><h3>人员适用范围</h3><span id="scope-role" class="pill"></span></div>
+              <div id="scope-records"></div>
+              <button type="button" class="primary" id="clarify-role" hidden>补充身份再查</button>
+            </section>
             <div class="sectionhead">
               <h3>证据原文</h3>
             </div>

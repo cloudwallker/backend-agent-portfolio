@@ -25,7 +25,8 @@ public class Ledger {
     private static final String BATCH_SELECT = """
         SELECT b.id,b.batch_name,b.created_at,
           (SELECT COUNT(*) FROM order_lines WHERE batch_id=b.id) order_count,
-          (SELECT COUNT(*) FROM payment_lines WHERE batch_id=b.id) payment_count FROM batches b
+          (SELECT COUNT(*) FROM payment_lines WHERE batch_id=b.id) payment_count, c.merchant,c.channel,c.business_day
+          FROM batches b LEFT JOIN batch_context c ON c.batch_id=b.id
         """;
 
     Ledger(JdbcTemplate db, TransactionTemplate tx, ObjectMapper json) {
@@ -56,6 +57,7 @@ public class Ledger {
         if (data.orders() == null || data.payments() == null ||
             data.orders().size() + data.payments().size() == 0 || data.orders().size() + data.payments().size() > 2000)
             throw bad("订单与流水总数须在 1 至 2000 条之间");
+        CrossDay.validateContext(data);
         Set<String> orders = new HashSet<>();
         Set<String> payments = new HashSet<>();
         for (Order row : data.orders()) {
@@ -73,7 +75,10 @@ public class Ledger {
         String id = uuid();
         try {
             tx.executeWithoutResult(s -> {
+                if (data.merchant()!=null) CrossDay.lockOrCreateScope(db,data.merchant(),data.channel());
                 db.update("INSERT INTO batches(id,batch_name,request_key,payload_hash) VALUES(?,?,?,?)", id, data.name().trim(), key, hash);
+                if (data.merchant()!=null) db.update("INSERT INTO batch_context(batch_id,merchant,channel,business_day) VALUES(?,?,?,?)",
+                    id,data.merchant(),data.channel(),java.sql.Date.valueOf(data.businessDate()));
                 db.batchUpdate("INSERT INTO order_lines(batch_id,order_ref,cents) VALUES(?,?,?)", data.orders(), 250,
                     (ps,r) -> { ps.setString(1,id); ps.setString(2,r.orderRef()); ps.setLong(3,r.amountCents()); });
                 db.batchUpdate("INSERT INTO payment_lines(batch_id,bank_ref,order_ref,cents) VALUES(?,?,?,?)", data.payments(), 250,
@@ -92,7 +97,8 @@ public class Ledger {
 
     private List<Batch> readBatches(String suffix, Object... args) {
         return db.query(BATCH_SELECT + suffix, (rs,i) -> new Batch(rs.getString(1),rs.getString(2),
-          rs.getTimestamp(3).toInstant().atOffset(java.time.ZoneOffset.UTC),rs.getInt(4),rs.getInt(5)), args);
+          rs.getTimestamp(3).toInstant().atOffset(java.time.ZoneOffset.UTC),rs.getInt(4),rs.getInt(5),
+          rs.getString(6),rs.getString(7),rs.getString(8)),args);
     }
     public List<Batch> all() { return readBatches(" ORDER BY b.created_at DESC,b.id"); }
 
@@ -123,7 +129,7 @@ public class Ledger {
         Batch batch = findBatch(id);
         Run job = run(id);
         if (job == null || !"DONE".equals(job.stage())) throw conflict("核账完成后可导出交接单");
-        return HandoffCsv.encode(batch,readEntries(id));
+        return HandoffCsv.encode(batch,readEntries(id),CrossDay.confirmedForBatch(db,id));
     }
 
     @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
@@ -165,6 +171,8 @@ public class Ledger {
         var rows = db.queryForList("SELECT batch_id,order_ref,decision,note FROM issues WHERE id=? FOR UPDATE",issueId);
         if (rows.isEmpty()) throw missing();
         var row = rows.get(0);
+        if (db.queryForObject("SELECT COUNT(*) FROM cross_day_links WHERE order_issue_id=? OR payment_issue_id=?",
+                Integer.class,issueId,issueId)>0) throw conflict("该差异已跨日核销");
         String status = decision.action();
         String note = decision.note().trim();
         if (!"OPEN".equals(row.get("DECISION"))) {

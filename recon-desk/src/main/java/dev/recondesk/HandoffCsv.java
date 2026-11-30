@@ -2,6 +2,8 @@ package dev.recondesk;
 
 import dev.recondesk.Models.Batch;
 import dev.recondesk.Models.Entry;
+import dev.recondesk.Models.CrossDayMatch;
+import java.util.HashMap;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.List;
@@ -14,12 +16,18 @@ final class HandoffCsv {
     private static final Map<String,String> KINDS = Map.of(
         "MISSING","缺少流水", "ORPHAN","无对应订单", "MULTIPLE","多笔入账", "AMOUNT","金额不符");
 
-    static byte[] encode(Batch batch, List<Entry> entries) {
+    static byte[] encode(Batch batch, List<Entry> entries,List<CrossDayMatch> links) {
+        Map<String,CrossDayMatch> byIssue = new HashMap<>();
+        for (CrossDayMatch link : links) {
+            byIssue.put(link.orderIssueId(),link);
+            byIssue.put(link.paymentIssueId(),link);
+        }
         StringBuilder csv = new StringBuilder("\uFEFF批次编号,批次名称,订单编号,差异类型,应收分,实收分,净差额分,流水笔数,处理进度,复核身份,复核人,审批时间（UTC）,处理意见\r\n");
         entries.stream().filter(entry -> entry.issueId() != null)
-            .sorted(Comparator.comparingInt(entry -> ORDER.indexOf(entry.decision())))
+            .sorted(Comparator.comparingInt(entry -> byIssue.containsKey(entry.issueId()) ? ORDER.size() : ORDER.indexOf(entry.decision())))
             .forEach(entry -> {
-                String mode = entry.reviewIdentity();
+                CrossDayMatch link=byIssue.get(entry.issueId());
+                String mode = link==null ? entry.reviewIdentity() : "TOKEN";
                 String identity = mode == null ? "" : switch (mode) {
                     case "TOKEN" -> "个人令牌";
                     case "DEMO" -> "共享席位";
@@ -29,8 +37,11 @@ final class HandoffCsv {
                     cell(batch.id()),cell(batch.name()),cell(entry.orderRef()),cell(KINDS.get(entry.kind())),
                     Long.toString(entry.expectedCents()),Long.toString(entry.receivedCents()),
                     Long.toString(entry.receivedCents() - entry.expectedCents()),Integer.toString(entry.receipts()),
-                    cell(DECISIONS.get(entry.decision())),cell(identity),cell(entry.reviewedBy()),
-                    cell(entry.decidedAt() == null ? null : entry.decidedAt().toInstant().toString()),cell(entry.note())
+                    cell(link==null ? DECISIONS.get(entry.decision()) : "跨日已核销"),cell(identity),
+                    cell(link==null ? entry.reviewedBy() : link.confirmedBy()),
+                    cell(link!=null ? link.confirmedAt().toInstant().toString() :
+                        entry.decidedAt()==null ? null : entry.decidedAt().toInstant().toString()),
+                    cell(link==null ? entry.note() : link.paymentDate()+" · "+link.bankRef()+" · "+link.note())
                 )).append("\r\n");
             });
         return csv.toString().getBytes(StandardCharsets.UTF_8);

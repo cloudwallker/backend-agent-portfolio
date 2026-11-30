@@ -15,7 +15,9 @@ public class Api {
     private final Ledger ledger;
     private final JdbcTemplate db;
     private final ReviewAccess access;
-    Api(Ledger ledger, JdbcTemplate db, ReviewAccess access) {
+    private final CrossDay crossDay;
+    Api(Ledger ledger, JdbcTemplate db, ReviewAccess access,CrossDay crossDay) {
+        this.crossDay=crossDay;
         this.ledger=ledger;
         this.db=db;
         this.access=access;
@@ -32,6 +34,11 @@ public class Api {
         return ledger.create(key,data);
     }
     @GetMapping("/batches/{id}") public Detail detail(@PathVariable String id) { return ledger.detail(id); }
+    @GetMapping("/batches/{id}/cross-day") public CrossDayView crossDay(@PathVariable String id) { return crossDay.view(id); }
+    @PostMapping("/cross-day/confirm") public CrossDayMatch confirm(@RequestBody Confirmation input,
+            @RequestHeader(value="Authorization",required=false) String auth) {
+        return crossDay.confirm(input,access.require(auth));
+    }
     @GetMapping("/batches/{id}/handoff.csv")
     public org.springframework.http.ResponseEntity<byte[]> handoff(@PathVariable String id) {
         byte[] csv=ledger.handoff(id);

@@ -81,6 +81,7 @@ function renderRun(run) {
   $("result").hidden = false;
   $("question").value = run.question;
   $("travel-date").value = run.travel_date || "";
+  $("applicant-role").value = run.applicant_role || "";
   $("verdict").textContent = states[run.status];
   $("verdict").dataset.status = run.status;
   $("answer").textContent = run.answer;
@@ -88,6 +89,25 @@ function renderRun(run) {
   if (run.planner) mode += " · " + run.planner.model + " / " + run.planner.protocol;
   const trip = run.travel_date ? "出差日期 " + run.travel_date : "未指定出差日期";
   $("run-meta").textContent = [trip,mode,run.elapsed_ms+" ms",new Date(run.created).toLocaleString("zh-CN")].join("　·　");
+  const scope = run.role_check;
+  $("scope-panel").hidden = !scope || !(scope.clauses.length || run.applicant_role || scope.role);
+  $("clarify-role").hidden = run.clarification !== "applicant_role";
+  $("scope-role").textContent = scope?.role || run.applicant_role || "待确认身份";
+  $("scope-records").replaceChildren();
+  const outcomes = {applicable:"适用", excluded:"原文排除此身份", outside_scope:"此身份不在适用范围",
+                    needs_role:"待确认身份", unresolved:"原文限定待核实"};
+  for (const r of scope?.clauses || []) {
+    const row = el("p");
+    row.append(button(r.title + " § " + r.ordinal, () => showDocument(r.document_id)), "　" + outcomes[r.result]);
+    const rule = [];
+    if (r.include.length) rule.push("适用：" + r.include.join("、"));
+    if (r.exclude.length) rule.push("排除：" + r.exclude.join("、"));
+    row.append(el("small", rule.length ? rule.join("　·　") : r.text));
+    $("scope-records").append(row);
+  }
+  if (scope && !scope.clauses.length) {
+    $("scope-records").append(el("p","本次未核验到明确限定人员身份的相关条款。"));
+  }
   $("citations").replaceChildren();
   for (const c of run.citations) {
     const source = el("div",undefined,"source");
@@ -106,6 +126,11 @@ function renderRun(run) {
     return refreshReview(run.id);
   }
 }
+$("clarify-role").addEventListener("click", () => {
+  page("ask");
+  $("applicant-role").focus();
+  $("applicant-role").select();
+});
 async function replay(id, source = "history") {
   const run = await api("/api/runs/"+id);
   replaySource = source;
@@ -209,7 +234,8 @@ async function refreshHistory() {
     const row = button("",() => replay(r.id),"history-row");
     const trip = r.travel_date ? "出差 " + r.travel_date + " · " : "";
     const review = r.review_state ? " · 复核" + reviewStates[r.review_state] : "";
-    row.append(el("span",r.question),el("small",trip + states[r.status]+ review +" · "+new Date(r.created).toLocaleString("zh-CN")));
+    const role = r.applicant_role ? r.applicant_role + " · " : "";
+    row.append(el("span",r.question),el("small",trip + role + states[r.status]+ review +" · "+new Date(r.created).toLocaleString("zh-CN")));
     $("history-list").append(row);
   }
 }
@@ -225,7 +251,8 @@ $("ask-form").addEventListener("submit", async event => {
   $("result").hidden = true;
   error();
   try {
-    const result = await api("/api/runs",{question:$("question").value.trim(),mode:$("mode").value,travel_date:$("travel-date").value || null});
+    const result = await api("/api/runs",{question:$("question").value.trim(),mode:$("mode").value,
+      travel_date:$("travel-date").value || null, applicant_role:$("applicant-role").value.trim() || null});
     await renderRun(result);
     await refreshHistory();
   } catch(e) {error(e.message);}
@@ -255,6 +282,7 @@ $("import-form").addEventListener("submit",async event => {
   } catch(e) {error(e.message);}
 });
 Promise.all([refreshDocuments(),refreshHistory(),api("/api/config").then(c => {
+  for (const role of c.applicant_roles || []) $("known-roles").append(new Option(role,role));
   if (c.model_enabled) $("mode").add(new Option("模型工具规划","model"));
 })]).catch(e => error(e.message));
 

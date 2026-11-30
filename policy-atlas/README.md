@@ -1,8 +1,8 @@
 # Policy Atlas · 政策证据台
 
-员工按出差日期查报销标准，财务核对条款原文。遇到条款冲突或依据不足时，可以转入人工复核队列，记录经办意见。之后回看同一笔查询，能同时看到 Agent 当时给出的证据和经办人后续的处置。内置制度和截图数据均为虚构示例。
+员工按出差日期和人员身份查报销标准，财务核对条款原文。制度只适用于部分人群时，工作台会追问影响结论的身份信息。遇到条款冲突或依据不足时，可以转入人工复核队列。历史记录保留当时的 Agent 依据和后续经办意见。内置制度和截图数据均为虚构示例。
 
-A travel-expense policy workbench for employees and finance teams. A bounded agent retrieves clauses effective on the trip date and preserves the evidence for each answer. Staff can refer conflicting or unsupported cases for manual review, record a disposition and replay the original evidence. The planner supports offline rules and an optional tool-calling model.
+A travel-expense policy workbench for employees and finance teams. A bounded agent checks which clauses apply on the trip date, evaluates explicit employee-role conditions and requests clarification when a role affects the answer. Staff can refer conflicting or unsupported cases for manual review, record a disposition and replay the original evidence. The planner supports offline rules and an optional tool-calling model.
 
 ## 启动
 
@@ -51,6 +51,23 @@ python -m venv .venv
 
 ## 从浏览器到证据
 
+### 人员身份影响住宿限额时
+
+导入“宁波出差住宿每晚限额为560元，仅适用于项目负责人，实习生除外。”，再问“宁波出差住宿每晚限额是多少？”。
+
+| 操作 | 可以核对的结果 |
+| --- | --- |
+| 身份留空 | 提示补充身份。页面显示适用、排除人群及对应条款，金额引用为空。点击「补充身份再查」会回到原问题和日期。 |
+| 填写“项目负责人” | 新查询给出 560 元及原文。也可直接问“项目负责人的宁波出差住宿限额是多少？”。 |
+| 填写“实习生” | 可看到原文排除了该身份，答复提示补充适用制度。仅凭此条无法判断实习生是否可报销。 |
+| 另有无身份限制的标准 | 以确实适用于该身份的条款核验。若同一身份同时适用两份不同金额标准，返回冲突并列出两份原文。 |
+
+![制度按人群区分时，查询详情展示适用条件和补充身份入口](../verification/previews/policy-audience.png)
+
+身份由使用者填写或由问句中的明确身份词识别，属于此次查询的条件。服务端用限定词和角色名解析每行原文，包括“仅适用于”“不适用于”“除外”和并列名单。内置角色及常见别名见 `audience.py`，界面从 `/api/config` 读取可选身份。系统不推断组织层级，也不把经办人署名作为出差人员身份。并列提到不同身份或填写无法识别的身份时，需要使用者核对问题与输入。明确限定但名单解析不全时，系统提示核实条款，可提交人工复核。遇到同一条款写有多种身份和不同金额时，建议按适用人群整理成独立条款并核实原文。
+
+每个新快照保留填写值、识别出的身份、限定名单、原文和核验结果。`citations` 只含可以支撑业务结论的原文，另可在「人员适用范围」查看某条为何被排除。已有数据库仅需给运行表添加可空的身份列，条款原文在核验时解析，已有制度无须重新导入。旧快照逐字回放。
+
 | 模块 | 实现与取舍 |
 | --- | --- |
 | 客户端 | HTML、CSS、JavaScript。检索、TXT 导入、引用跳转、状态反馈、历史回放及窄屏布局。所有用户文本均以文本节点展示。 |
@@ -96,7 +113,7 @@ python app.py --port 8762
 
 例如，Qwen3 首轮加载较慢时，可设置 `$env:POLICY_MODEL_TIMEOUT = '120'` 和 `$env:POLICY_MODEL_NO_THINK = '1'`。模型是否执行软开关取决于具体模型和模板。[Qwen3 官方说明](https://qwenlm.github.io/zh/blog/qwen3/)
 
-在界面显式切换「模型工具规划」后，后端向该服务发送问题、出差日期、工具运行摘要和最近一次读取的候选摘录，每次请求最多包含 3 条摘录，每条为原文前 120 字并附条款 ID 和制度有效期。补查后重新读取期间清空上一批摘录。离线规划是默认选项。模型请求失败会在轨迹中显示并结束。模型规划只读工具动作，服务端完成证据筛选和原文引用。人工复核记录独立存放，模型请求不包含经办署名或意见。协议测试以 HTTP 替身覆盖依据摘录补检、重新读取和非法调用。
+在界面显式切换「模型工具规划」后，后端向该服务发送问题、出差日期、填写的人员身份、工具运行摘要和最近一次读取的候选摘录，每次请求最多包含 3 条摘录，每条为原文前 120 字并附条款 ID 和制度有效期。补查后重新读取期间清空上一批摘录。离线规划是默认选项。模型请求失败会在轨迹中显示并结束。模型规划只读工具动作，服务端按原问题与输入身份完成核验。人工复核记录独立存放，模型请求不包含经办署名或意见。两种协议与真实模型各自的验证范围见下节，新增的身份边界使用受控 HTTP 替身实测。
 
 ### Ollama 模型实测
 
@@ -136,8 +153,9 @@ python -X utf8 -m unittest discover -s tests -v
 
 - 题集位于 `evaluations.json`。18 题中，7 题应给出带来源的答案，10 题应拒答，1 题应提示跨文档冲突。评测逐条检查状态、关键事实、空引用或原文一致性，输出逐类通过数和未通过的问题。固定题集与规则共享领域词汇，分数仅用于回归。
 - 日期题集 `date_evaluations.json` 的 9 题逐项验证当天适用的版本 ID、原文、起止日期和结论，覆盖闰年、单边日期、重叠首日、区间空档和缺日期。实测原题 18/18、日期题 9/9。
-- 17 个自动化测试中，12 个覆盖检索评测、10 次并发重复导入、跨文档冲突、重启后回放、相反许可条款、候选溢出、输入错误及两种模型协议。模型日期测试放入 101 条过期文本以及有效条款，确认检索在候选上限前排除过期版本，模型端可见出差日期与有效条款摘录。每次验证使用独立临时数据库。
+- 25 个自动化测试中，12 个覆盖检索评测、10 次并发重复导入、跨文档冲突、重启后回放、相反许可条款、候选溢出、输入错误及两种模型协议。模型日期测试放入 101 条过期文本以及有效条款，确认检索在候选上限前排除过期版本，模型端可见出差日期与有效条款摘录。每次验证使用独立临时数据库。
 - 另 5 个测试覆盖复核提交与办结重试、6 个并发客户端竞争、无效意见或状态、队列分页、旧库加表，以及受信主机和浏览器同源限制。6 个客户端对同一运行提交不同意见，只能有 1 个成功，其余 5 个收到 HTTP 409。
+- 8 个身份测试覆盖结构化和自由提问、缺失或矛盾身份、通用条款与人群标准并存、多段排除中混有未知角色、跨日期名单、历史原文回放和未知输入。模型替身将检索词改为项目负责人，服务端仍按原始实习生身份排除。浏览器验收还走通了追问、补充身份重查及刷新后回放。
 - 4 个独立 Python 进程同时启动升级旧库，检查旧版导入幂等、原 ID 可查和历史原样回放。针对旧库初次切换 WAL 的锁竞争增加有界重试后，单独重复该测试 32 轮均通过。
 - 浏览器验收走过制度导入、按日期查询、引用跳转、缺日期提示和重叠冲突，再把冲突单提交给财务、填写补件意见并办结，刷新后从历史回放原始证据和经办意见。窄屏另测依据不足时提交复核。安装 Playwright 与 Chromium 后，在项目目录运行 `python ../verification/browser_policy.py` 可重现并刷新截图。
 
@@ -158,14 +176,14 @@ python -X utf8 -m unittest discover -s tests -v
 
 | 新审单集指标 | Top-1 | 离线 Agent |
 | --- | ---: | ---: |
-| 满足全部判据 | 4/12 | 10/12 |
+| 满足全部判据 | 4/12 | 11/12 |
 | 可答题正确且依据完整 | 4/6 | 5/6 |
-| 资料不足题正确拒答、引用为空 | 0/4 | 3/4 |
+| 资料不足题正确拒答、引用为空 | 0/4 | 4/4 |
 | 冲突题提示核对并列齐依据 | 0/2 | 2/2 |
-| 应拒答或提示冲突时仍给出确定答案，越低越好 | 6/6 | 1/6 |
+| 应拒答或提示冲突时仍给出确定答案，越低越好 | 6/6 | 0/6 |
 | 所有应给出依据的题中，引用集合完全正确 | 4/8 | 7/8 |
 
-两个失败案例值得面试时现场复现。问“乘客运轮渡后，财务要核对哪两份材料？”时，离线流程漏掉了本应同时引用的实名船票和支付回单。问桂林实习生住宿限额时，它引用了仅适用项目负责人的 580 元条款，原文明确写着“实习生除外”，系统仍将结果标记为可答。复述真实原文可以核查来源，适用人群仍需单独验证。
+同一组 12 题中，加入人员核验前严格通过 10 题。原先查询桂林实习生住宿限额时，系统会引用写有“实习生除外”的项目负责人标准。现在该题返回依据不足、金额引用为空，严格通过增至 11 题。仍失败的是“乘客运轮渡后，财务要核对哪两份材料？”：原文同时要求实名船票和支付回单，现有词法核验对该问法仍会拒答。语料、题目和预期条款均沿用原版。
 
 复测使用 Windows、Python 3.9.25、SQLite 3.51.0、Flask 3.1.2；每次运行创建独立数据库，全程离线。以下命令保存逐题结果和评测所用源码摘要。原有 18 道检索题、9 道日期题单独输出，本节 12 个情境单独计分。
 
@@ -173,7 +191,7 @@ python -X utf8 -m unittest discover -s tests -v
 python -X utf8 measure_quality.py --output metrics.json
 ```
 
-**简历表述**　在差旅制度检索工作台实现条款核验、冲突识别和引用回放；在 12 个合成审单情境上，相较同索引 Top-1 基线，离线核验严格通过数由 4 提至 10，应拒答或提示冲突时给出确定答案的次数由 6 降至 1。
+**简历表述**　在差旅制度检索工作台实现身份条件核验、冲突识别和引用回放。12 个合成审单情境中，同索引 Top-1 基线严格通过 4 题，离线 Agent 通过 11 题。在 6 个应拒答或提示冲突的情境中，两者给出确定答案的次数分别为 6 和 0。
 
 ### 三年制度归档的核查范围
 
@@ -185,10 +203,10 @@ python -X utf8 measure_quality.py --output metrics.json
 
 | 方法 | 路径 | 请求与返回 |
 | --- | --- | --- |
-| GET | /api/config | 模型模式是否启用 |
+| GET | /api/config | 模型模式开关和可选的规范人员身份 applicant_roles。 |
 | GET / POST | /api/documents | 列表或导入。导入 JSON 包含 title、body 和可选的 valid_from、valid_to。新增返回 201，相同版本返回 200。 |
 | GET | /api/documents/<id> | 标题及条款原文，包含条款 ID 与序号 |
-| POST | /api/runs | JSON 包含 question 以及可选的 mode（offline 或 model）和 travel_date；返回 201 与完整快照。 |
+| POST | /api/runs | JSON 包含 question 及可选 mode（offline 或 model）、travel_date、applicant_role。身份接受 1 至 40 字的单行文本、null 或省略。返回 201 与完整快照。 |
 | GET | /api/runs | 最近 50 次运行摘要 |
 | GET | /api/runs/<id> | 该次运行快照 |
 | GET / POST | /api/runs/<id>/review | 读取该次运行的复核单，未提交时返回 `{"review": null}`。POST 空 JSON 对象提交，首次返回 201，重试返回现有记录与 200。 |
@@ -196,6 +214,8 @@ python -X utf8 measure_quality.py --output metrics.json
 | GET | /api/reviews?state=pending&page=1 | state 可取 pending 或 resolved，默认待处理，第 1 页。返回 items、total、page、page_size。 |
 
 正常业务结果为 `answered`、`insufficient`、`conflict`。模型错误返回 HTTP 502 及 `failed` 快照，可按其 ID 回查。数据库暂不可用返回 503。
+
+需确认身份时，`status=insufficient`、`clarification="applicant_role"`、`citations=[]`。新快照中，`applicant_role` 保存结构化填写值，`role_check.role` 是识别后的角色，`role_check.source` 表示字段、问题文本、缺失、歧义或未知来源，`role_check.clauses` 保存相关限定条款和判定。身份已明确但条款排除该人时，`clarification` 为 null，可以补充制度或提交复核。
 
 上述三个日期字段接受公历日期字符串 `YYYY-MM-DD`、null 或省略。非法日期、时间戳及倒置的有效期返回 HTTP 400。新快照在顶层保存 travel_date，每条引用保存 valid_from、valid_to；查询旧运行时返回原始快照。
 

@@ -11,6 +11,7 @@ from flask import Flask, abort, jsonify, request
 
 import store
 from agent import run_agent
+from audience import ALIASES
 from reviews import register_reviews
 
 ROOT = Path(__file__).resolve().parent
@@ -86,7 +87,7 @@ def create_app(database=None, overrides=None):
 
     @app.get("/api/config")
     def config():
-        return jsonify(model_enabled=has_model())
+        return jsonify(model_enabled=has_model(), applicant_roles=sorted(set(ALIASES.values()) - {"*"}))
 
     @app.route("/api/documents", methods=["GET", "POST"])
     def documents():
@@ -116,20 +117,25 @@ def create_app(database=None, overrides=None):
         if request.method == "GET":
             with store.connect(app.config["DB"]) as db:
                 rows = db.execute("""
-                    SELECT r.id,r.created,r.mode,r.status,r.question,r.travel_date,v.state AS review_state
+                    SELECT r.id,r.created,r.mode,r.status,r.question,r.travel_date,r.applicant_role,v.state AS review_state
                     FROM runs r LEFT JOIN reviews v ON v.run_id=r.id
                     ORDER BY r.created DESC,r.id LIMIT 50
                 """)
                 return jsonify([dict(row) for row in rows])
         data = payload()
         question = field(data, "question", 240)
+        applicant_role = None
+        if data.get("applicant_role") is not None:
+            applicant_role = field(data, "applicant_role", 40)
+            if len(applicant_role.splitlines()) != 1:
+                abort(400, "applicant_role 应为单行人员身份。")
         travel_date = optional_date(data, "travel_date")
         mode = data.get("mode", "offline")
         if mode not in ("offline", "model"):
             abort(400, "请选择 offline 或 model 模式。")
         if mode == "model" and not has_model():
             abort(400, "尚未配置模型服务，可使用离线模式。")
-        result = run_agent(app.config["DB"], app.config, question, mode, travel_date)
+        result = run_agent(app.config["DB"], app.config, question, mode, travel_date, applicant_role)
         return jsonify(result), 502 if result["status"] == "failed" else 201
 
     @app.get("/api/runs/<run_id>")

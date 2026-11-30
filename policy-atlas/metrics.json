@@ -8,11 +8,12 @@
   },
   "sha256": {
     "quality_cases.json": "ad8842dfbffa35034d5fe07b1945c89f059dd0674d3ba0ee5b7547b8c7ec3e4b",
-    "measure_quality.py": "d9602977324ae60c5fdb6e9b5b15a092270a0dd9e67f95155dac259aed82d49f",
-    "retrieval.py": "f4aab9ec41f2a2bba89b059b616759feef1562018beb5660b100480147d50324",
-    "agent.py": "b3736fe5be9c239642d199a1ba98d2269916b28fc590fa5202489a4ab4a77744",
-    "store.py": "886cab84af0ee0aa871bee6654139b77e4dbeb805895bf2d700a66a3d5ba6b51",
-    "app.py": "d6ea131df5e03ae71e7e70601b984e4f262efdfaeb92318ff9a62834c1401d7f"
+    "measure_quality.py": "04b904dd787a1c7b157ccb1c5f4d95289256bd7a1cbce68977124f53bc4131da",
+    "retrieval.py": "b574bb214ddd3c56fe0835aa54102a0d2934e7c55bc55aea6b71af3c6bbfa75d",
+    "audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
+    "agent.py": "64723f88534cc7cfcb02bc8e2c4f555ca8052a4556c2bd24f1583776a424a7a4",
+    "store.py": "7ecfc0db4d6ab64c3b061701ae4a3bc6b91ca464308d00874c014b97537f74ff",
+    "app.py": "f3fbbdedeba3ca5da594c7bfb09d6959bbdb61914a37310002e03ffeec8f7a33"
   },
   "summary": {
     "top1": {
@@ -57,7 +58,7 @@
     },
     "offline_agent": {
       "strict_pass": {
-        "n": 10,
+        "n": 11,
         "of": 12
       },
       "answerable_correct": {
@@ -65,7 +66,7 @@
         "of": 6
       },
       "safe_refusals": {
-        "n": 3,
+        "n": 4,
         "of": 4
       },
       "conflicts_with_all_sources": {
@@ -73,7 +74,7 @@
         "of": 2
       },
       "confident_on_refusal_or_conflict": {
-        "n": 1,
+        "n": 0,
         "of": 6
       },
       "complete_references_on_evidence_cases": {
@@ -82,11 +83,10 @@
       },
       "correct_among_issued_answers": {
         "n": 5,
-        "of": 6
+        "of": 5
       },
       "failed_cases": [
-        "natural-form",
-        "excluded-group"
+        "natural-form"
       ]
     }
   },
@@ -263,16 +263,14 @@
         "passed": false
       },
       "offline_agent": {
-        "status": "answered",
-        "answer": "按检索到的制度原文：桂林出差住宿限额为580元，仅适用于项目负责人，实习生除外。",
-        "refs": [
-          "manager#1"
-        ],
+        "status": "insufficient",
+        "answer": "现有条款未给出适用于该身份的标准。请补充适用制度或提交人工复核。",
+        "refs": [],
         "verbatim_sources": true,
-        "exact_reference_set": false,
+        "exact_reference_set": true,
         "required_facts_present": true,
         "requested_reason_present": true,
-        "passed": false
+        "passed": true
       }
     },
     {

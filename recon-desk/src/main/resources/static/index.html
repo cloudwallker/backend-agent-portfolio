@@ -17,20 +17,25 @@
 <article><label>待人工复核</label><strong id="open">—</strong><small id="issueCount">—</small></article></section>
 <section id="handoff" class="handoff" aria-labelledby="handoffTitle" hidden>
 <div class="handoff-heading"><span class="sheet-icon" aria-hidden="true">⇩</span><div><h2 id="handoffTitle">差异交接单</h2><small>按批次汇总差异、复核人及处理意见</small></div></div>
-<div class="handoff-states"><span>待复核 <b id="handoffOpen">0</b></span><span>已转交 <b id="handoffEscalated">0</b></span><span>已确认 <b id="handoffApproved">0</b></span></div>
+<div class="handoff-states"><span>待复核 <b id="handoffOpen">0</b></span><span>已转交 <b id="handoffEscalated">0</b></span><span>已确认 <b id="handoffApproved">0</b></span><span id="crossTotal" hidden>跨日已核销 <b id="handoffCross">0</b></span></div>
 <a id="exportHandoff" class="download" download>导出交接单 <small>CSV</small></a></section>
+<section class="card cross-day" id="crossDay" aria-labelledby="crossTitle" hidden><div class="card-head"><div><h2 id="crossTitle">跨日到账核销</h2><small id="crossScope"></small></div><button id="crossRefresh">刷新候选</button></div>
+<p class="cross-sub">按商户、渠道、单号和金额核对晚到的银行凭证。</p><div id="crossRows"></div></section>
 <section class="card"><div class="card-head"><h2>核账明细</h2><div class="filters" aria-label="明细筛选"><button data-filter="all" aria-pressed="true">全部</button><button data-filter="open" aria-pressed="false">待复核</button><button data-filter="followup" aria-pressed="false" title="待复核和已转交调查的差异">交班待跟进</button><button data-filter="closed" aria-pressed="false">已处理</button></div></div>
 <div class="table-wrap"><table><thead><tr><th>订单编号</th><th>核账结果</th><th class="num">应收 / 元</th><th class="num">实收 / 元</th><th>处理进度</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty">读取中…</p></section>
 <section class="card trace"><div class="card-head"><h2>任务轨迹</h2><small>按执行顺序</small></div><ol id="trace"></ol></section></main>
 <dialog id="importDialog"><form id="importForm"><div class="dialog-head"><h2>导入结算批次</h2><button type="button" class="close" aria-label="关闭">×</button></div>
 <label>批次名称<input id="batchName" maxlength="100" required placeholder="例如：门店周结"></label>
+<fieldset class="scope-input"><legend>跨日核销范围（可选，三项需同时填写）</legend><label>商户编号<input id="merchant" maxlength="40" placeholder="例如：M-001"></label><label>渠道编号<input id="channel" maxlength="40" placeholder="例如：BANK-CNY"></label><label>结算业务日<input id="businessDate" type="date"></label></fieldset>
 <label>订单清单 <small>每行：订单号,金额（分）</small><textarea id="orderInput" rows="4" spellcheck="false" placeholder="SO-101,12500"></textarea></label>
 <label>银行流水 <small>每行：流水号,订单号,金额（分）</small><textarea id="payInput" rows="4" spellcheck="false" placeholder="BN-001,SO-101,12500"></textarea></label>
 <p class="form-error" id="importError" role="alert"></p>
-<div class="actions"><button type="button" id="example">载入示例</button><button class="primary" type="submit">提交批次</button></div></form></dialog>
+<div class="actions sample-actions"><select id="sampleChoice" aria-label="示例数据"><option value="daily">日终差异</option><option value="orders">跨日 · 原订单</option><option value="payments">跨日 · 次日到账</option></select><button type="button" id="example">载入示例</button><button class="primary" type="submit">提交批次</button></div></form></dialog>
 <dialog id="authDialog"><form id="authForm" autocomplete="off"><div class="dialog-head"><h2>启用审批身份</h2><button type="button" class="close" aria-label="关闭">×</button></div>
 <label>个人审批令牌<input id="tokenInput" type="password" autocomplete="off" spellcheck="false" maxlength="256" required></label><p>验证后，审批记录将显示该令牌对应的姓名。刷新页面或退出身份后需重新验证。</p>
 <p id="authError" role="alert" class="form-error"></p><div class="actions"><button type="submit" class="primary" id="authSubmit">验证身份</button></div></form></dialog>
+<dialog id="crossDialog"><div class="dialog-head"><h2>跨日到账凭证</h2><button type="button" class="close" aria-label="关闭">×</button></div>
+<div id="crossEvidence"></div><p id="crossAccess"></p><form id="crossForm" hidden><label>核销依据<textarea id="crossNote" maxlength="500" rows="3" required placeholder="记录核对银行凭证的依据"></textarea></label><div class="actions"><button class="primary" type="submit">确认跨日核销</button></div></form><p id="crossError" class="form-error" role="alert"></p></dialog>
 <dialog id="reviewDialog"><div class="dialog-head"><h2 id="reviewTitle">流水详情</h2><button type="button" class="close" aria-label="关闭">×</button></div><p id="reviewIdentity"></p>
 <p id="reviewSummary"></p><div id="evidence"></div><form id="reviewForm"><label>处理意见<textarea id="note" rows="3" maxlength="500" required placeholder="记录复核依据"></textarea></label><div class="actions"><button name="action" value="ESCALATE">转交调查</button><button name="action" value="APPROVE" class="primary">确认差异</button></div></form>
 <p id="reviewError" class="form-error" role="alert"></p></dialog>

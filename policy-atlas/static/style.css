@@ -462,6 +462,11 @@ small,.metadata {
 }
 
 .back-link { padding: 0; margin-bottom: 15px; }
+#applicant-role { display: block; width: 165px; max-width: 100%; margin-top: 4px; padding: 5px 8px; font-size: 14px; }
+#scope-panel { margin: 16px 0; padding: 12px 16px; border: 1px solid #c9d9c9; border-radius: 5px; background: #f3f6f0; }
+#scope-panel .sectionhead { margin: 0 0 8px; }
+#scope-records p { margin: 8px 0; overflow-wrap: anywhere; }
+#scope-records button { text-decoration: underline; text-align: left; padding: 0; color: #396345; }
 #review-panel {
   background: #f0f5ee;
   border: 1px solid #c9d9c9;

@@ -1,11 +1,13 @@
 const $ = id => document.getElementById(id);
 const states = {QUEUED:"已排队",MATCHED:"已比对",REVIEW:"生成复核单",DONE:"核账完成",FAILED:"任务失败"};
 const kinds = {MATCH:"一致",ORPHAN:"无对应订单",MISSING:"缺少流水",MULTIPLE:"多笔入账",AMOUNT:"金额不符"};
-const decisions = {OPEN:"待复核",APPROVE:"已确认",ESCALATE:"已转交"};
+const decisions = {OPEN:"待复核",APPROVE:"已确认",ESCALATE:"已转交",CROSS_DAY:"跨日已核销"};
 const currency = new Intl.NumberFormat("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const money = cents => currency.format(cents / 100);
 let detail, selected, filter="all", timer, revision=0, reviewing, pendingImport;
-let identity, activeToken;
+let identity, activeToken, crossItem;
+const linkedIssues=new Map();
+const progress=entry=>linkedIssues.has(entry.issueId) ? "CROSS_DAY" : entry.decision;
 function setIdentity(current, token) {
   identity=current;
   activeToken=token;
@@ -15,13 +17,17 @@ function setIdentity(current, token) {
   $("identityBtn").hidden=current.mode==="DEMO";
   $("identityBtn").textContent=current.canApprove ? "退出身份" : "启用审批身份";
   if (reviewing) showReviewIdentity(reviewing);
+  if (crossItem) showCrossAccess();
 }
 function showReviewIdentity(entry) {
-  const open=entry.decision==="OPEN";
+  const link=linkedIssues.get(entry.issueId);
+  const open=progress(entry)==="OPEN";
   $("reviewForm").hidden=!open || !identity?.canApprove;
   let message="";
   if (open) {
     message=identity?.canApprove ? "将以「"+identity.reviewer+"」身份审批" : "请先启用审批身份，再处理差异。";
+  } else if (link) {
+    message="跨日核销 · "+link.confirmedBy+" · "+link.paymentDate+" · "+link.bankRef;
   } else if (entry.issueId) {
     message="复核人 · "+(entry.reviewedBy || "历史记录，身份未知");
     if (entry.reviewIdentity==="DEMO") message+="（共享席位）";
@@ -97,9 +103,15 @@ async function refresh() {
   clearTimeout(timer);
   const version=++revision;
   try {
-    const data=await api("batches/"+selected);
+    const batchId=selected;
+    const data=await api("batches/"+batchId);
+    const cross=data.batch.merchant && data.run?.stage==="DONE" ? await api("batches/"+batchId+"/cross-day") : {candidates:[],confirmed:[]};
     if (version!==revision) return;
-    detail=data;
+    linkedIssues.clear();
+    for (const link of cross.confirmed) {
+      linkedIssues.set(link.orderIssueId,link); linkedIssues.set(link.paymentIssueId,link);
+    }
+    detail={...data,cross};
     showError(null);
     render();
     if (data.run && !["DONE","FAILED"].includes(data.run.stage)) timer=setTimeout(refresh,450);
@@ -117,19 +129,23 @@ function render() {
   [$("expected"),$("received"),$("difference")].forEach((el,i)=>{
     el.textContent=entries.length ? "¥"+money([sums[0],sums[1],sums[1]-sums[0]][i]) : "—";
   });
-  $("open").textContent=run?.stage==="DONE" ? entries.filter(e=>e.decision==="OPEN").length : "—";
+  renderCross();
+  $("open").textContent=run?.stage==="DONE" ? entries.filter(e=>progress(e)==="OPEN").length : "—";
   $("issueCount").textContent="共 "+entries.filter(e=>e.issueId).length+" 张复核单";
   $("handoff").hidden=run?.stage!=="DONE";
   if (!$("handoff").hidden) {
     $("exportHandoff").href="/api/batches/"+encodeURIComponent(batch.id)+"/handoff.csv";
+    $("crossTotal").hidden=!detail.cross.confirmed.length;
+    $("handoffCross").textContent=detail.cross.confirmed.length;
     for (const [element,state] of [["handoffOpen","OPEN"],["handoffEscalated","ESCALATE"],["handoffApproved","APPROVE"]]) {
-      $(element).textContent=entries.filter(entry=>entry.decision===state).length;
+      $(element).textContent=entries.filter(entry=>progress(entry)===state).length;
     }
   }
   const visible=entries.filter(e=>{
-    if (filter==="open") return e.decision==="OPEN";
-    if (filter==="followup") return e.decision==="OPEN" || e.decision==="ESCALATE";
-    if (filter==="closed") return e.decision==="APPROVE" || e.decision==="ESCALATE";
+    const state=progress(e);
+    if (filter==="open") return state==="OPEN";
+    if (filter==="followup") return state==="OPEN" || state==="ESCALATE";
+    if (filter==="closed") return state && state!=="OPEN";
     return true;
   });
   $("rows").replaceChildren(...visible.map(e=>{
@@ -137,11 +153,11 @@ function render() {
     const result=document.createElement("td");
     result.append(node("span",kinds[e.kind],e.kind==="MATCH" ? "tag" : "tag warn"));
     const action=document.createElement("td");
-    const link=node("button",e.decision==="OPEN" ? "复核" : "查看");
+    const link=node("button",progress(e)==="OPEN" ? "复核" : "查看");
     link.onclick=()=>openCase(e);
     action.append(link);
     row.append(node("td",e.orderRef),result,node("td",money(e.expectedCents),"num"),node("td",money(e.receivedCents),"num"),
-      node("td",decisions[e.decision] || "—","progress "+(e.decision || "")),action);
+      node("td",decisions[progress(e)] || "—","progress "+(progress(e) || "")),action);
     return row;
   }));
   $("empty").hidden=visible.length>0;
@@ -156,6 +172,7 @@ function render() {
 $("batchList").onchange=()=>{
   selected=$("batchList").value;
   $("handoff").hidden=true;
+  $("crossDay").hidden=true;
   history.replaceState(null,"","#"+selected);
   refresh();
 };
@@ -175,6 +192,18 @@ $("importBtn").onclick=()=>{
   $("importDialog").showModal();
 };
 $("example").onclick=()=>{
+  const choice=$("sampleChoice").value;
+  if (choice!=="daily") {
+    const orders=choice==="orders";
+    $("batchName").value=orders ? "澄江门店 · 月末应收" : "澄江门店 · 次日到账";
+    $("merchant").value="CJ-STORE";$("channel").value="BANK-CNY";
+    $("businessDate").value=orders ? "2026-11-30" : "2026-12-01";
+    $("orderInput").value=orders ? "SO-N401,58000\nSO-N402,28600" : "";
+    $("payInput").value=orders ? "" : "BK-1201-A,SO-N401,58000\nBK-1201-B,SO-N402,28600";
+    pendingImport={signature:JSON.stringify(importPayload()),key:"cross-day-template-v1-"+choice};
+    return;
+  }
+  $("merchant").value="";$("channel").value="";$("businessDate").value="";
   $("batchName").value="华东门店 · 日终结算";
   $("orderInput").value="SO-101,12500\nSO-102,8600\nSO-103,30000";
   $("payInput").value="BN-001,SO-101,12500\nBN-002,SO-102,8300\nBN-003,SO-109,5000";
@@ -190,12 +219,21 @@ function parseLines(raw,bank) {
     return item;
   });
 }
+function importPayload() {
+  const body={name:$("batchName").value.trim(),orders:parseLines($("orderInput").value,false),
+    payments:parseLines($("payInput").value,true)};
+  const context={merchant:$("merchant").value.trim(),channel:$("channel").value.trim(),businessDate:$("businessDate").value};
+  if (Object.values(context).some(Boolean)) {
+    if (!Object.values(context).every(Boolean)) throw new Error("商户、渠道和结算业务日须同时填写");
+    Object.assign(body,context);
+  }
+  return body;
+}
 $("importForm").onsubmit=async e=>{
   e.preventDefault();
   const btn=e.submitter;btn.disabled=true;
   try {
-    const body={name:$("batchName").value.trim(),orders:parseLines($("orderInput").value,false),
-      payments:parseLines($("payInput").value,true)};
+    const body=importPayload();
     const signature=JSON.stringify(body);
     if(pendingImport?.signature!==signature) pendingImport={signature,key:crypto.randomUUID()};
     const batch=await api("batches",send(body,pendingImport.key));
@@ -233,6 +271,56 @@ $("reviewForm").onsubmit=async e=>{
     if (error.status===401) setIdentity({mode:"TOKEN",reviewer:null,canApprove:false},null);
     $("reviewError").textContent=error.message;
   }finally{buttons.forEach(b=>b.disabled=false);}
+};
+function renderCross() {
+  const {batch,run,cross}=detail;
+  $("crossDay").hidden=!batch.merchant || run?.stage!=="DONE";
+  if ($("crossDay").hidden) return;
+  $("crossScope").textContent=batch.merchant+" / "+batch.channel+" · 业务日 "+batch.businessDate;
+  const rows=[...cross.candidates,...cross.confirmed].map(item=>{
+    const row=node("div","","cross-row"), first=node("div",""), evidence=node("div","");
+    first.append(node("b",item.orderRef),node("small",item.orderDate+" 订单 → "+item.paymentDate+" 到账"));
+    evidence.append(node("b",item.bankRef),node("small","银行凭证"));
+    const state=node("span",item.id ? "已核销" : "待核销",item.id ? "tag" : "tag warn");
+    const action=node("button",item.id ? "查看核销" : "查看凭证");
+    action.onclick=()=>openCross(item);
+    row.append(first,evidence,node("strong","¥"+money(item.amountCents)),state,action);
+    return row;
+  });
+  if (!rows.length) rows.push(node("p","当前没有唯一跨日候选或已核销记录。","cross-sub"));
+  $("crossRows").replaceChildren(...rows);
+}
+function showCrossAccess() {
+  const canConfirm=!crossItem.id && identity?.mode==="TOKEN" && identity.canApprove;
+  $("crossForm").hidden=!canConfirm;
+  $("crossAccess").textContent=crossItem.id
+    ? "核销人 · "+crossItem.confirmedBy+" · "+new Date(crossItem.confirmedAt).toLocaleString("zh-CN",{hour12:false})+"　"+crossItem.note
+    : canConfirm ? "核销人 · "+identity.reviewer
+    : identity?.mode==="DEMO" ? "确认核销需要服务端配置个人审批令牌。" : "请先启用个人审批身份，再确认核销。";
+}
+function openCross(item) {
+  crossItem=item;
+  const lines=[["结算范围",item.merchant+" / "+item.channel],["订单业务日",item.orderDate+" · "+item.orderRef],
+    ["银行到账日",item.paymentDate+" · "+item.bankRef],["双方金额","¥"+money(item.amountCents)]];
+  $("crossEvidence").replaceChildren(...lines.map(([label,value])=>{
+    const p=node("p","");p.append(node("small",label),node("strong",value));return p;
+  }));
+  $("crossError").textContent="";$("crossNote").value="";showCrossAccess();$("crossDialog").showModal();
+}
+$("crossDialog").onclose=()=>{crossItem=null;};
+$("crossRefresh").onclick=()=>refresh();
+$("crossForm").onsubmit=async e=>{
+  e.preventDefault();
+  const btn=e.submitter;btn.disabled=true;
+  try {
+    const request=send({orderIssueId:crossItem.orderIssueId,paymentIssueId:crossItem.paymentIssueId,note:$("crossNote").value.trim()});
+    request.headers.Authorization="Bearer "+activeToken;request.redirect="error";
+    await api("cross-day/confirm",request);$("crossDialog").close();await refresh();
+  } catch(error) {
+    if (error.status===401) setIdentity({mode:"TOKEN",reviewer:null,canApprove:false},null);
+    if (error.status===409) { $("crossForm").hidden=true; await refresh(); }
+    $("crossError").textContent=error.message;
+  } finally {btn.disabled=false;}
 };
 api("reviewer",{cache:"no-store"}).then(current=>setIdentity(current,null)).catch(showError);
 list(location.hash.slice(1)).catch(showError);

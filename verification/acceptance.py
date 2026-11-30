@@ -68,7 +68,7 @@ def policy(temp, legacy_source=None):
             fixture = {"title": "旧库样例", "body": "厦门酒店住宿每晚限额为335元。"}
             before = request(base, "/api/documents", fixture)
             legacy_run = ask(base, "厦门酒店住宿每晚限额是多少？")
-            assert legacy_run["status"] == "answered" and "travel_date" not in legacy_run
+            assert legacy_run["status"] == "answered" and "applicant_role" not in legacy_run
     with start() as base:
         if legacy_source:
             assert request(base, "/api/documents", fixture)["id"] == before["id"]
@@ -142,16 +142,24 @@ def recon(temp, mysql=None, legacy_jar=None):
             old_path = "/api/batches/" + old_id
             request(base, old_path + "/runs", {})
             issue = next(row for row in completed_batch(base, old_path)["entries"] if row["issueId"])
-            assert "reviewedBy" not in issue, "提供的 JAR 已支持记录复核员"
+            named_reviewer = next(iter(reviewers)) if "reviewedBy" in issue else None
             legacy_decision = {"action": "APPROVE", "note": "旧版处理意见"}
             old_decision_path = "/api/issues/" + issue["issueId"] + "/decision"
-            request(base, old_decision_path, legacy_decision, expected=(204,))
+            auth = headers(named_reviewer) if named_reviewer else {}
+            request(base, old_decision_path, legacy_decision, auth, expected=(204,))
     with start(worker=False) as base:
         if legacy_jar:
             old = next(r for r in request(base, old_path)["entries"] if r["issueId"])
-            assert old["reviewIdentity"] == "UNKNOWN" and old["reviewedBy"] is None, old
+            assert old["reviewIdentity"] == ("TOKEN" if named_reviewer else "UNKNOWN")
+            assert old["reviewedBy"] == named_reviewer
             assert old["decision"] == "APPROVE" and old["note"] == legacy_decision["note"]
-            request(base, old_decision_path, legacy_decision, headers(next(iter(reviewers))), expected=(409,))
+            assert request(base, "/api/batches", batch, {"Idempotency-Key": "v1-import"})["id"] == old_id
+            matches = request(base, old_path + "/cross-day")
+            assert matches["candidates"] == [] and matches["confirmed"] == []
+            if named_reviewer:
+                request(base, old_decision_path, legacy_decision, auth, expected=(204,))
+            other = next(name for name in reviewers if name != named_reviewer)
+            request(base, old_decision_path, legacy_decision, headers(other), expected=(409,))
             after_replay = next(r for r in request(base, old_path)["entries"] if r["issueId"])
             assert after_replay == old
         identity = request(base, "/api/reviewer")
@@ -205,7 +213,7 @@ def recon(temp, mysql=None, legacy_jar=None):
     print("PASS recon-desk: eight concurrent imports, enqueues and competing reviews; pending job recovery and replay", flush=True)
     print("PASS anonymous read, credential checks, single authenticated winner, named durable review and idempotent replay", flush=True)
     if legacy_jar:
-        print("PASS prior ledger database preserves original decision and marks unavailable reviewer as unknown", flush=True)
+        print("PASS prior ledger database preserves decisions, available identities and import keys; unscoped batches stay separate", flush=True)
 
 
 if __name__ == "__main__":

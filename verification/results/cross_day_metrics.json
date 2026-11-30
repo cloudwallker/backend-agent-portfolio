@@ -1,0 +1,50 @@
+{
+  "scope": "Synthetic one-to-one settlement. The 20 gold pairs settle the next day across a month boundary; partial and multi-payment matches are excluded.",
+  "started_at_utc": "2026-11-30T17:08:38+00:00",
+  "environment": {
+    "mysql": "8.4.0",
+    "engine": "InnoDB",
+    "java": "openjdk version \"21.0.1\" 2023-10-17",
+    "os": "Windows",
+    "python": "3.9.25"
+  },
+  "sha256": {
+    "jar": "9226446e0fc2f1ede64e0339134ad045430982a87b472e7c3832aa06093a64b8",
+    "labeled_fixture": "fc03a94a400e8a387675780182d7bc9dad8421140b8ac7a547dad5f029bc8a83",
+    "acceptance_script": "ccd137f8fa585d2204e41d60d6d1a484f220eb75439d1cb1b781e25898371100"
+  },
+  "eligible_gold_pairs": 20,
+  "gold_pairs_observed_from_both_batches": 20,
+  "confirmed_distinct_links": 20,
+  "expected_exclusions_rejected": {
+    "other_merchant": 5,
+    "other_channel": 5,
+    "same_day": 5,
+    "earlier_payment": 5,
+    "unscoped_batch": 5,
+    "one_cent_mismatch": 5,
+    "two_equal_payments": 5,
+    "split_across_days": 5,
+    "duplicate_voucher_in_scope": 5,
+    "already_reviewed": 1
+  },
+  "excluded_order_groups": 46,
+  "cross_merchant_decoys_sharing_good_voucher_rejected": 5,
+  "previously_consumed_voucher_new_pair_http": 409,
+  "original_daily_batches_unchanged": 10,
+  "original_daily_entries_compared": 154,
+  "appended_confirmation_audits": 40,
+  "competing_reviewers": 8,
+  "race_http": {
+    "200": 1,
+    "409": 7
+  },
+  "same_reviewer_retries_returning_original_confirmation": 8,
+  "anonymous_http": 401,
+  "raw_ledger_rows_matched_to_original_input": {
+    "order_lines": 67,
+    "payment_lines": 87
+  },
+  "restart_confirmed_links_rechecked": 20,
+  "restart_idempotent_replay": true
+}

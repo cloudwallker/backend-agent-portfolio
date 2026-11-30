@@ -146,6 +146,70 @@ def exercise(page, token):
     check_mobile_layout(page)
 
 
+def cross_day(page, token):
+    page.set_viewport_size({"width": 1440, "height": 1080})
+    page.get_by_role("button", name="全部", exact=True).click()
+    batch_ids = {}
+    for choice in ("orders", "payments"):
+        page.locator("#importBtn").click()
+        form = page.locator("#importDialog")
+        form.get_by_label("示例数据").select_option(choice)
+        form.get_by_role("button", name="载入示例").click()
+        expect(form.get_by_label("商户编号")).to_have_value("CJ-STORE")
+        expect(form.get_by_label("渠道编号")).to_have_value("BANK-CNY")
+        form.get_by_role("button", name="提交批次").click()
+        expect(form).not_to_be_visible()
+        page.get_by_role("button", name="开始核账").click()
+        expect(page.locator("#stage")).to_have_text("核账完成", timeout=20000)
+        batch_ids[choice] = page.locator("#batchList").input_value()
+    day = page.locator("#crossDay")
+    row = day.locator(".cross-row").filter(has_text="SO-N401")
+    expect(day.locator(".cross-row")).to_have_count(2)
+    row.get_by_role("button", name="查看凭证").click()
+    dialog = page.locator("#crossDialog")
+    expect(dialog).to_contain_text("BK-1201-A")
+    expect(dialog).to_contain_text("2026-11-30")
+    expect(dialog).to_contain_text("2026-12-01")
+    expect(dialog.locator("#crossForm")).to_be_hidden()
+    dialog.get_by_role("button", name="关闭").click()
+    page.locator("#identityBtn").click()
+    page.locator("#tokenInput").fill(token)
+    page.locator("#authSubmit").click()
+    expect(page.locator("#identityStatus")).to_contain_text(REVIEWER)
+    row.get_by_role("button", name="查看凭证").click()
+    reason = "核对次日银行回单，订单与到账金额均为580元。"
+    dialog.get_by_label("核销依据").fill(reason)
+    dialog.get_by_role("button", name="确认跨日核销").click()
+    expect(dialog).not_to_be_visible()
+    expect(row).to_contain_text("已核销")
+    expect(page.locator("#open")).to_have_text("1")
+    page.locator("#batchList").select_option(batch_ids["orders"])
+    page.reload()
+    expect(row).to_contain_text("已核销")
+    expect(day.locator(".cross-row").filter(has_text="SO-N402")).to_contain_text("待核销")
+    expect(page.locator("#received")).to_have_text("¥0.00")
+    expect(page.locator("#expected")).to_have_text("¥866.00")
+    expect(page.locator("#open")).to_have_text("1")
+    expect(page.locator("#rows tr").filter(has_text="SO-N401")).to_contain_text("缺少流水")
+    expect(page.locator("#rows tr").filter(has_text="SO-N401")).to_contain_text("跨日已核销")
+    row.get_by_role("button", name="查看核销").click()
+    expect(dialog).to_contain_text(reason)
+    expect(dialog).to_contain_text(REVIEWER)
+    dialog.get_by_role("button", name="关闭").click()
+    with page.expect_download() as pending:
+        page.locator("#exportHandoff").click()
+    with Path(pending.value.path()).open(encoding="utf-8-sig", newline="") as source:
+        exported = list(csv.DictReader(source))
+    assert [(r["订单编号"], r["处理进度"]) for r in exported] == [("SO-N402", "待复核"), ("SO-N401", "跨日已核销")]
+    assert exported[1]["复核人"] == REVIEWER and "BK-1201-A" in exported[1]["处理意见"]
+    page.evaluate("window.scrollTo(0,0)")
+    page.screenshot(path=str(PREVIEW.with_name("recon-cross-day.png")), animations="disabled")
+    check_mobile_layout(page)
+    page.get_by_role("button", name="交班待跟进", exact=True).click()
+    expect(page.locator("#rows tr")).to_have_count(1)
+    expect(page.locator("#rows tr")).to_contain_text("SO-N402")
+
+
 def main():
     project = ROOT / "recon-desk"
     jars = list((project / "target").glob("*.jar"))
@@ -166,8 +230,9 @@ def main():
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(base)
                 exercise(page, token)
+                cross_day(page, token)
                 assert not errors, errors
-    print("PASS recon-desk: 3 decisions, follow-up queue, signed-in review, signed-out CSV, 13 columns and mobile layout")
+    print("PASS recon-desk: handoff, 13-column CSV, two-day receipt, personal confirmation, both batches and mobile layout")
 
 
 if __name__ == "__main__":

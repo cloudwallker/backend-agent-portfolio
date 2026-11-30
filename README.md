@@ -6,15 +6,15 @@ Three independent full-stack applications follow an exception from the original 
 
 ## Recon Desk · Finance shift handover
 
-Order SO-704 is due CNY 580. The bank statement shows two receipts of CNY 290 each. A reviewer can inspect both receipts, confirm the discrepancy or refer it for investigation. At shift change, export a batch's exceptions with their current status, decision time and notes. Individual reviewer tokens attribute decisions when configured. Built with Java, Spring Boot and JDBC, with H2 and MySQL 8.4 profiles. [Application and reviewer setup](recon-desk/README.md)
+A store closes Monday with a CNY 580 order outstanding. The matching bank receipt arrives on Tuesday. A reviewer can open either batch, inspect both records and confirm the link under an individual reviewer identity. Each day's reconciliation remains available. Same-day split payments still follow the discrepancy review and shift handover process. Built with Spring Boot, JDBC, H2 and MySQL 8.4. [Application and reviewer setup](recon-desk/README.md)
 
-![Recon Desk payment review and batch handover](verification/previews/recon-desk.png)
+![Cross-day receipt and confirmed reconciliation](verification/previews/recon-cross-day.png)
 
 ## Policy Atlas · Travel expense review
 
-A traveller submits a hotel claim while the Suzhou rate changes from CNY 480 to CNY 530. A claims handler enters the travel date and checks which clause was in force. If rules conflict or the evidence is insufficient, the handler can open a review from that answer. The case records the human response separately from the agent's original citations and tool trace. Built with Flask and SQLite, with an offline planner and optional model-driven tools. [Application and review workflow](policy-atlas/README.md)
+A Guilin travel policy sets a CNY 580 hotel limit for project leads and explicitly excludes interns. The agent checks the trip date and the traveller's role before giving a rate, asks for a role when it could change the answer, and records the clauses used in its decision. A claims handler can refer a conflict or missing policy to human review and replay the original evidence later. Built with Flask and SQLite, with an offline planner and optional model-driven tools. [Application and review workflow](policy-atlas/README.md)
 
-![Policy Atlas evidence and human review](verification/previews/policy-atlas.png)
+![Traveller role clarification and clause applicability](verification/previews/policy-audience.png)
 
 ## Parcel Warehouse · Operations handover
 
@@ -27,8 +27,10 @@ A station submits yesterday's delivery scans after its daily report was publishe
 | Application | Results on synthetic fixtures |
 | --- | --- |
 | Recon Desk | On MySQL 8.4, 10,000 synthetic groups produced 1,000 review cases. The rules found 250 split payments that a net-amount check missed. [Counts and baseline](verification/results/recon_metrics.json) |
-| Policy Atlas | On 12 labelled cases, a top-hit lookup passed 4 and the offline agent passed 10. The report includes a missed two-receipt requirement and an incorrectly applied staff exception. [Case-by-case scores](policy-atlas/metrics.json) |
+| Policy Atlas | On the 12 labelled claims cases, a top-hit lookup passed 4 and the current offline agent passed 11. One paraphrased request for two ferry receipts still went unanswered. [Case-by-case scores](policy-atlas/metrics.json) |
 | Parcel Warehouse | With 20,520 scans across 90 shipping days, backfilling 36 signatures revised 3 daily partitions. All 10,800 parcel facts matched a separate rebuild. [Per-run measurements](parcel-warehouse/verification/results/warehouse_metrics.json) |
+| Next-day receipts | All 20 eligible pairs were confirmed and 46 negative cases were rejected. Eight competing confirmations produced one link; 154 original reconciliation entries across 10 batches were preserved. [MySQL measurements](verification/results/cross_day_metrics.json) |
+| Traveller eligibility | On a separate 12-case role and date fixture, the previous offline agent passed 5 and the current version passed 12. Confident answers on the 8 cases requiring clarification, abstention or conflict reporting fell from 5 to 0. [Version comparison](verification/results/applicant_scope_metrics.json) |
 
 ## Start the services
 

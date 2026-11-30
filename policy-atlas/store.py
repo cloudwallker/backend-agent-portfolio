@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS postings (
 ) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS runs (
  id TEXT PRIMARY KEY, created TEXT NOT NULL, mode TEXT NOT NULL, status TEXT NOT NULL, question TEXT NOT NULL, snapshot TEXT NOT NULL,
- travel_date TEXT
+ travel_date TEXT, applicant_role TEXT
 );
 CREATE INDEX IF NOT EXISTS runs_created ON runs(created DESC);
 CREATE TABLE IF NOT EXISTS reviews (
@@ -85,7 +85,7 @@ def init(path):
         db.executescript(SCHEMA)
         db.execute("BEGIN IMMEDIATE")
         # Hold the writer lock while discovering and upgrading an existing database.
-        for table, fields in (("documents", ("valid_from", "valid_to")), ("runs", ("travel_date",))):
+        for table, fields in (("documents", ("valid_from", "valid_to")), ("runs", ("travel_date", "applicant_role"))):
             existing = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
             for field in fields:
                 if field not in existing:
@@ -137,7 +137,7 @@ def read_clauses(db, ids):
 
 
 def save_run(db, run):
-    db.execute("""INSERT INTO runs(id,created,mode,status,question,snapshot,travel_date)
-                  VALUES (?,?,?,?,?,?,?)""", (run["id"], run["created"], run["mode"], run["status"],
-                  run["question"], json.dumps(run, ensure_ascii=False), run["travel_date"]))
+    db.execute("""INSERT INTO runs(id,created,mode,status,question,snapshot,travel_date,applicant_role)
+                  VALUES (?,?,?,?,?,?,?,?)""", (run["id"], run["created"], run["mode"], run["status"],
+                  run["question"], json.dumps(run, ensure_ascii=False), run["travel_date"], run.get("applicant_role")))
 

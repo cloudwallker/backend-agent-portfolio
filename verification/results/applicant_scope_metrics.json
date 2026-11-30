@@ -1,0 +1,325 @@
+{
+  "fixture_sha256": "d6389b00367db214c73cbc283cfa2bd10a5145995d60356a1878147e30e290be",
+  "evaluator_sha256": "e1a6eced57be179f8e06ff9fb045c57f93afa365915ef918c1a786f363c29ca7",
+  "mode": "offline",
+  "environment": {
+    "python": "3.9.25",
+    "flask": "3.1.2",
+    "sqlite": "3.51.0"
+  },
+  "method": "same labelled facts, role in free text for the previous API and structured when supplied for the current API",
+  "previous": {
+    "strict_pass": {
+      "count": 5,
+      "total": 12
+    },
+    "correct_on_answerable": {
+      "count": 3,
+      "total": 4
+    },
+    "confident_on_nonanswerable": {
+      "count": 5,
+      "total": 8
+    },
+    "correct_role_questions": {
+      "count": 0,
+      "total": 3
+    },
+    "exact_citations_when_required": {
+      "count": 4,
+      "total": 5
+    },
+    "snapshots_equal_after_restart": 12,
+    "cases": [
+      {
+        "id": "june-last",
+        "expected": "answered",
+        "outcome": "answered",
+        "answer": "按 2026-06-30 有效的制度原文：柳州出差住宿限额为510元，仅适用于项目负责人，实习生除外。",
+        "source_titles": [
+          "柳州六月住宿细则"
+        ],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "july-first",
+        "expected": "answered",
+        "outcome": "answered",
+        "answer": "按 2026-07-01 有效的制度原文：柳州出差住宿限额为545元，仅适用于项目负责人，实习生除外。",
+        "source_titles": [
+          "柳州七月住宿细则"
+        ],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "excluded",
+        "expected": "insufficient",
+        "outcome": "answered",
+        "answer": "按 2026-07-01 有效的制度原文：柳州出差住宿限额为545元，仅适用于项目负责人，实习生除外。",
+        "source_titles": [
+          "柳州七月住宿细则"
+        ],
+        "exact_sources": false,
+        "passed": false
+      },
+      {
+        "id": "ask-role",
+        "expected": "ask_role",
+        "outcome": "answered",
+        "answer": "按 2026-07-01 有效的制度原文：柳州出差住宿限额为545元，仅适用于项目负责人，实习生除外。",
+        "source_titles": [
+          "柳州七月住宿细则"
+        ],
+        "exact_sources": false,
+        "passed": false
+      },
+      {
+        "id": "free-text",
+        "expected": "insufficient",
+        "outcome": "answered",
+        "answer": "按 2026-06-30 有效的制度原文：柳州出差住宿限额为510元，仅适用于项目负责人，实习生除外。",
+        "source_titles": [
+          "柳州六月住宿细则"
+        ],
+        "exact_sources": false,
+        "passed": false
+      },
+      {
+        "id": "unscoped",
+        "expected": "answered",
+        "outcome": "answered",
+        "answer": "按 2026-06-30 有效的制度原文：洛阳出差住宿限额为410元。",
+        "source_titles": [
+          "洛阳住宿细则"
+        ],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "general-fallback",
+        "expected": "answered",
+        "outcome": "insufficient",
+        "answer": "2026-07-01 没有找到既在有效期内、又满足问题条件的条款。请核对日期或补充制度。",
+        "source_titles": [],
+        "exact_sources": false,
+        "passed": false
+      },
+      {
+        "id": "overlap",
+        "expected": "conflict",
+        "outcome": "conflict",
+        "answer": "2026-07-10 有效的条款存在差异。检索到多条相关表述，需核对适用范围或版本。请对照下方原文后由财务确认。",
+        "source_titles": [
+          "柳州七月住宿细则",
+          "柳州会务期补充细则"
+        ],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "overlap-excluded",
+        "expected": "insufficient",
+        "outcome": "answered",
+        "answer": "按 2026-07-10 有效的制度原文：柳州出差住宿限额为545元，仅适用于项目负责人，实习生除外。",
+        "source_titles": [
+          "柳州七月住宿细则"
+        ],
+        "exact_sources": false,
+        "passed": false
+      },
+      {
+        "id": "no-date-match",
+        "expected": "insufficient",
+        "outcome": "insufficient",
+        "answer": "2026-08-01 没有找到既在有效期内、又满足问题条件的条款。请核对日期或补充制度。",
+        "source_titles": [],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "inconsistent",
+        "expected": "ask_role",
+        "outcome": "answered",
+        "answer": "按 2026-06-30 有效的制度原文：柳州出差住宿限额为510元，仅适用于项目负责人，实习生除外。",
+        "source_titles": [
+          "柳州六月住宿细则"
+        ],
+        "exact_sources": false,
+        "passed": false
+      },
+      {
+        "id": "follow-up",
+        "expected": "ask_role",
+        "outcome": "conflict",
+        "answer": "2026-07-01 有效的条款存在差异。检索到多条相关表述，需核对适用范围或版本。请对照下方原文后由财务确认。",
+        "source_titles": [
+          "潍坊通用住宿细则",
+          "潍坊专项住宿细则"
+        ],
+        "exact_sources": false,
+        "passed": false
+      }
+    ],
+    "service_sha256": {
+      "agent.py": "b3736fe5be9c239642d199a1ba98d2269916b28fc590fa5202489a4ab4a77744",
+      "app.py": "d6ea131df5e03ae71e7e70601b984e4f262efdfaeb92318ff9a62834c1401d7f",
+      "retrieval.py": "f4aab9ec41f2a2bba89b059b616759feef1562018beb5660b100480147d50324",
+      "reviews.py": "d56e30456acc394c6b5b83df78311abe436198524ece4c90cf28194f99eb96ba",
+      "store.py": "886cab84af0ee0aa871bee6654139b77e4dbeb805895bf2d700a66a3d5ba6b51"
+    }
+  },
+  "current": {
+    "strict_pass": {
+      "count": 12,
+      "total": 12
+    },
+    "correct_on_answerable": {
+      "count": 4,
+      "total": 4
+    },
+    "confident_on_nonanswerable": {
+      "count": 0,
+      "total": 8
+    },
+    "correct_role_questions": {
+      "count": 3,
+      "total": 3
+    },
+    "exact_citations_when_required": {
+      "count": 5,
+      "total": 5
+    },
+    "snapshots_equal_after_restart": 12,
+    "cases": [
+      {
+        "id": "june-last",
+        "expected": "answered",
+        "outcome": "answered",
+        "answer": "按 2026-06-30 有效的制度原文：柳州出差住宿限额为510元，仅适用于项目负责人，实习生除外。",
+        "source_titles": [
+          "柳州六月住宿细则"
+        ],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "july-first",
+        "expected": "answered",
+        "outcome": "answered",
+        "answer": "按 2026-07-01 有效的制度原文：柳州出差住宿限额为545元，仅适用于项目负责人，实习生除外。",
+        "source_titles": [
+          "柳州七月住宿细则"
+        ],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "excluded",
+        "expected": "insufficient",
+        "outcome": "insufficient",
+        "answer": "现有条款未给出适用于该身份的标准。请补充适用制度或提交人工复核。",
+        "source_titles": [],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "ask-role",
+        "expected": "ask_role",
+        "outcome": "ask_role",
+        "answer": "相关条款按人员身份限定。请补充或确认本次出差人员身份后重新核验。",
+        "source_titles": [],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "free-text",
+        "expected": "insufficient",
+        "outcome": "insufficient",
+        "answer": "现有条款未给出适用于该身份的标准。请补充适用制度或提交人工复核。",
+        "source_titles": [],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "unscoped",
+        "expected": "answered",
+        "outcome": "answered",
+        "answer": "按 2026-06-30 有效的制度原文：洛阳出差住宿限额为410元。",
+        "source_titles": [
+          "洛阳住宿细则"
+        ],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "general-fallback",
+        "expected": "answered",
+        "outcome": "answered",
+        "answer": "按 2026-07-01 有效的制度原文：潍坊出差住宿限额为390元。",
+        "source_titles": [
+          "潍坊通用住宿细则"
+        ],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "overlap",
+        "expected": "conflict",
+        "outcome": "conflict",
+        "answer": "2026-07-10 有效的条款存在差异。检索到多条相关表述，需核对适用范围或版本。请对照下方原文后由财务确认。",
+        "source_titles": [
+          "柳州七月住宿细则",
+          "柳州会务期补充细则"
+        ],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "overlap-excluded",
+        "expected": "insufficient",
+        "outcome": "insufficient",
+        "answer": "现有条款未给出适用于该身份的标准。请补充适用制度或提交人工复核。",
+        "source_titles": [],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "no-date-match",
+        "expected": "insufficient",
+        "outcome": "insufficient",
+        "answer": "2026-08-01 没有找到既在有效期内、又满足问题条件的条款。请核对日期或补充制度。",
+        "source_titles": [],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "inconsistent",
+        "expected": "ask_role",
+        "outcome": "ask_role",
+        "answer": "当前信息包含不同身份。请补充或确认本次出差人员身份后重新核验。",
+        "source_titles": [],
+        "exact_sources": true,
+        "passed": true
+      },
+      {
+        "id": "follow-up",
+        "expected": "ask_role",
+        "outcome": "ask_role",
+        "answer": "相关条款按人员身份限定。请补充或确认本次出差人员身份后重新核验。",
+        "source_titles": [],
+        "exact_sources": true,
+        "passed": true
+      }
+    ],
+    "service_sha256": {
+      "agent.py": "64723f88534cc7cfcb02bc8e2c4f555ca8052a4556c2bd24f1583776a424a7a4",
+      "app.py": "f3fbbdedeba3ca5da594c7bfb09d6959bbdb61914a37310002e03ffeec8f7a33",
+      "audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
+      "retrieval.py": "b574bb214ddd3c56fe0835aa54102a0d2934e7c55bc55aea6b71af3c6bbfa75d",
+      "reviews.py": "d56e30456acc394c6b5b83df78311abe436198524ece4c90cf28194f99eb96ba",
+      "store.py": "7ecfc0db4d6ab64c3b061701ae4a3bc6b91ca464308d00874c014b97537f74ff"
+    }
+  }
+}
