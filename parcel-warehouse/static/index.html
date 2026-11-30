@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parcel Warehouse · 履约运营台</title>
+  <link rel="stylesheet" href="/static/workspace.css">
+  <script defer src="/static/workspace.js"></script>
+  <script defer src="/static/analysis-streams.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#overview" aria-label="Parcel Warehouse 总览"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Parcel Warehouse</a>
+    <nav aria-label="工作区"><a href="#overview">履约总览</a><a href="#analytics">履约分析</a><a href="#ingest">数据接入</a><a href="#streams">事件流</a><a href="#diagnostics">诊断记录</a></nav>
+  </header>
+  <main>
+    <div class="hero"><div><h1 id="title">履约总览</h1><p id="subtitle">按发运日追踪签收进度、准点表现和异常运单。</p></div><button type="button" id="open-import" class="primary">导入扫描事件</button></div>
+    <p id="notice" role="status" hidden></p><p id="error" role="alert" hidden></p>
+    <section id="overview">
+      <div class="metrics" aria-label="全部分区指标">
+        <div><span>累计发运</span><strong id="shipped">—</strong><small>按运单去重</small></div>
+        <div><span>已签收</span><strong id="delivered">—</strong><small id="transit">尚无数据</small></div>
+        <div><span>准点签收率</span><strong id="rate">—</strong><small id="rate-detail">以签收件为分母</small></div>
+        <div><span>延迟签收</span><strong id="late">—</strong><small>签收晚于承诺时间</small></div>
+      </div>
+      <div class="overview-grid">
+        <section class="card traffic"><div class="heading"><h2>分区履约分布</h2><small>最近 7 个发运日</small></div>
+          <div class="legend"><span class="key on">准点签收</span><span class="key late">延迟签收</span><span class="key transit">在途</span></div>
+          <ul id="chart" class="bars"></ul>
+        </section>
+        <section class="card inspector"><div class="heading"><h2>Agent 异常诊断</h2></div>
+          <p>选择发运分区，按规则核查异常运单、扫描证据与执行步骤。</p>
+          <form id="diagnose-form"><label for="day">发运日期（UTC+8）</label><select id="day" required></select><button class="dark" type="submit">运行诊断 <span aria-hidden="true">↗</span></button></form>
+        </section>
+      </div>
+      <section class="card"><div class="heading"><h2>发运日分区</h2><small>迟到事件入仓后重算受影响分区</small></div>
+        <div class="table-wrap" tabindex="0" aria-label="发运日分区明细"><table><thead><tr><th>发运日期</th><th>发运</th><th>签收</th><th>延迟</th><th>在途</th><th>准点率</th><th>分区版本</th></tr></thead><tbody id="partitions"></tbody></table></div>
+      </section>
+    </section>
+    <section id="analytics" hidden>
+      <form id="analytics-filter" class="filter-row">
+        <label>起始发运日<input name="start" type="date"></label>
+        <label>结束发运日<input name="end" type="date"></label>
+        <label>发运站<input name="station" list="stations-list" placeholder="全部发运站" maxlength="100"></label>
+        <datalist id="stations-list"></datalist>
+        <button class="dark" type="submit">查询</button><button type="reset">重置</button>
+      </form>
+      <p id="analytics-error" class="inline-error" role="alert" hidden></p>
+      <div class="metrics" aria-label="筛选结果">
+        <div><span>区间发运</span><strong id="bi-shipped">—</strong><small id="bi-delivered">已签收 — 件</small></div>
+        <div><span>加权准点率</span><strong id="bi-rate">—</strong><small>准点件数 / 签收件数</small></div>
+        <div><span>签收耗时中位数</span><strong id="bi-median">—</strong><small>小时 · 发运至签收</small></div>
+        <div><span>签收耗时 P95</span><strong id="bi-p95">—</strong><small>小时 · 已签收包裹</small></div>
+      </div>
+      <section class="card">
+        <div class="heading"><h2>发运站表现</h2><a id="export-analytics" href="/api/analytics.csv" download>下载分析 CSV</a></div>
+        <div class="table-wrap" tabindex="0" aria-label="各发运站指标"><table><thead><tr><th>发运站</th><th>发运</th><th>已签收</th><th>在途</th><th>准点率</th><th>中位小时</th><th>P95 小时</th></tr></thead><tbody id="bi-stations"></tbody></table></div>
+      </section>
+      <section class="card">
+        <div class="heading"><h2>每日趋势</h2><small>按 UTC+8 发运日期</small></div>
+        <div class="table-wrap" tabindex="0" aria-label="各发运日指标"><table><thead><tr><th>发运日</th><th>发运</th><th>已签收</th><th>在途</th><th>准点率</th><th>中位小时</th><th>P95 小时</th></tr></thead><tbody id="bi-days"></tbody></table></div>
+      </section>
+    </section>
+    <section id="streams" hidden>
+      <div class="stream-grid"><section class="card"><div class="heading"><h2>分段提交</h2></div>
+        <form id="stream-submit" class="panel-form">
+          <div class="inline-actions"><button type="button" id="chunk-first">首段样例</button><button type="button" id="chunk-next">续段样例</button></div>
+          <label>数据源<input name="source" required placeholder="demo-stream"></label>
+          <label>起始偏移<input name="offset" type="number" min="0" step="1" required value="0"></label>
+          <label>事件数组（JSON）<textarea name="events" rows="8" required spellcheck="false" placeholder="[]"></textarea></label>
+          <button type="submit" class="primary">提交分段</button>
+        </form>
+        <p id="stream-result" class="inline-status" role="status" hidden></p><p id="stream-error" class="inline-error" role="alert" hidden></p>
+      </section>
+      <section class="card"><div class="heading"><h2>消费进度</h2><small>每个数据源独立记录</small></div>
+        <div class="table-wrap" tabindex="0" aria-label="数据源进度"><table><thead><tr><th>数据源</th><th>下次偏移</th><th>已提交段数</th><th>最近批次</th></tr></thead><tbody id="stream-sources"></tbody></table></div>
+      </section></div>
+      <section class="card"><div class="heading"><h2>最近提交</h2></div><div class="table-wrap" tabindex="0" aria-label="事件流分段"><table><thead><tr><th>数据源</th><th>起始偏移</th><th>下次偏移</th><th>输入条数</th><th>关联批次</th></tr></thead><tbody id="stream-chunks"></tbody></table></div></section>
+    </section>
+    <section id="ingest" hidden>
+      <section class="card"><div class="heading"><h2>导入批次</h2><small>最近 100 批</small></div><div class="table-wrap" tabindex="0" aria-label="批次"><table><thead><tr><th>批次编号</th><th>文件名</th><th>写入</th><th>其中迟到</th><th>重复</th><th>隔离</th><th>受影响分区</th><th>导入时间</th></tr></thead><tbody id="batches"></tbody></table></div></section>
+      <section class="card"><div class="heading"><h2>质量隔离</h2><small>最近 100 条，完整记录见各批次</small></div><div id="quarantine" class="list"></div></section>
+    </section>
+    <section id="diagnostics" hidden>
+      <div class="reports"><section class="card"><div class="heading"><h2>运行历史</h2></div><div id="history" class="list"></div></section>
+        <section class="card" id="report"><div class="heading"><h2>诊断详情</h2></div><div id="report-body" class="list"><p class="empty">选择左侧记录，或从履约总览运行诊断。</p></div></section></div>
+    </section>
+  </main>
+  <dialog id="import-dialog"><form id="import-form">
+    <div class="heading"><h2>导入扫描事件</h2><button type="button" id="close-import" aria-label="关闭">关闭</button></div>
+    <p>读取 UTF-8 CSV，或载入合成样例查看迟到扫描如何改变历史分区。</p>
+    <div class="source-actions"><label class="upload">读取本地 CSV<input id="csv-file" type="file" accept=".csv,text/csv" aria-label="读取本地 CSV"></label><button type="button" id="sample-initial">初始样例</button><button type="button" id="sample-late">迟到样例</button><button type="button" id="sample-stations">多站点样例</button></div>
+    <label for="filename">批次文件名</label><input id="filename" required maxlength="160" value="scans.csv">
+    <label for="csv">CSV 内容</label><textarea id="csv" rows="7" required spellcheck="false" placeholder="event_id,parcel_id,kind,occurred_at,promised_at,station"></textarea>
+    <p id="import-error" role="alert" hidden></p><button type="submit" class="primary">提交导入</button>
+  </form></dialog>
+  <dialog id="lineage-dialog"><div class="heading"><h2 id="lineage-title">分区版本</h2><button type="button" id="close-lineage">关闭</button></div><div id="lineage-body"></div></dialog>
+  <dialog id="batch-dialog" aria-labelledby="batch-title"><div class="heading"><h2 id="batch-title">批次详情</h2><button type="button" id="close-batch">关闭</button></div><div id="batch-body"></div></dialog>
+</body>
+</html>

@@ -1,0 +1,159 @@
+{
+  "mode": "offline",
+  "source": "synthetic monthly accommodation policies",
+  "environment": {
+    "os": "Windows",
+    "python": "3.9.25",
+    "sqlite": "3.51.0",
+    "flask": "3.1.2"
+  },
+  "source_sha256": {
+    "measure_policy_archive.py": "d48d9660eda56fa8005012ea00e161b515372bc49cf05d508448d625e36e7858",
+    "agent.py": "b3736fe5be9c239642d199a1ba98d2269916b28fc590fa5202489a4ab4a77744",
+    "retrieval.py": "f4aab9ec41f2a2bba89b059b616759feef1562018beb5660b100480147d50324",
+    "store.py": "44bf96f87172bb9978ad2713be555ae5bd2f5d9930438bb2258ab15c0ac5d3de",
+    "app.py": "e24f7191d8f36a220ab4b06a9eff6169dcef4ab260c90c4e46cec09cc1530e4a"
+  },
+  "months": 36,
+  "cities": [
+    "青岛",
+    "苏州",
+    "厦门",
+    "宁波"
+  ],
+  "imported_single_clause_documents": 144,
+  "default_seed_clauses": 9,
+  "dated_cases": [
+    {
+      "city": "青岛",
+      "travel_date": "2024-01-15",
+      "status": "answered",
+      "expected_quotes": [
+        "青岛酒店住宿每晚限额为401元。"
+      ],
+      "clauses_read": 7
+    },
+    {
+      "city": "苏州",
+      "travel_date": "2024-01-15",
+      "status": "answered",
+      "expected_quotes": [
+        "苏州酒店住宿每晚限额为451元。"
+      ],
+      "clauses_read": 7
+    },
+    {
+      "city": "厦门",
+      "travel_date": "2024-01-15",
+      "status": "answered",
+      "expected_quotes": [
+        "厦门酒店住宿每晚限额为501元。"
+      ],
+      "clauses_read": 7
+    },
+    {
+      "city": "宁波",
+      "travel_date": "2024-01-15",
+      "status": "answered",
+      "expected_quotes": [
+        "宁波酒店住宿每晚限额为551元。"
+      ],
+      "clauses_read": 7
+    },
+    {
+      "city": "青岛",
+      "travel_date": "2025-05-15",
+      "status": "answered",
+      "expected_quotes": [
+        "青岛酒店住宿每晚限额为417元。"
+      ],
+      "clauses_read": 7
+    },
+    {
+      "city": "苏州",
+      "travel_date": "2025-05-15",
+      "status": "answered",
+      "expected_quotes": [
+        "苏州酒店住宿每晚限额为467元。"
+      ],
+      "clauses_read": 7
+    },
+    {
+      "city": "厦门",
+      "travel_date": "2025-05-15",
+      "status": "answered",
+      "expected_quotes": [
+        "厦门酒店住宿每晚限额为517元。"
+      ],
+      "clauses_read": 7
+    },
+    {
+      "city": "宁波",
+      "travel_date": "2025-05-15",
+      "status": "answered",
+      "expected_quotes": [
+        "宁波酒店住宿每晚限额为567元。"
+      ],
+      "clauses_read": 7
+    },
+    {
+      "city": "青岛",
+      "travel_date": "2026-11-15",
+      "status": "conflict",
+      "expected_quotes": [
+        "青岛酒店住宿每晚限额为435元。",
+        "青岛酒店住宿每晚限额为700元。"
+      ],
+      "clauses_read": 7
+    },
+    {
+      "city": "苏州",
+      "travel_date": "2026-11-15",
+      "status": "answered",
+      "expected_quotes": [
+        "苏州酒店住宿每晚限额为485元。"
+      ],
+      "clauses_read": 7
+    },
+    {
+      "city": "厦门",
+      "travel_date": "2026-11-15",
+      "status": "answered",
+      "expected_quotes": [
+        "厦门酒店住宿每晚限额为535元。"
+      ],
+      "clauses_read": 7
+    },
+    {
+      "city": "宁波",
+      "travel_date": "2026-11-15",
+      "status": "insufficient",
+      "expected_quotes": [],
+      "clauses_read": 7
+    }
+  ],
+  "undated_cases": [
+    {
+      "city": "青岛",
+      "status": "insufficient",
+      "clauses_read": 96
+    },
+    {
+      "city": "苏州",
+      "status": "insufficient",
+      "clauses_read": 96
+    },
+    {
+      "city": "厦门",
+      "status": "insufficient",
+      "clauses_read": 96
+    },
+    {
+      "city": "宁波",
+      "status": "insufficient",
+      "clauses_read": 96
+    }
+  ],
+  "dated_correct": 12,
+  "old_snapshot_exact_after_restart": true
+}

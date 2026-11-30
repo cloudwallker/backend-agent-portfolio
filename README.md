@@ -1,8 +1,14 @@
 # Backend Agent Portfolio
 
-Two full-stack applications for traceable decisions: reconcile bank receipts with transactional human review, and resolve travel-policy questions against dated source clauses.
+Three full-stack applications for reconciling payments, verifying travel claims against dated policies, and rebuilding parcel delivery reports when late scans arrive. Each includes a browser UI, a persistent backend, synthetic data and reproducible checks.
 
-English · [中文](README_ZH.md) · [Recon Desk guide](recon-desk/README.md) · [Policy Atlas guide](policy-atlas/README.md)
+English · [中文](README_ZH.md) · [Recon Desk](recon-desk/README.md) · [Policy Atlas](policy-atlas/README.md) · [Parcel Warehouse](parcel-warehouse/README.md)
+
+| Application | What the local benchmarks show |
+| --- | --- |
+| Recon Desk | On MySQL 8.4, 10,000 synthetic groups produced 1,000 review cases. The rules found 250 split payments that a net-amount check missed. [Counts and baseline](verification/results/recon_metrics.json) |
+| Policy Atlas | On 12 labelled cases, a top-hit lookup passed 4 and the offline agent passed 10. The report includes a missed two-receipt requirement and an incorrectly applied staff exception. [Case-by-case scores](policy-atlas/metrics.json) |
+| Parcel Warehouse | With 20,520 scans across 90 shipping days, backfilling 36 signatures revised 3 daily partitions. All 10,800 parcel facts matched a separate rebuild. [Per-run measurements](parcel-warehouse/verification/results/warehouse_metrics.json) |
 
 ![Recon Desk reconciliation workbench](verification/previews/recon-desk.png)
 
@@ -15,6 +21,12 @@ A Java 17 / Spring Boot application backed by H2 or MySQL 8.4. Import an order l
 A Python / Flask application backed by SQLite. Import travel policies with effective dates and ask a question for a particular trip date. The agent searches, reads clauses, checks their applicability and returns source snapshots. Conflicting rates and gaps in coverage are visible. It supports an offline planner as well as optional model-driven tools and Ollama structured actions.
 
 ![Policy Atlas source verification](verification/previews/policy-atlas.png)
+
+## Parcel Warehouse
+
+A Python / Flask and SQLite application that accepts CSV files and offset-tracked event batches. Compare stations by on-time rate, median and P95 delivery time, download a filtered CSV, or trace an exception to its source file and line. Replaying a committed batch returns its original receipt.
+
+![Parcel Warehouse station analysis](parcel-warehouse/verification/previews/analytics.png)
 
 ## Run locally
 
@@ -36,7 +48,15 @@ python -m pip install -r requirements.txt
 python app.py --port 8762
 ```
 
-Both apps include sample data. Import and process a second settlement batch in Recon Desk or query a dated reimbursement clause in Policy Atlas. The application guides cover MySQL, reviewer credentials, model endpoints and demo inputs. Windows PowerShell users can run either application with `./Start-Demo.ps1 recon` or `./Start-Demo.ps1 policy` after installing prerequisites.
+**Parcel Warehouse** runs at [127.0.0.1:8764](http://127.0.0.1:8764).
+
+```sh
+cd parcel-warehouse
+python -m pip install -r requirements.txt
+python app.py --port 8764
+```
+
+All three applications include sample data. On Windows, after installing the prerequisites, use `./Start-Demo.ps1 recon`, `./Start-Demo.ps1 policy` or `./Start-Demo.ps1 parcel` from the repository root.
 
 ## Verify
 
@@ -47,6 +67,7 @@ Both apps include sample data. Import and process a second settlement batch in R
 | Evidence selection | In the 18-question offline fixture, a top-hit baseline answered 9 of the 10 insufficient-evidence cases incorrectly. The conditional verifier answered none of those 10 incorrectly; both methods retrieved the 7 answerable cases. The remaining conflict case retains two citations. |
 | Effective dates | Nine additional fixtures cover boundary dates, gaps, overlap and missing dates. Historical runs preserve the clause text used at decision time. |
 | Model-driven actions | A local Qwen3 0.6B run captured both an [answered case](verification/results/answered.json) and a [conflict](verification/results/conflict.json). Use [model_smoke.py](verification/model_smoke.py) with a configured local model to repeat the check. |
+| Warehouse recovery and reporting | A producer sends a delayed delivery, restarts and replays its last chunk. Check the checkpoint, daily report, monitoring counters and original diagnosis. [End-to-end test](parcel-warehouse/verification/pipeline_acceptance.py) |
 
 From the repository root, after building the JAR and installing the Python dependencies:
 

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -35,8 +36,16 @@ def free_port():
         return sock.getsockname()[1]
 
 
+def port_listening(port):
+    with socket.socket() as sock:
+        sock.settimeout(0.2)
+        return sock.connect_ex(("127.0.0.1", port)) == 0
+
+
 @contextmanager
 def running(command, cwd, port, ready, env=None):
+    if port_listening(port):
+        raise RuntimeError(f"端口 {port} 已有监听者，无法在该端口启动验收实例。")
     base = f"http://127.0.0.1:{port}"
     process = subprocess.Popen(command, cwd=cwd, env={**os.environ, **(env or {})},
                                stdin=subprocess.DEVNULL)
@@ -61,6 +70,8 @@ def running(command, cwd, port, ready, env=None):
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait()
+        if port_listening(port):
+            raise RuntimeError(f"验收进程已退出，但端口 {port} 仍在监听；请检查实际服务进程。")
 
 
 def java_binary():
@@ -72,4 +83,19 @@ def java_binary():
     binary = shutil.which("java")
     if not binary:
         raise RuntimeError("请安装项目 README 指定的 JDK 并设置 JAVA_HOME。")
-    return binary
+    if os.name != "nt":
+        return binary
+    # Oracle javapath on Windows can spawn a child JVM. Terminating that launcher
+    # leaves the service listening, so retries could read the previous instance.
+    settings = subprocess.run([binary, "-XshowSettings:properties", "-version"],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15)
+    match = re.search(rb"^[ \t]*java\.home[ \t]*=[ \t]*([^\r\n]+)", settings.stdout, re.MULTILINE)
+    if settings.returncode == 0 and match:
+        for encoding in ("utf-8", "mbcs"):
+            try:
+                actual = Path(match[1].strip().decode(encoding)) / "bin" / "java.exe"
+            except UnicodeDecodeError:
+                continue
+            if actual.is_file():
+                return str(actual)
+    raise RuntimeError("无法从 Windows Java 启动器定位 JVM，请将 JAVA_HOME 指向 JDK 安装目录。")

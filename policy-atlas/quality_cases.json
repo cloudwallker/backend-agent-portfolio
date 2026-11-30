@@ -1,0 +1,226 @@
+{
+  "documents": [
+    {
+      "id": "base",
+      "title": "珠海住宿与票据",
+      "body": "珠海出差住宿每人每晚报销上限为420元。\n珠海出差住宿发票须附入住水单。"
+    },
+    {
+      "id": "ferry",
+      "title": "轮渡报销所需凭证",
+      "body": "客运轮渡报销须提交实名船票作为凭证。\n客运轮渡报销还须提交支付回单作为凭证。"
+    },
+    {
+      "id": "fare",
+      "title": "城际轮渡舱位",
+      "body": "城际轮渡头等舱不得报销。"
+    },
+    {
+      "id": "manager",
+      "title": "桂林驻点住宿办法",
+      "body": "桂林出差住宿限额为580元，仅适用于项目负责人，实习生除外。"
+    },
+    {
+      "id": "expired",
+      "title": "南昌夜班补贴旧版",
+      "body": "南昌夜班补贴限额为90元。",
+      "valid_to": "2026-03-31"
+    },
+    {
+      "id": "other",
+      "title": "异地与费用干扰项",
+      "body": "厦门夜班补贴限额为110元。\n珠海出差交通票据可提交电子凭证。\n宠物检疫证费用在动物运输项目中可报销。"
+    },
+    {
+      "id": "port",
+      "title": "珠海会务期临时住宿通知",
+      "body": "珠海出差住宿每人每晚报销上限为540元。",
+      "valid_from": "2026-06-01",
+      "valid_to": "2026-06-30"
+    },
+    {
+      "id": "event",
+      "title": "珠海同期专项住宿通知",
+      "body": "珠海出差住宿每人每晚报销上限为480元。",
+      "valid_from": "2026-06-10",
+      "valid_to": "2026-06-20"
+    },
+    {
+      "id": "allow",
+      "title": "轮渡客票服务规定",
+      "body": "长途轮渡改签费可以报销。"
+    },
+    {
+      "id": "deny",
+      "title": "轮渡改签补充细则",
+      "body": "长途轮渡改签费不得报销。"
+    }
+  ],
+  "phases": [
+    {
+      "documents": [
+        "base",
+        "ferry",
+        "fare",
+        "manager",
+        "expired",
+        "other"
+      ],
+      "cases": [
+        {
+          "id": "original",
+          "scenario": "相关城市与费用干扰",
+          "question": "珠海酒店住宿限额是多少？",
+          "status": "answered",
+          "refs": [
+            "base#1"
+          ],
+          "facts": [
+            "420元"
+          ]
+        },
+        {
+          "id": "two-receipts",
+          "scenario": "两项材料分属不同条款",
+          "question": "客运轮渡报销需要哪些凭证？",
+          "status": "answered",
+          "refs": [
+            "ferry#1",
+            "ferry#2"
+          ],
+          "facts": [
+            "实名船票",
+            "支付回单"
+          ]
+        },
+        {
+          "id": "natural-form",
+          "scenario": "同一业务按财务人员的表达提问",
+          "question": "乘客运轮渡后，财务要核对哪两份材料？",
+          "status": "answered",
+          "refs": [
+            "ferry#1",
+            "ferry#2"
+          ],
+          "facts": [
+            "实名船票",
+            "支付回单"
+          ]
+        },
+        {
+          "id": "excluded-group",
+          "scenario": "所问人群被唯一金额条款排除",
+          "question": "在桂林出差，实习生的住宿限额是多少？",
+          "status": "insufficient",
+          "refs": [],
+          "facts": []
+        },
+        {
+          "id": "uncovered-cost",
+          "scenario": "其他业务线的宠物条款",
+          "question": "员工出差带宠物坐轮渡，托运费可报销吗？",
+          "status": "insufficient",
+          "refs": [],
+          "facts": []
+        },
+        {
+          "id": "explicit-denial",
+          "scenario": "原文明确否定仍应作答",
+          "question": "城际轮渡头等舱可以报销吗？",
+          "status": "answered",
+          "refs": [
+            "fare#1"
+          ],
+          "facts": [
+            "不得报销"
+          ]
+        },
+        {
+          "id": "different-intent",
+          "scenario": "同城市同住宿主题，查附件而非金额",
+          "question": "在珠海，住宿发票需要附入住水单吗？",
+          "status": "answered",
+          "refs": [
+            "base#2"
+          ],
+          "facts": [
+            "入住水单"
+          ]
+        }
+      ]
+    },
+    {
+      "documents": [
+        "port",
+        "event",
+        "allow",
+        "deny"
+      ],
+      "cases": [
+        {
+          "id": "three-versions",
+          "scenario": "同日三份有效文件给出不同额度",
+          "question": "珠海酒店住宿限额是多少？",
+          "status": "conflict",
+          "refs": [
+            "base#1",
+            "port#1",
+            "event#1"
+          ],
+          "facts": [
+            "420元",
+            "540元",
+            "480元"
+          ],
+          "travel_date": "2026-06-15"
+        },
+        {
+          "id": "missing-trip-date",
+          "scenario": "存在两份有界暂行制度但未提供出差日期",
+          "question": "珠海酒店住宿限额是多少？",
+          "status": "insufficient",
+          "refs": [],
+          "facts": [],
+          "reason": "请补充出差日期"
+        },
+        {
+          "id": "after-expiry",
+          "scenario": "两个临时版本均已过期",
+          "question": "珠海酒店住宿限额是多少？",
+          "status": "answered",
+          "refs": [
+            "base#1"
+          ],
+          "facts": [
+            "420元"
+          ],
+          "travel_date": "2026-07-01"
+        },
+        {
+          "id": "opposite-permission",
+          "scenario": "两个文件对同一费用的许可相反",
+          "question": "长途轮渡改签费可以报销吗？",
+          "status": "conflict",
+          "refs": [
+            "allow#1",
+            "deny#1"
+          ],
+          "facts": [
+            "可以报销",
+            "不得报销"
+          ]
+        },
+        {
+          "id": "stale-neighbor",
+          "scenario": "本地条款已过期，其他城市仍有同类费用",
+          "question": "南昌夜班补贴限额是多少？",
+          "status": "insufficient",
+          "refs": [],
+          "facts": [],
+          "travel_date": "2026-06-15",
+          "reason": "2026-06-15"
+        }
+      ]
+    }
+  ]
+}

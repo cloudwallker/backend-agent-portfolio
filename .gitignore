@@ -5,3 +5,6 @@ target/
 var/
 data/
 .env
+.env.*
+!.env.example
+*.log

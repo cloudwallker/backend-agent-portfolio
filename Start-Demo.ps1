@@ -1,18 +1,19 @@
 param(
     [Parameter(Mandatory, Position=0)]
-    [ValidateSet('recon', 'policy')]
+    [ValidateSet('recon', 'policy', 'parcel')]
     [string] $Project,
     [ValidateRange(1,65535)]
     [int] $Port
 )
 
 $ErrorActionPreference = 'Stop'
-if ($Project -eq 'policy') {
-    Push-Location (Join-Path $PSScriptRoot 'policy-atlas')
+if ($Project -in @('policy', 'parcel')) {
+    $service = if ($Project -eq 'policy') { 'policy-atlas' } else { 'parcel-warehouse' }
+    Push-Location (Join-Path $PSScriptRoot $service)
     try {
         $python = if (Test-Path '.venv/Scripts/python.exe') { '.venv/Scripts/python.exe' } else { 'python' }
-        if (-not $Port) { $Port = 8762 }
-        Write-Host "Policy Atlas http://127.0.0.1:$Port"
+        if (-not $Port) { $Port = if ($Project -eq 'policy') { 8762 } else { 8764 } }
+        Write-Host "$service http://127.0.0.1:$Port"
         & $python app.py --port $Port
         exit $LASTEXITCODE
     } finally { Pop-Location }

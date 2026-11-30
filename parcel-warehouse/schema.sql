@@ -1,0 +1,64 @@
+CREATE TABLE IF NOT EXISTS import_batch (
+    id INTEGER PRIMARY KEY,
+    digest TEXT NOT NULL UNIQUE,
+    filename TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    accepted INTEGER NOT NULL DEFAULT 0,
+    duplicates INTEGER NOT NULL DEFAULT 0,
+    rejected INTEGER NOT NULL DEFAULT 0,
+    late_events INTEGER NOT NULL DEFAULT 0,
+    affected_days TEXT NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS scan_event (
+    event_id TEXT PRIMARY KEY,
+    parcel_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('SHIPPED','ARRIVED','DELIVERED')),
+    occurred_at TEXT NOT NULL,
+    promised_at TEXT,
+    local_day TEXT NOT NULL,
+    station TEXT NOT NULL,
+    batch_id INTEGER NOT NULL REFERENCES import_batch(id),
+    row_number INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS scan_parcel_time ON scan_event(parcel_id,occurred_at,event_id);
+CREATE INDEX IF NOT EXISTS scan_watermark ON scan_event(occurred_at);
+CREATE TABLE IF NOT EXISTS quarantine (
+    id INTEGER PRIMARY KEY,
+    batch_id INTEGER NOT NULL REFERENCES import_batch(id),
+    row_number INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    raw TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS parcel_fact (
+    parcel_id TEXT PRIMARY KEY,
+    day TEXT NOT NULL,
+    ship_id TEXT NOT NULL REFERENCES scan_event(event_id),
+    delivery_id TEXT REFERENCES scan_event(event_id),
+    shipped_at TEXT NOT NULL,
+    promised_at TEXT NOT NULL,
+    delivered_at TEXT
+);
+CREATE INDEX IF NOT EXISTS fact_day ON parcel_fact(day);
+CREATE TABLE IF NOT EXISTS daily_metric (
+    day TEXT PRIMARY KEY,
+    shipped INTEGER NOT NULL,
+    delivered INTEGER NOT NULL,
+    on_time INTEGER NOT NULL,
+    revision INTEGER NOT NULL,
+    last_batch_id INTEGER NOT NULL REFERENCES import_batch(id)
+);
+CREATE TABLE IF NOT EXISTS partition_change (
+    batch_id INTEGER NOT NULL REFERENCES import_batch(id),
+    day TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    shipped INTEGER NOT NULL,
+    delivered INTEGER NOT NULL,
+    on_time INTEGER NOT NULL,
+    PRIMARY KEY(batch_id,day)
+);
+CREATE TABLE IF NOT EXISTS investigation (
+    id TEXT PRIMARY KEY, day TEXT NOT NULL, created_at TEXT NOT NULL, snapshot TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS investigation_created ON investigation(created_at DESC);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY,value TEXT);
+

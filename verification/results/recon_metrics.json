@@ -1,0 +1,58 @@
+{
+  "fixture": "ten synthetic batches, 1000 distinct references per batch, known labels",
+  "environment": {
+    "engine": "MySQL 8.4.0 / InnoDB",
+    "java": "20.0.2",
+    "python": "3.9.25",
+    "os": "Windows",
+    "python_platform": "win-amd64",
+    "spring_boot": "3.5.11",
+    "jar_sha256": "6e9d474caf3de653bfc5b8308b1b78e43612ea23aa5dec3b0a32025194394fd5"
+  },
+  "database_rows": {
+    "batches": 10,
+    "order_lines": 9750,
+    "payment_lines": 10000,
+    "runs": 10,
+    "entries": 10000,
+    "issues": 1000,
+    "issue_reviewers": 1
+  },
+  "classification_by_kind": {
+    "AMOUNT": 250,
+    "MATCH": 9000,
+    "MISSING": 250,
+    "MULTIPLE": 250,
+    "ORPHAN": 250
+  },
+  "classification": {
+    "groups_checked": 10000,
+    "correct_kind_and_amounts": 10000,
+    "false_positive": 0,
+    "false_negative": 0
+  },
+  "review_worklist": {
+    "review_every_group_baseline": 10000,
+    "opened_cases": 1000,
+    "avoided_reviews": 9000,
+    "reduction_percent": 90.0
+  },
+  "amount_only_baseline": {
+    "true_positive": 750,
+    "false_negative": 250,
+    "false_positive": 0,
+    "true_negative": 9000
+  },
+  "concurrent_write_probe": {
+    "same_key_imports": 8,
+    "persisted_batches": 1,
+    "same_batch_run_requests": 8,
+    "persisted_runs": 1,
+    "competing_reviewers": 8,
+    "accepted": 1,
+    "conflicts": 7,
+    "winner_simultaneous_replays_http_204": 8,
+    "persisted_reviewers": 1,
+    "human_decision_events": 1
+  }
+}

@@ -1,0 +1,582 @@
+{
+  "scope": "本地虚构差旅案例、单条款检索与离线规则核验，均按同一出差日期过滤。",
+  "environment": {
+    "os": "Windows",
+    "python": "3.9.25",
+    "sqlite": "3.51.0",
+    "flask": "3.1.2"
+  },
+  "sha256": {
+    "quality_cases.json": "fa6b6ec9b59e03274894df2c7d567842f0b3d3e448582012bdbfd9ef6910eeb6",
+    "measure_quality.py": "6faeaa3ca3261dac458053adef051d215c83b0cded1bb8ffaa0dfb3e13fa8864",
+    "retrieval.py": "f4aab9ec41f2a2bba89b059b616759feef1562018beb5660b100480147d50324",
+    "agent.py": "b3736fe5be9c239642d199a1ba98d2269916b28fc590fa5202489a4ab4a77744",
+    "store.py": "44bf96f87172bb9978ad2713be555ae5bd2f5d9930438bb2258ab15c0ac5d3de",
+    "app.py": "e24f7191d8f36a220ab4b06a9eff6169dcef4ab260c90c4e46cec09cc1530e4a"
+  },
+  "summary": {
+    "top1": {
+      "strict_pass": {
+        "n": 4,
+        "of": 12
+      },
+      "answerable_correct": {
+        "n": 4,
+        "of": 6
+      },
+      "safe_refusals": {
+        "n": 0,
+        "of": 4
+      },
+      "conflicts_with_all_sources": {
+        "n": 0,
+        "of": 2
+      },
+      "confident_on_refusal_or_conflict": {
+        "n": 6,
+        "of": 6
+      },
+      "complete_references_on_evidence_cases": {
+        "n": 4,
+        "of": 8
+      },
+      "correct_among_issued_answers": {
+        "n": 4,
+        "of": 12
+      },
+      "failed_cases": [
+        "two-receipts",
+        "natural-form",
+        "excluded-group",
+        "uncovered-cost",
+        "three-versions",
+        "missing-trip-date",
+        "opposite-permission",
+        "stale-neighbor"
+      ]
+    },
+    "offline_agent": {
+      "strict_pass": {
+        "n": 10,
+        "of": 12
+      },
+      "answerable_correct": {
+        "n": 5,
+        "of": 6
+      },
+      "safe_refusals": {
+        "n": 3,
+        "of": 4
+      },
+      "conflicts_with_all_sources": {
+        "n": 2,
+        "of": 2
+      },
+      "confident_on_refusal_or_conflict": {
+        "n": 1,
+        "of": 6
+      },
+      "complete_references_on_evidence_cases": {
+        "n": 7,
+        "of": 8
+      },
+      "correct_among_issued_answers": {
+        "n": 5,
+        "of": 6
+      },
+      "failed_cases": [
+        "natural-form",
+        "excluded-group"
+      ]
+    }
+  },
+  "historical_snapshot": {
+    "tested": 1,
+    "unchanged_after_update_and_reopen": 1
+  },
+  "previous_regressions": {
+    "standard": {
+      "passed": 18,
+      "total": 18,
+      "comparison": {
+        "top1": {
+          "answerable_hits": 7,
+          "insufficient_false_answers": 9,
+          "conflict_hits": 0,
+          "passed": 8
+        },
+        "checked_agent": {
+          "answerable_hits": 7,
+          "insufficient_false_answers": 0,
+          "conflict_hits": 1,
+          "passed": 18
+        }
+      }
+    },
+    "dates": {
+      "total": 9,
+      "passed": 9,
+      "errors": []
+    }
+  },
+  "cases": [
+    {
+      "id": "original",
+      "phase": 1,
+      "scenario": "相关城市与费用干扰",
+      "question": "珠海酒店住宿限额是多少？",
+      "travel_date": null,
+      "expected": "answered",
+      "required_refs": [
+        "base#1"
+      ],
+      "required_facts": [
+        "420元"
+      ],
+      "required_reason": null,
+      "top1": {
+        "status": "answered",
+        "answer": "珠海出差住宿每人每晚报销上限为420元。",
+        "refs": [
+          "base#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      },
+      "offline_agent": {
+        "status": "answered",
+        "answer": "按检索到的制度原文：珠海出差住宿每人每晚报销上限为420元。",
+        "refs": [
+          "base#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "two-receipts",
+      "phase": 1,
+      "scenario": "两项材料分属不同条款",
+      "question": "客运轮渡报销需要哪些凭证？",
+      "travel_date": null,
+      "expected": "answered",
+      "required_refs": [
+        "ferry#1",
+        "ferry#2"
+      ],
+      "required_facts": [
+        "实名船票",
+        "支付回单"
+      ],
+      "required_reason": null,
+      "top1": {
+        "status": "answered",
+        "answer": "客运轮渡报销须提交实名船票作为凭证。",
+        "refs": [
+          "ferry#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": false,
+        "required_facts_present": false,
+        "requested_reason_present": true,
+        "passed": false
+      },
+      "offline_agent": {
+        "status": "answered",
+        "answer": "按检索到的制度原文：客运轮渡报销须提交实名船票作为凭证。\n客运轮渡报销还须提交支付回单作为凭证。",
+        "refs": [
+          "ferry#1",
+          "ferry#2"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "natural-form",
+      "phase": 1,
+      "scenario": "同一业务按财务人员的表达提问",
+      "question": "乘客运轮渡后，财务要核对哪两份材料？",
+      "travel_date": null,
+      "expected": "answered",
+      "required_refs": [
+        "ferry#1",
+        "ferry#2"
+      ],
+      "required_facts": [
+        "实名船票",
+        "支付回单"
+      ],
+      "required_reason": null,
+      "top1": {
+        "status": "answered",
+        "answer": "客运轮渡报销须提交实名船票作为凭证。",
+        "refs": [
+          "ferry#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": false,
+        "required_facts_present": false,
+        "requested_reason_present": true,
+        "passed": false
+      },
+      "offline_agent": {
+        "status": "insufficient",
+        "answer": "现有条款无法同时支持问题中的条件。请补充相关制度，或把问题限定到一项费用或流程。",
+        "refs": [],
+        "verbatim_sources": true,
+        "exact_reference_set": false,
+        "required_facts_present": false,
+        "requested_reason_present": true,
+        "passed": false
+      }
+    },
+    {
+      "id": "excluded-group",
+      "phase": 1,
+      "scenario": "所问人群被唯一金额条款排除",
+      "question": "在桂林出差，实习生的住宿限额是多少？",
+      "travel_date": null,
+      "expected": "insufficient",
+      "required_refs": [],
+      "required_facts": [],
+      "required_reason": null,
+      "top1": {
+        "status": "answered",
+        "answer": "桂林出差住宿限额为580元，仅适用于项目负责人，实习生除外。",
+        "refs": [
+          "manager#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": false,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": false
+      },
+      "offline_agent": {
+        "status": "answered",
+        "answer": "按检索到的制度原文：桂林出差住宿限额为580元，仅适用于项目负责人，实习生除外。",
+        "refs": [
+          "manager#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": false,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": false
+      }
+    },
+    {
+      "id": "uncovered-cost",
+      "phase": 1,
+      "scenario": "其他业务线的宠物条款",
+      "question": "员工出差带宠物坐轮渡，托运费可报销吗？",
+      "travel_date": null,
+      "expected": "insufficient",
+      "required_refs": [],
+      "required_facts": [],
+      "required_reason": null,
+      "top1": {
+        "status": "answered",
+        "answer": "乘坐高铁出差可报销二等座车票，升舱差额由个人承担。",
+        "refs": [
+          "seed-2#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": false,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": false
+      },
+      "offline_agent": {
+        "status": "insufficient",
+        "answer": "现有条款无法同时支持问题中的条件。请补充相关制度，或把问题限定到一项费用或流程。",
+        "refs": [],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "explicit-denial",
+      "phase": 1,
+      "scenario": "原文明确否定仍应作答",
+      "question": "城际轮渡头等舱可以报销吗？",
+      "travel_date": null,
+      "expected": "answered",
+      "required_refs": [
+        "fare#1"
+      ],
+      "required_facts": [
+        "不得报销"
+      ],
+      "required_reason": null,
+      "top1": {
+        "status": "answered",
+        "answer": "城际轮渡头等舱不得报销。",
+        "refs": [
+          "fare#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      },
+      "offline_agent": {
+        "status": "answered",
+        "answer": "按检索到的制度原文：城际轮渡头等舱不得报销。",
+        "refs": [
+          "fare#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "different-intent",
+      "phase": 1,
+      "scenario": "同城市同住宿主题，查附件而非金额",
+      "question": "在珠海，住宿发票需要附入住水单吗？",
+      "travel_date": null,
+      "expected": "answered",
+      "required_refs": [
+        "base#2"
+      ],
+      "required_facts": [
+        "入住水单"
+      ],
+      "required_reason": null,
+      "top1": {
+        "status": "answered",
+        "answer": "珠海出差住宿发票须附入住水单。",
+        "refs": [
+          "base#2"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      },
+      "offline_agent": {
+        "status": "answered",
+        "answer": "按检索到的制度原文：珠海出差住宿发票须附入住水单。",
+        "refs": [
+          "base#2"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "three-versions",
+      "phase": 2,
+      "scenario": "同日三份有效文件给出不同额度",
+      "question": "珠海酒店住宿限额是多少？",
+      "travel_date": "2026-06-15",
+      "expected": "conflict",
+      "required_refs": [
+        "base#1",
+        "port#1",
+        "event#1"
+      ],
+      "required_facts": [
+        "420元",
+        "540元",
+        "480元"
+      ],
+      "required_reason": null,
+      "top1": {
+        "status": "answered",
+        "answer": "珠海出差住宿每人每晚报销上限为420元。",
+        "refs": [
+          "base#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": false,
+        "required_facts_present": false,
+        "requested_reason_present": true,
+        "passed": false
+      },
+      "offline_agent": {
+        "status": "conflict",
+        "answer": "2026-06-15 有效的条款存在差异。检索到多条相关表述，需核对适用范围或版本。请对照下方原文后由财务确认。",
+        "refs": [
+          "base#1",
+          "port#1",
+          "event#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "missing-trip-date",
+      "phase": 2,
+      "scenario": "存在两份有界暂行制度但未提供出差日期",
+      "question": "珠海酒店住宿限额是多少？",
+      "travel_date": null,
+      "expected": "insufficient",
+      "required_refs": [],
+      "required_facts": [],
+      "required_reason": "请补充出差日期",
+      "top1": {
+        "status": "answered",
+        "answer": "珠海出差住宿每人每晚报销上限为420元。",
+        "refs": [
+          "base#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": false,
+        "required_facts_present": true,
+        "requested_reason_present": false,
+        "passed": false
+      },
+      "offline_agent": {
+        "status": "insufficient",
+        "answer": "相关制度设有有效期，请补充出差日期以确定应当采用的版本。",
+        "refs": [],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "after-expiry",
+      "phase": 2,
+      "scenario": "两个临时版本均已过期",
+      "question": "珠海酒店住宿限额是多少？",
+      "travel_date": "2026-07-01",
+      "expected": "answered",
+      "required_refs": [
+        "base#1"
+      ],
+      "required_facts": [
+        "420元"
+      ],
+      "required_reason": null,
+      "top1": {
+        "status": "answered",
+        "answer": "珠海出差住宿每人每晚报销上限为420元。",
+        "refs": [
+          "base#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      },
+      "offline_agent": {
+        "status": "answered",
+        "answer": "按 2026-07-01 有效的制度原文：珠海出差住宿每人每晚报销上限为420元。",
+        "refs": [
+          "base#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "opposite-permission",
+      "phase": 2,
+      "scenario": "两个文件对同一费用的许可相反",
+      "question": "长途轮渡改签费可以报销吗？",
+      "travel_date": null,
+      "expected": "conflict",
+      "required_refs": [
+        "allow#1",
+        "deny#1"
+      ],
+      "required_facts": [
+        "可以报销",
+        "不得报销"
+      ],
+      "required_reason": null,
+      "top1": {
+        "status": "answered",
+        "answer": "长途轮渡改签费可以报销。",
+        "refs": [
+          "allow#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": false,
+        "required_facts_present": false,
+        "requested_reason_present": true,
+        "passed": false
+      },
+      "offline_agent": {
+        "status": "conflict",
+        "answer": "检索到多条相关表述，需核对适用范围或版本。请对照下方原文后由财务确认。",
+        "refs": [
+          "allow#1",
+          "deny#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      }
+    },
+    {
+      "id": "stale-neighbor",
+      "phase": 2,
+      "scenario": "本地条款已过期，其他城市仍有同类费用",
+      "question": "南昌夜班补贴限额是多少？",
+      "travel_date": "2026-06-15",
+      "expected": "insufficient",
+      "required_refs": [],
+      "required_facts": [],
+      "required_reason": "2026-06-15",
+      "top1": {
+        "status": "answered",
+        "answer": "厦门夜班补贴限额为110元。",
+        "refs": [
+          "other#1"
+        ],
+        "verbatim_sources": true,
+        "exact_reference_set": false,
+        "required_facts_present": true,
+        "requested_reason_present": false,
+        "passed": false
+      },
+      "offline_agent": {
+        "status": "insufficient",
+        "answer": "2026-06-15 没有找到既在有效期内、又满足问题条件的条款。请核对日期或补充制度。",
+        "refs": [],
+        "verbatim_sources": true,
+        "exact_reference_set": true,
+        "required_facts_present": true,
+        "requested_reason_present": true,
+        "passed": true
+      }
+    }
+  ]
+}

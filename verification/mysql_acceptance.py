@@ -6,13 +6,16 @@ import secrets
 import subprocess
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from acceptance import recon
 from runtime import free_port
 
 
-def verify(bin_dir, legacy_jar=None):
+@contextmanager
+def private_mysql(bin_dir):
+    """Yield the temp folder, JDBC environment and a query function for this disposable server."""
     suffix = ".exe" if os.name == "nt" else ""
     server = (bin_dir / ("mysqld" + suffix)).resolve(strict=True)
     admin = (bin_dir / ("mysqladmin" + suffix)).resolve(strict=True)
@@ -55,14 +58,24 @@ def verify(bin_dir, legacy_jar=None):
             else:
                 raise TimeoutError("MySQL 8.4 readiness timed out")
             init.unlink()
-            recon(temp, {
+            env = {
                 "SPRING_PROFILES_ACTIVE": "mysql",
                 "SPRING_DATASOURCE_URL": f"jdbc:mysql://127.0.0.1:{port}/recon_acceptance?"
                                          "sslMode=DISABLED&allowPublicKeyRetrieval=true&connectionTimeZone=UTC&"
                                          "forceConnectionTimeZoneToSession=true",
                 "SPRING_DATASOURCE_USERNAME": "desk", "SPRING_DATASOURCE_PASSWORD": password,
-            }, legacy_jar=legacy_jar)
-            print("PASS MySQL: private instance, InnoDB-backed HTTP flow and app restart")
+            }
+
+            def query(sql):
+                mysql = server.parent / ("mysql" + suffix)
+                args = [mysql.name, "--no-defaults", "--protocol=tcp", "--host=127.0.0.1", f"--port={port}",
+                        "--user=desk", "--database=recon_acceptance", "--batch", "--skip-column-names",
+                        "--execute", sql]
+                result = subprocess.run(args, executable=str(mysql), cwd=str(mysql.parent),
+                    env={**os.environ, "MYSQL_PWD": password}, capture_output=True, text=True, check=True, timeout=20)
+                return result.stdout.strip()
+
+            yield temp, env, query
         finally:
             if process.poll() is None:
                 try:
@@ -72,6 +85,12 @@ def verify(bin_dir, legacy_jar=None):
                 except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
                     process.terminate()
                     process.wait(timeout=15)
+
+
+def verify(bin_dir, legacy_jar=None):
+    with private_mysql(bin_dir) as (temp, env, _):
+        recon(temp, env, legacy_jar=legacy_jar)
+        print("PASS MySQL: private instance, InnoDB-backed HTTP flow and app restart")
 
 
 if __name__ == "__main__":

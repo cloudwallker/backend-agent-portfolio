@@ -2,20 +2,23 @@
 
 [English](README.md) · 中文
 
-对账工作台管理订单与银行流水差异，支持带身份归属的事务审批。政策证据台按出差日期检索原始条款，记录 Agent 的工具调用与裁决依据。
+三个可独立运行的全栈项目，分别处理订单与流水核对、差旅政策核证和物流履约分析。每个项目都附带浏览器界面、持久化数据库、合成样例和复测脚本。[三个项目的量化指标](parcel-warehouse/docs/三个项目量化指标.md) · [岗位调研与演示导航](parcel-warehouse/docs/求职方向与演示.md)
 
 ![对账工作台](verification/previews/recon-desk.png)
 
 ![政策证据台](verification/previews/policy-atlas.png)
 
+![物流履约数仓的站点分析](parcel-warehouse/verification/previews/analytics.png)
+
 | 方向 | 项目 | 可以现场验证的问题 |
 | --- | --- | --- |
 | Java 业务后端、平台开发 | [衡账 · Recon Desk](recon-desk/README.md) · Spring Boot、JDBC、MySQL 8.4、原生 JavaScript | 两名复核员对同一笔差异同时点确认，谁的审批生效？另一人重试能否改变署名？ |
 | Python 全栈、Agent 应用开发 | [Policy Atlas · 政策证据台](policy-atlas/README.md) · Flask、SQLite、中文检索、工具调用、原生 JavaScript | 同城出差跨越制度换版日时，Agent 会引用哪一版？新增重叠条款后能否回放当时的原文？ |
+| 数据开发、BI、数据平台 | [物流履约数仓](parcel-warehouse/README.md) · Flask、SQLite、SQL、原生 JavaScript | 一批签收延迟入仓，哪些历史分区需要修订？进程重启后重新提交该批，会产生几次入库？ |
 
 ## 在本机启动
 
-在本目录打开两个 PowerShell 窗口，各运行一行。服务以前台方式运行，按 Ctrl+C 退出。
+在本目录选择一个项目运行。要同时演示多个项目，可分别打开 PowerShell 窗口，按 Ctrl+C 退出服务。
 
 ```powershell
 .\Start-Demo.ps1 recon
@@ -25,7 +28,11 @@
 .\Start-Demo.ps1 policy
 ```
 
-打开[对账工作台](http://127.0.0.1:8311)或[政策证据台](http://127.0.0.1:8762)。可用 `-Port` 改端口。两者默认在本机运行。对账项目首次启动会生成 H2 文件库；政策项目默认使用离线规划和 SQLite，内置三份虚构制度。
+```powershell
+.\Start-Demo.ps1 parcel
+```
+
+打开[对账工作台](http://127.0.0.1:8311)、[政策证据台](http://127.0.0.1:8762)或[物流履约运营台](http://127.0.0.1:8764)。可用 `-Port` 改端口。对账项目首次启动生成 H2 文件库，政策项目内置三份虚构制度，物流项目内置四天的包裹扫描记录。
 
 如需在另一台电脑演示，对账项目需要 JDK 17+，从源码打包需要 Maven 3.9；政策项目需要 Python 3.9+ 和 Flask，依赖见子目录的 `requirements.txt`。MySQL 数据源与可选模型服务的环境变量见各自 README。
 
@@ -36,6 +43,12 @@
 **政策。** 在制度库分别导入两条苏州住宿限额。十月版为 480 元，有效期到 10 月 31 日；十一月版为 530 元，从 11 月 2 日生效。用同一问题查询 10 月 31 日、11 月 1 日、11 月 2 日，依次查看旧条款、依据不足、新条款。再导入有效期重叠且金额不同的制度，重查会提示冲突，历史记录仍保留首次查询的原文与工具轨迹。[实际页面](verification/previews/policy-atlas.png)
 
 ## 复现关键结果
+
+| 合成业务样本 | 实测结果 |
+| --- | --- |
+| 衡账，10,000 个对账组 | 9,000 组自动匹配，1,000 组转人工复核，其中 250 组等额拆分到账被净额比对漏掉。[计数结果](verification/results/recon_metrics.json) |
+| 政策证据台，12 个审单情境 | 同一套语料与日期过滤下，首条检索通过 4/12，离线 Agent 通过 10/12。报告保留两项失败及逐题证据。[审单评测](policy-atlas/metrics.json) |
+| 物流数仓，90 个发运日 | 20,520 条扫描中补入 36 条历史签收，仅修订 3 个分区，10,800 件包裹事实与独立全量重建一致。[逐轮结果](parcel-warehouse/verification/results/warehouse_metrics.json) |
 
 | 验收 | 可观察结果 | 复现入口 |
 | --- | --- | --- |

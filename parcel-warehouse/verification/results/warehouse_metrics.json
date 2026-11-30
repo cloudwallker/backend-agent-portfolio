@@ -1,0 +1,266 @@
+{
+  "started_at_utc": "2026-11-30T15:09:03+00:00",
+  "environment": {
+    "os": "Windows",
+    "os_version": "10.0.26200",
+    "arch": "",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "logical_cpus": 20,
+    "python": "3.9.25",
+    "flask": "3.1.2",
+    "sqlite": "3.51.0",
+    "source_sha256": {
+      "warehouse.py": "acdd33c9233efb3f5946c509df44b2277207c97379748d2e53b8c4e86356a1ee",
+      "schema.sql": "b88cda4e792cd1cb5b7249e5646703afed3bf1d960870fbd519c8344ffd3f00b",
+      "app.py": "989c5caa8b594d754f5b67ed52d87179be3cd4534d2f8c52d074f5a205acc3a0",
+      "verification/acceptance.py": "72cfcecaaac473ccfbb5166b52d0c2c4af6cdd8e3db33dd170720e1ffe0bfcfe",
+      "verification/bench_warehouse.py": "cfb880c0564234b21f7b966033e33b31640af41d477ea1adc4cee726d5cee621"
+    }
+  },
+  "method": {
+    "batch_max_rows": 3000,
+    "days": [
+      30,
+      90
+    ],
+    "warmup_pairs_per_scale": 1,
+    "measured_pairs_per_scale": 5,
+    "transport": "serial loopback HTTP POST /api/imports",
+    "timed": "JSON encode, loopback HTTP, CSV parsing, SQLite transactions and decoded responses",
+    "excluded": "CSV generation, service/schema startup, incremental preload, verification and replays",
+    "cache": "fresh files for each pair; operating system page cache not flushed"
+  },
+  "scales": [
+    {
+      "business_days": 30,
+      "parcels": 3600,
+      "events": 6840,
+      "full_import_batches": 3,
+      "preload_batches": 3,
+      "held_deliveries": 12,
+      "partitions_revised": [
+        "2026-08-09"
+      ],
+      "per_day_oracle": {
+        "shipped": 120,
+        "delivered": 108,
+        "eligible": 108,
+        "on_time": 72,
+        "late": 36,
+        "in_transit": 12,
+        "on_time_rate": 66.67
+      },
+      "before_patch_each_affected_day": {
+        "shipped": 120,
+        "delivered": 96,
+        "eligible": 96,
+        "on_time": 60,
+        "late": 36,
+        "in_transit": 24,
+        "on_time_rate": 62.5
+      },
+      "verified_each_round": {
+        "scan_rows_equal": 6840,
+        "parcel_facts_equal": 3600,
+        "days_matching_oracle_and_rebuild": 30,
+        "metrics_per_day": [
+          "shipped",
+          "delivered",
+          "eligible",
+          "on_time",
+          "late",
+          "in_transit",
+          "on_time_rate"
+        ]
+      },
+      "replay_effects_each_round": {
+        "renamed_same_bytes": {
+          "http_status": 200,
+          "original_batch_id_reused": true,
+          "delta": {
+            "import_batch": 0,
+            "scan_event": 0,
+            "parcel_fact": 0,
+            "partition_change": 0,
+            "quarantine": 0,
+            "duplicate_rows": 0
+          }
+        },
+        "reversed_rows": {
+          "http_status": 201,
+          "original_batch_id_reused": false,
+          "delta": {
+            "import_batch": 1,
+            "scan_event": 0,
+            "parcel_fact": 0,
+            "partition_change": 0,
+            "quarantine": 0,
+            "duplicate_rows": 12
+          }
+        }
+      },
+      "sqlite_journal_mode": "wal",
+      "rounds": [
+        {
+          "round": 1,
+          "order": "backfill_then_full",
+          "backfill_ms": 14.098,
+          "full_import_ms": 381.688
+        },
+        {
+          "round": 2,
+          "order": "full_then_backfill",
+          "backfill_ms": 24.396,
+          "full_import_ms": 333.538
+        },
+        {
+          "round": 3,
+          "order": "backfill_then_full",
+          "backfill_ms": 13.55,
+          "full_import_ms": 328.74
+        },
+        {
+          "round": 4,
+          "order": "full_then_backfill",
+          "backfill_ms": 23.92,
+          "full_import_ms": 389.146
+        },
+        {
+          "round": 5,
+          "order": "backfill_then_full",
+          "backfill_ms": 14.441,
+          "full_import_ms": 351.821
+        }
+      ],
+      "summary": {
+        "backfill_ms": {
+          "min": 13.55,
+          "median": 14.441,
+          "max": 24.396
+        },
+        "full_import_ms": {
+          "min": 328.74,
+          "median": 351.821,
+          "max": 389.146
+        }
+      }
+    },
+    {
+      "business_days": 90,
+      "parcels": 10800,
+      "events": 20520,
+      "full_import_batches": 7,
+      "preload_batches": 7,
+      "held_deliveries": 36,
+      "partitions_revised": [
+        "2026-08-09",
+        "2026-09-08",
+        "2026-10-08"
+      ],
+      "per_day_oracle": {
+        "shipped": 120,
+        "delivered": 108,
+        "eligible": 108,
+        "on_time": 72,
+        "late": 36,
+        "in_transit": 12,
+        "on_time_rate": 66.67
+      },
+      "before_patch_each_affected_day": {
+        "shipped": 120,
+        "delivered": 96,
+        "eligible": 96,
+        "on_time": 60,
+        "late": 36,
+        "in_transit": 24,
+        "on_time_rate": 62.5
+      },
+      "verified_each_round": {
+        "scan_rows_equal": 20520,
+        "parcel_facts_equal": 10800,
+        "days_matching_oracle_and_rebuild": 90,
+        "metrics_per_day": [
+          "shipped",
+          "delivered",
+          "eligible",
+          "on_time",
+          "late",
+          "in_transit",
+          "on_time_rate"
+        ]
+      },
+      "replay_effects_each_round": {
+        "renamed_same_bytes": {
+          "http_status": 200,
+          "original_batch_id_reused": true,
+          "delta": {
+            "import_batch": 0,
+            "scan_event": 0,
+            "parcel_fact": 0,
+            "partition_change": 0,
+            "quarantine": 0,
+            "duplicate_rows": 0
+          }
+        },
+        "reversed_rows": {
+          "http_status": 201,
+          "original_batch_id_reused": false,
+          "delta": {
+            "import_batch": 1,
+            "scan_event": 0,
+            "parcel_fact": 0,
+            "partition_change": 0,
+            "quarantine": 0,
+            "duplicate_rows": 36
+          }
+        }
+      },
+      "sqlite_journal_mode": "wal",
+      "rounds": [
+        {
+          "round": 1,
+          "order": "backfill_then_full",
+          "backfill_ms": 48.992,
+          "full_import_ms": 1105.688
+        },
+        {
+          "round": 2,
+          "order": "full_then_backfill",
+          "backfill_ms": 50.062,
+          "full_import_ms": 1057.454
+        },
+        {
+          "round": 3,
+          "order": "backfill_then_full",
+          "backfill_ms": 50.074,
+          "full_import_ms": 1022.441
+        },
+        {
+          "round": 4,
+          "order": "full_then_backfill",
+          "backfill_ms": 35.124,
+          "full_import_ms": 1038.539
+        },
+        {
+          "round": 5,
+          "order": "backfill_then_full",
+          "backfill_ms": 27.197,
+          "full_import_ms": 1095.464
+        }
+      ],
+      "summary": {
+        "backfill_ms": {
+          "min": 27.197,
+          "median": 48.992,
+          "max": 50.074
+        },
+        "full_import_ms": {
+          "min": 1022.441,
+          "median": 1057.454,
+          "max": 1105.688
+        }
+      }
+    }
+  ],
+  "finished_at_utc": "2026-11-30T15:09:39+00:00"
+}
