@@ -1,0 +1,54 @@
+{
+  "answer": "按检索到的制度原文：北京出差住宿每人每晚报销上限为650元，按实际发生额报销。",
+  "citations": [
+    {
+      "document_id": 1,
+      "id": 1,
+      "ordinal": 1,
+      "text": "北京出差住宿每人每晚报销上限为650元，按实际发生额报销。",
+      "title": "国内差旅报销办法 · 住宿"
+    }
+  ],
+  "created": "2026-11-30T13:05:30.374158+00:00",
+  "elapsed_ms": 4208,
+  "id": "b6f196ee617444d1ad1450c86324202d",
+  "mode": "model",
+  "planner": {
+    "model": "qwen3:0.6b",
+    "protocol": "ollama"
+  },
+  "question": "北京出差住宿每晚能报销多少钱？",
+  "status": "answered",
+  "trace": [
+    {
+      "arguments": {
+        "query": "北京出差住宿每晚报销额度"
+      },
+      "elapsed_ms": 355,
+      "observation": "匹配 7 个候选条款",
+      "step": 1,
+      "tool": "search_policy"
+    },
+    {
+      "arguments": {},
+      "elapsed_ms": 3557,
+      "observation": "读取条款 #1、#2、#3、#4、#6、#7、#8",
+      "step": 2,
+      "tool": "read_sources"
+    },
+    {
+      "arguments": {},
+      "elapsed_ms": 144,
+      "observation": "核证结果 answered，引用 1 条",
+      "step": 3,
+      "tool": "compare_evidence"
+    },
+    {
+      "arguments": {},
+      "elapsed_ms": 152,
+      "observation": "提交结论与原文快照",
+      "step": 4,
+      "tool": "finish"
+    }
+  ]
+}

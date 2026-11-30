@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>衡账 · 对账工作台</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+<aside><a class="brand" href="/"><i class="mark" aria-hidden="true">≡</i><span>衡账<small>RECON DESK</small></span></a>
+<div class="nav-label">结算管理</div><div class="nav-active">▤　对账工作台</div>
+<div class="side-foot"><span class="lamp"></span> 本地工作区<br><small>CNY · 人民币结算</small></div></aside>
+<main><header><span>结算管理　/　对账工作台</span><span class="unit">CNY</span></header>
+<section class="page-top"><div><h1>对账工作台</h1><p>核对订单与银行流水，跟进每一笔结算差异。</p></div><button id="importBtn" class="primary">＋ 导入批次</button></section>
+<section class="identity-bar" aria-label="审批身份"><div><b id="identityStatus" aria-live="polite">读取审批身份…</b><small>身份用于确认差异和转交调查。批次导入、核账和查看对本机使用者开放。</small></div><button id="identityBtn" hidden>启用审批身份</button></section>
+<div id="error" role="alert" hidden></div>
+<section class="batch-bar"><label for="batchList">结算批次</label><select id="batchList"></select><span id="stage" class="tag">加载中</span><button id="runBtn" hidden>开始核账</button></section>
+<section class="metrics" aria-label="批次概览">
+<article><label>订单应收</label><strong id="expected">—</strong><small id="orders">—</small></article>
+<article><label>银行实收</label><strong id="received">—</strong><small id="payments">—</small></article>
+<article><label>收支净差额</label><strong id="difference">—</strong><small>银行实收减订单应收</small></article>
+<article><label>待人工复核</label><strong id="open">—</strong><small id="issueCount">—</small></article></section>
+<section class="card"><div class="card-head"><h2>核账明细</h2><div class="filters" aria-label="明细筛选"><button data-filter="all" aria-pressed="true">全部</button><button data-filter="open" aria-pressed="false">待复核</button><button data-filter="closed" aria-pressed="false">已处理</button></div></div>
+<div class="table-wrap"><table><thead><tr><th>订单编号</th><th>核账结果</th><th class="num">应收 / 元</th><th class="num">实收 / 元</th><th>处理进度</th><th></th></tr></thead><tbody id="rows"></tbody></table></div><p id="empty">读取中…</p></section>
+<section class="card trace"><div class="card-head"><h2>任务轨迹</h2><small>按执行顺序</small></div><ol id="trace"></ol></section></main>
+<dialog id="importDialog"><form id="importForm"><div class="dialog-head"><h2>导入结算批次</h2><button type="button" class="close" aria-label="关闭">×</button></div>
+<label>批次名称<input id="batchName" maxlength="100" required placeholder="例如：门店周结"></label>
+<label>订单清单 <small>每行：订单号,金额（分）</small><textarea id="orderInput" rows="4" spellcheck="false" placeholder="SO-101,12500"></textarea></label>
+<label>银行流水 <small>每行：流水号,订单号,金额（分）</small><textarea id="payInput" rows="4" spellcheck="false" placeholder="BN-001,SO-101,12500"></textarea></label>
+<p class="form-error" id="importError" role="alert"></p>
+<div class="actions"><button type="button" id="example">载入示例</button><button class="primary" type="submit">提交批次</button></div></form></dialog>
+<dialog id="authDialog"><form id="authForm" autocomplete="off"><div class="dialog-head"><h2>启用审批身份</h2><button type="button" class="close" aria-label="关闭">×</button></div>
+<label>个人审批令牌<input id="tokenInput" type="password" autocomplete="off" spellcheck="false" maxlength="256" required></label><p>验证后，审批记录将显示该令牌对应的姓名。刷新页面或退出身份后需重新验证。</p>
+<p id="authError" role="alert" class="form-error"></p><div class="actions"><button type="submit" class="primary" id="authSubmit">验证身份</button></div></form></dialog>
+<dialog id="reviewDialog"><div class="dialog-head"><h2 id="reviewTitle">流水详情</h2><button type="button" class="close" aria-label="关闭">×</button></div><p id="reviewIdentity"></p>
+<p id="reviewSummary"></p><div id="evidence"></div><form id="reviewForm"><label>处理意见<textarea id="note" rows="3" maxlength="500" required placeholder="记录复核依据"></textarea></label><div class="actions"><button name="action" value="ESCALATE">转交调查</button><button name="action" value="APPROVE" class="primary">确认差异</button></div></form>
+<p id="reviewError" class="form-error" role="alert"></p></dialog>
+</body></html>

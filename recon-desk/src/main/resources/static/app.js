@@ -1,0 +1,222 @@
+const $ = id => document.getElementById(id);
+const states = {QUEUED:"已排队",MATCHED:"已比对",REVIEW:"生成复核单",DONE:"核账完成",FAILED:"任务失败"};
+const kinds = {MATCH:"一致",ORPHAN:"无对应订单",MISSING:"缺少流水",MULTIPLE:"多笔入账",AMOUNT:"金额不符"};
+const decisions = {OPEN:"待复核",APPROVE:"已确认",ESCALATE:"已转交"};
+const currency = new Intl.NumberFormat("zh-CN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const money = cents => currency.format(cents / 100);
+let detail, selected, filter="all", timer, revision=0, reviewing, pendingImport;
+let identity, activeToken;
+function setIdentity(current, token) {
+  identity=current;
+  activeToken=token;
+  $("identityStatus").textContent=current.canApprove ? "审批身份 · "+current.reviewer : "审批身份 · 访客";
+  $("identityBtn").hidden=current.mode==="DEMO";
+  $("identityBtn").textContent=current.canApprove ? "退出身份" : "启用审批身份";
+  if (reviewing) showReviewIdentity(reviewing);
+}
+function showReviewIdentity(entry) {
+  const open=entry.decision==="OPEN";
+  $("reviewForm").hidden=!open || !identity?.canApprove;
+  let message="";
+  if (open) {
+    message=identity?.canApprove ? "将以「"+identity.reviewer+"」身份审批" : "请先启用审批身份，再处理差异。";
+  } else if (entry.issueId) {
+    message="复核人 · "+(entry.reviewedBy || "历史记录，身份未知");
+  }
+  $("reviewIdentity").textContent=message;
+}
+$("identityBtn").onclick=()=>{
+  if (activeToken) {
+    setIdentity({mode:"TOKEN",reviewer:null,canApprove:false},null);
+    return;
+  }
+  $("authError").textContent="";
+  $("authDialog").showModal();
+};
+$("authDialog").onclose=()=>$("authForm").reset();
+$("authForm").onsubmit=async e=>{
+  e.preventDefault();
+  const token=$("tokenInput").value;
+  $("tokenInput").value="";
+  $("authSubmit").disabled=true;
+  try {
+    const current=await api("reviewer",{headers:{Authorization:"Bearer "+token},cache:"no-store",redirect:"error"});
+    if (!$("authDialog").open) return;
+    setIdentity(current,token);
+    $("authDialog").close();
+  } catch(error) {
+    $("authError").textContent=error.message;
+  } finally {
+    $("authSubmit").disabled=false;
+  }
+};
+function node(tag,text,cls) {
+  const el=document.createElement(tag);
+  el.textContent=text;
+  if (cls) el.className=cls;
+  return el;
+}
+async function api(path,options) {
+  const r=await fetch("/api/"+path, options);
+  if (!r.ok) {
+    const error=await r.json().catch(()=>({}));
+    const failure=new Error(error.message || "请求失败（"+r.status+"）");
+    failure.status=r.status;
+    throw failure;
+  }
+  return r.status===204 ? null : r.json();
+}
+function send(body,key) {
+  const headers={"Content-Type":"application/json"};
+  if (key) headers["Idempotency-Key"]=key;
+  return {method:"POST",headers,body:JSON.stringify(body)};
+}
+function showError(error) {
+  $("error").hidden=!error;
+  $("error").textContent=error ? error.message : "";
+}
+async function list(preferred) {
+  const batches=await api("batches");
+  const sel=$("batchList");
+  sel.replaceChildren(...batches.map(b=>new Option(b.name,b.id)));
+  selected=batches.find(b=>b.id===preferred)?.id || batches[0]?.id;
+  if (!selected) {
+    $("stage").textContent="暂无批次";
+    $("empty").textContent="导入第一组订单与银行流水即可开始。";
+    return;
+  }
+  sel.value=selected;
+  history.replaceState(null,"","#"+selected);
+  await refresh();
+}
+async function refresh() {
+  clearTimeout(timer);
+  const version=++revision;
+  try {
+    const data=await api("batches/"+selected);
+    if (version!==revision) return;
+    detail=data;
+    showError(null);
+    render();
+    if (data.run && !["DONE","FAILED"].includes(data.run.stage)) timer=setTimeout(refresh,450);
+  } catch(error) {
+    if (version===revision) {showError(error);timer=setTimeout(refresh,2500);}
+  }
+}
+function render() {
+  const {batch,run,entries,trace}=detail;
+  $("stage").textContent=states[run?.stage] || "待核账";
+  $("runBtn").hidden=!!run;
+  $("orders").textContent=batch.orderCount+" 笔订单";
+  $("payments").textContent=batch.paymentCount+" 条流水";
+  const sums=entries.reduce((a,e)=>[a[0]+e.expectedCents,a[1]+e.receivedCents],[0,0]);
+  [$("expected"),$("received"),$("difference")].forEach((el,i)=>{
+    el.textContent=entries.length ? "¥"+money([sums[0],sums[1],sums[1]-sums[0]][i]) : "—";
+  });
+  $("open").textContent=run?.stage==="DONE" ? entries.filter(e=>e.decision==="OPEN").length : "—";
+  $("issueCount").textContent="共 "+entries.filter(e=>e.issueId).length+" 张复核单";
+  const visible=entries.filter(e=>filter==="all" || (filter==="open" ? e.decision==="OPEN" : e.decision && e.decision!=="OPEN"));
+  $("rows").replaceChildren(...visible.map(e=>{
+    const row=document.createElement("tr");
+    const result=document.createElement("td");
+    result.append(node("span",kinds[e.kind],e.kind==="MATCH" ? "tag" : "tag warn"));
+    const action=document.createElement("td");
+    const link=node("button",e.decision==="OPEN" ? "复核" : "查看");
+    link.onclick=()=>openCase(e);
+    action.append(link);
+    row.append(node("td",e.orderRef),result,node("td",money(e.expectedCents),"num"),node("td",money(e.receivedCents),"num"),
+      node("td",decisions[e.decision] || "—","muted"),action);
+    return row;
+  }));
+  $("empty").hidden=visible.length>0;
+  $("empty").textContent=run ? (run.stage==="DONE" ? "此筛选下暂无明细。" : "等待任务生成结果…") : "订单与流水已导入。点击「开始核账」生成明细。";
+  if (run?.stage==="FAILED") $("empty").textContent="任务已停止，请查看任务轨迹及服务日志。";
+  $("trace").replaceChildren(...trace.map(ev=>{
+    const li=document.createElement("li");
+    li.append(node("time",new Date(ev.at).toLocaleTimeString("zh-CN",{hour12:false})),node("b",ev.tool),node("span",ev.detail));
+    return li;
+  }));
+}
+$("batchList").onchange=()=>{
+  selected=$("batchList").value;
+  history.replaceState(null,"","#"+selected);
+  refresh();
+};
+document.querySelectorAll("[data-filter]").forEach(btn=>btn.onclick=()=>{
+  filter=btn.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
+  if (detail) render();
+});
+$("runBtn").onclick=async e=>{
+  const btn=e.currentTarget;btn.disabled=true;
+  try {await api("batches/"+selected+"/runs",{method:"POST"});await refresh();}
+  catch(error){showError(error);} finally{btn.disabled=false;}
+};
+document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+$("importBtn").onclick=()=>{
+  $("importError").textContent="";
+  $("importDialog").showModal();
+};
+$("example").onclick=()=>{
+  $("batchName").value="华东门店 · 日终结算";
+  $("orderInput").value="SO-101,12500\nSO-102,8600\nSO-103,30000";
+  $("payInput").value="BN-001,SO-101,12500\nBN-002,SO-102,8300\nBN-003,SO-109,5000";
+};
+function parseLines(raw,bank) {
+  return raw.split(/\r?\n/).map(s=>s.trim()).filter(Boolean).map((line,index)=>{
+    const parts=line.split(",").map(s=>s.trim());
+    const cents=parts.at(-1);
+    if(parts.length!==(bank ? 3 : 2) || !/^[0-9]+$/.test(cents) || !Number.isSafeInteger(Number(cents)))
+      throw new Error((bank ? "流水" : "订单")+"第 "+(index+1)+" 行格式有误");
+    const item={orderRef:parts.at(-2),amountCents:Number(cents)};
+    if(bank) item.bankRef=parts[0];
+    return item;
+  });
+}
+$("importForm").onsubmit=async e=>{
+  e.preventDefault();
+  const btn=e.submitter;btn.disabled=true;
+  try {
+    const body={name:$("batchName").value.trim(),orders:parseLines($("orderInput").value,false),
+      payments:parseLines($("payInput").value,true)};
+    const signature=JSON.stringify(body);
+    if(pendingImport?.signature!==signature) pendingImport={signature,key:crypto.randomUUID()};
+    const batch=await api("batches",send(body,pendingImport.key));
+    await list(batch.id);
+    $("importDialog").close();$("importForm").reset();pendingImport=null;
+  } catch(error){$("importError").textContent=error.message;} finally{btn.disabled=false;}
+};
+async function openCase(e) {
+  reviewing=e;
+  $("reviewTitle").textContent=e.orderRef+" · "+kinds[e.kind];
+  $("reviewSummary").textContent="订单应收 ¥"+money(e.expectedCents)+"　银行实收 ¥"+money(e.receivedCents);
+  $("evidence").textContent="读取银行流水…";
+  showReviewIdentity(e);
+  $("reviewError").textContent="";$("note").value="";
+  $("reviewDialog").showModal();
+  try {
+    const items=await api("batches/"+selected+"/payments?orderRef="+encodeURIComponent(e.orderRef));
+    if(reviewing!==e)return;
+    const evidence=items.map(p=>{const line=node("p","");line.append(node("span",p.bankRef),node("span","¥"+money(p.amountCents)));return line;});
+    $("evidence").replaceChildren(...evidence);
+    if(!items.length) $("evidence").append(node("p","该订单没有银行流水"));
+    if(e.note) $("evidence").append(node("p",decisions[e.decision]+" · "+e.note));
+  }catch(error){if(reviewing===e) $("reviewError").textContent=error.message;}
+}
+$("reviewForm").onsubmit=async e=>{
+  e.preventDefault();
+  const buttons=[...$("reviewForm").querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);
+  try {
+    const request=send({action:e.submitter.value,note:$("note").value.trim()});
+    if (activeToken) request.headers.Authorization="Bearer "+activeToken;
+    request.redirect="error";
+    await api("issues/"+reviewing.issueId+"/decision",request);
+    $("reviewDialog").close();await refresh();
+  }catch(error){
+    if (error.status===401) setIdentity({mode:"TOKEN",reviewer:null,canApprove:false},null);
+    $("reviewError").textContent=error.message;
+  }finally{buttons.forEach(b=>b.disabled=false);}
+};
+api("reviewer",{cache:"no-store"}).then(current=>setIdentity(current,null)).catch(showError);
+list(location.hash.slice(1)).catch(showError);
+

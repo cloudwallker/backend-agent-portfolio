@@ -1,0 +1,156 @@
+package dev.recondesk;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.recondesk.Models.*;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.security.MessageDigest;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.regex.Pattern;
+
+@Service
+public class Ledger {
+    private final JdbcTemplate db;
+    private final TransactionTemplate tx;
+    private final ObjectMapper json;
+    private static final Pattern REF = Pattern.compile("[A-Za-z0-9._:/-]{1,64}");
+    private static final String BATCH_SELECT = """
+        SELECT b.id,b.batch_name,b.created_at,
+          (SELECT COUNT(*) FROM order_lines WHERE batch_id=b.id) order_count,
+          (SELECT COUNT(*) FROM payment_lines WHERE batch_id=b.id) payment_count FROM batches b
+        """;
+
+    Ledger(JdbcTemplate db, TransactionTemplate tx, ObjectMapper json) {
+        this.db = db;
+        this.tx = tx;
+        this.json = json;
+    }
+
+    static ResponseStatusException bad(String message) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, message); }
+    static ResponseStatusException missing() { return new ResponseStatusException(HttpStatus.NOT_FOUND, "记录不存在"); }
+    static ResponseStatusException conflict(String message) { return new ResponseStatusException(HttpStatus.CONFLICT, message); }
+    static String uuid() { return UUID.randomUUID().toString(); }
+
+    private String digest(Import data) {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(data))); }
+        catch (Exception e) { throw new IllegalStateException("无法计算批次摘要", e); }
+    }
+
+    private void checkLine(String ref, Long cents) {
+        if (ref == null || !REF.matcher(ref).matches()) throw bad("编号须为 1 至 64 个英文、数字或 ._:/- 字符");
+        if (cents == null || cents <= 0 || cents > 999_999_999_999L) throw bad("金额须为正整数分，且不超过 999999999999 分");
+    }
+
+    public Id create(String key, Import data) {
+        if (key == null || !key.matches("[A-Za-z0-9._:-]{1,100}")) throw bad("缺少有效的 Idempotency-Key");
+        if (data == null || data.name() == null || data.name().isBlank() || data.name().length() > 100)
+            throw bad("批次名称须为 1 至 100 个字符");
+        if (data.orders() == null || data.payments() == null ||
+            data.orders().size() + data.payments().size() == 0 || data.orders().size() + data.payments().size() > 2000)
+            throw bad("订单与流水总数须在 1 至 2000 条之间");
+        Set<String> orders = new HashSet<>();
+        Set<String> payments = new HashSet<>();
+        for (Order row : data.orders()) {
+            if (row == null) throw bad("订单行为空");
+            checkLine(row.orderRef(), row.amountCents());
+            if (!orders.add(row.orderRef())) throw bad("订单号重复");
+        }
+        for (Payment row : data.payments()) {
+            if (row == null) throw bad("流水行为空");
+            checkLine(row.orderRef(), row.amountCents());
+            if (row.bankRef() == null || !REF.matcher(row.bankRef()).matches()) throw bad("银行流水号无效");
+            if (!payments.add(row.bankRef())) throw bad("银行流水号重复");
+        }
+        String hash = digest(data);
+        String id = uuid();
+        try {
+            tx.executeWithoutResult(s -> {
+                db.update("INSERT INTO batches(id,batch_name,request_key,payload_hash) VALUES(?,?,?,?)", id, data.name().trim(), key, hash);
+                db.batchUpdate("INSERT INTO order_lines(batch_id,order_ref,cents) VALUES(?,?,?)", data.orders(), 250,
+                    (ps,r) -> { ps.setString(1,id); ps.setString(2,r.orderRef()); ps.setLong(3,r.amountCents()); });
+                db.batchUpdate("INSERT INTO payment_lines(batch_id,bank_ref,order_ref,cents) VALUES(?,?,?,?)", data.payments(), 250,
+                    (ps,r) -> { ps.setString(1,id); ps.setString(2,r.bankRef()); ps.setString(3,r.orderRef()); ps.setLong(4,r.amountCents()); });
+                log(id, "import_batch", "已保存 " + orders.size() + " 笔订单与 " + payments.size() + " 条银行流水");
+            });
+        } catch (DuplicateKeyException race) {
+            return db.query("SELECT id,payload_hash FROM batches WHERE request_key=?", rs -> {
+                if (!rs.next()) throw race;
+                if (!hash.equals(rs.getString(2))) throw conflict("此幂等键已用于其他内容");
+                return new Id(rs.getString(1));
+            }, key);
+        }
+        return new Id(id);
+    }
+
+    private List<Batch> readBatches(String suffix, Object... args) {
+        return db.query(BATCH_SELECT + suffix, (rs,i) -> new Batch(rs.getString(1),rs.getString(2),
+          rs.getTimestamp(3).toInstant().atOffset(java.time.ZoneOffset.UTC),rs.getInt(4),rs.getInt(5)), args);
+    }
+    public List<Batch> all() { return readBatches(" ORDER BY b.created_at DESC,b.id"); }
+
+    Run run(String batchId) {
+        return db.query("SELECT id,stage,failures FROM runs WHERE batch_id=?",
+          (rs,i) -> new Run(rs.getString(1),rs.getString(2),rs.getInt(3)),batchId).stream().findFirst().orElse(null);
+    }
+
+    @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
+    public Detail detail(String id) {
+        Batch batch = readBatches(" WHERE b.id=?",id).stream().findFirst().orElseThrow(Ledger::missing);
+        var entries = db.query("""
+            SELECT e.order_ref,expected,received,receipts,kind,i.id,decision,note,r.reviewer_name,
+              CASE WHEN i.decision <> 'OPEN' AND r.issue_id IS NULL THEN 'UNKNOWN' ELSE r.identity_mode END
+            FROM entries e
+            LEFT JOIN issues i ON e.batch_id=i.batch_id AND e.order_ref=i.order_ref
+            LEFT JOIN issue_reviewers r ON r.issue_id=i.id
+            WHERE e.batch_id=? ORDER BY CASE WHEN kind='MATCH' THEN 1 ELSE 0 END,e.order_ref
+            """,(rs,i)->new Entry(rs.getString(1),rs.getLong(2),rs.getLong(3),rs.getInt(4),rs.getString(5),
+               rs.getString(6),rs.getString(7),rs.getString(8),rs.getString(9),rs.getString(10)),id);
+        var trace = db.query("SELECT id,tool,detail,at_time FROM audit WHERE batch_id=? ORDER BY id",
+            (rs,i)->new Event(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getTimestamp(4).toInstant().atOffset(java.time.ZoneOffset.UTC)),id);
+        return new Detail(batch,run(id),entries,trace);
+    }
+
+    @Transactional
+    public Run enqueue(String id) {
+        if (db.queryForList("SELECT id FROM batches WHERE id=? FOR UPDATE",String.class,id).isEmpty()) throw missing();
+        Run existing = run(id);
+        if (existing != null) return existing;
+        db.update("INSERT INTO runs(id,batch_id,stage) VALUES(?,?,'QUEUED')",uuid(),id);
+        log(id,"enqueue","核账任务已进入持久化队列");
+        return run(id);
+    }
+
+    @Transactional
+    public void decide(String issueId, Decision decision, Reviewer reviewer) {
+        if (decision == null || !("APPROVE".equals(decision.action()) || "ESCALATE".equals(decision.action()))
+          || decision.note()==null || decision.note().isBlank() || decision.note().length()>500)
+            throw bad("请选择处理方式并填写 1 至 500 字的原因");
+        var rows = db.queryForList("SELECT batch_id,order_ref,decision,note FROM issues WHERE id=? FOR UPDATE",issueId);
+        if (rows.isEmpty()) throw missing();
+        var row = rows.get(0);
+        String status = decision.action();
+        String note = decision.note().trim();
+        if (!"OPEN".equals(row.get("DECISION"))) {
+            List<Reviewer> recorded = db.query("SELECT identity_mode,reviewer_name FROM issue_reviewers WHERE issue_id=?",
+                (rs,i) -> new Reviewer(rs.getString(1),rs.getString(2),true),issueId);
+            if (recorded.contains(reviewer) && status.equals(row.get("DECISION")) && note.equals(row.get("NOTE"))) return;
+            throw conflict("该差异已处理，请刷新查看最新结果");
+        }
+        db.update("UPDATE issues SET decision=?,note=?,decided_at=CURRENT_TIMESTAMP WHERE id=?",status,note,issueId);
+        db.update("INSERT INTO issue_reviewers(issue_id,identity_mode,reviewer_name) VALUES(?,?,?)",
+                  issueId,reviewer.mode(),reviewer.reviewer());
+        log((String)row.get("BATCH_ID"),"human_decision",row.get("ORDER_REF")+" · "+status+" · "+reviewer.reviewer()+" · "+note);
+    }
+    void log(String id, String tool, String detail) {
+        db.update("INSERT INTO audit(batch_id,tool,detail) VALUES(?,?,?)",id,tool,detail);
+    }
+}
+

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width,initial-scale=1" name="viewport"/>
+    <title>Policy Atlas · 政策证据台</title>
+    <link href="/assets/style.css" rel="stylesheet"/>
+    <script defer="" src="/assets/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span aria-hidden="true" class="book">▤</span>
+        <strong>Policy Atlas</strong>
+        <i></i>
+        <span>政策证据台</span>
+      </div>
+      <span class="mode">
+        <b></b>
+         本地工作区
+      </span>
+    </header>
+    <div class="workspace">
+      <aside>
+        <div class="aside-title">工作区</div>
+        <nav>
+          <button class="active" data-page="ask">制度检索</button>
+          <button data-page="library">制度库 <span id="doc-count"></span></button>
+          <button data-page="history">运行记录</button>
+        </nav>
+        <div class="aside-rule"></div>
+        <div class="aside-title">最近检索</div>
+        <div class="recent" id="recent"></div>
+      </aside>
+      <main>
+        <section id="ask">
+          <h1>制度检索</h1>
+          <p class="subtitle">查询差旅报销条款，核对依据与适用条件。</p>
+          <form class="askbox" id="ask-form">
+            <label for="question">你的问题</label>
+            <textarea id="question" maxlength="240" required="">北京出差住宿每晚能报销多少钱？</textarea>
+            <div class="date-fields">
+              <label>出差日期（可选）<input id="travel-date" type="date" /></label>
+            </div>
+            <div class="actions">
+              <select aria-label="规划模式" id="mode">
+                <option value="offline">离线规则规划</option>
+              </select>
+              <button class="primary" id="run">检索制度 <span aria-hidden="true">↗</span></button>
+            </div>
+            <small hidden="" id="model-note">将向配置的模型服务发送问题、出差日期、运行摘要及条款摘录（含有效期）。每次最多 3 条，每条最多 120 字。</small>
+          </form>
+          <div class="examples">
+            <span>试一试</span>
+            <button>高铁出差可以报销什么座？</button>
+            <button>报销申请提交期限是多久？</button>
+          </div>
+          <div aria-live="polite" class="result" hidden="" id="result">
+            <div class="sectionhead">
+              <h2>核查结果</h2>
+              <span class="pill" id="verdict"></span>
+            </div>
+            <p id="answer"></p>
+            <div class="metadata" id="run-meta"></div>
+            <div class="sectionhead">
+              <h3>证据原文</h3>
+            </div>
+            <div id="citations"></div>
+            <details open="">
+              <summary>工具调用轨迹</summary>
+              <ol id="trace"></ol>
+            </details>
+          </div>
+          <section class="library-preview">
+            <div class="sectionhead">
+              <h2>制度目录</h2>
+              <button class="text" data-page="library">查看制度库 →</button>
+            </div>
+            <div class="docs" id="preview"></div>
+          </section>
+        </section>
+        <section hidden="" id="library">
+          <h1>制度库</h1>
+          <p class="subtitle">查看条款原文，或添加新的制度版本。</p>
+          <div class="docs" id="library-docs"></div>
+          <div id="doc-detail"></div>
+          <form class="panel" id="import-form">
+            <h2>添加制度</h2>
+            <label for="title">制度名称</label>
+            <input id="title" maxlength="100" placeholder="例如，华东地区差旅细则 · 2026 版" required=""/>
+            <div class="date-fields">
+              <label>生效日期（可选）<input id="valid-from" type="date" /></label>
+              <label>截止日期（含当天，可选）<input id="valid-to" type="date" /></label>
+            </div>
+            <label for="body">条款正文（每行一条）</label>
+            <textarea id="body" maxlength="24000" required="" rows="5"></textarea>
+            <div class="actions">
+              <label class="file">读取本地 TXT<input accept=".txt,text/plain" id="file" type="file"/></label>
+              <button class="primary">保存制度</button>
+            </div>
+            <div id="import-msg" role="status"></div>
+          </form>
+        </section>
+        <section hidden="" id="history">
+          <h1>运行记录</h1>
+          <p class="subtitle">回放最近 50 次查询的结论、引用和工具调用。</p>
+          <div id="history-list"></div>
+        </section>
+        <div class="error" hidden="" id="error" role="alert"></div>
+      </main>
+    </div>
+  </body>
+</html>
