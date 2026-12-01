@@ -111,3 +111,4 @@ python verification/browser_recon.py
 python verification/browser_policy.py
 ```
 
+Policy Atlas supports `GET /api/documents?effective_on=2026-12-01` to list policies valid on a given travel date, including open-ended policies. Both validity endpoints are inclusive.
