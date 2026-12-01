@@ -55,6 +55,7 @@ function showDispatch(snapshot) {
     summary.append(node("p",currentPlan() ? "此版本尚无交接快照。" : "尚未导入应发清单。","empty"));
   }
   renderDispatchRows();
+  refreshDispatchCases(1).catch(fail);
 }
 async function loadDispatchHistory(id) {
   const request = ++dispatchRequest;

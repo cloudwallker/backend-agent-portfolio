@@ -124,7 +124,7 @@ def run(folder):
         check([r["id"] for r in history] == [new["id"],old["id"]], "snapshot history after restart")
         for item in (old,new):
             check(request(base,f"/api/manifest-checks/{item['id']}")[1] == item,"persisted snapshot")
-    files = [Path(__file__).resolve(), ROOT/"manifests.py", ROOT/"warehouse.py", ROOT/"app.py", ROOT/"schema.sql"]
+    files = [Path(__file__).resolve(), ROOT/"manifests.py", ROOT/"dispatch_cases.py", ROOT/"warehouse.py", ROOT/"app.py", ROOT/"schema.sql"]
     return {"scope":"synthetic station/day fixture; real loopback HTTP and SQLite",
             "before_late":old["counts"],"after_late":new["counts"],
             "concurrent_plan_http":plan_statuses,"concurrent_check_http":check_statuses,

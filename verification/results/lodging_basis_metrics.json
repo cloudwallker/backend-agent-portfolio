@@ -416,12 +416,13 @@
     "identical_round_replays_after_restart": 2,
     "service_sha256": {
       "agent.py": "a4582d02b70b652a70823509bef519ad19170f1e26a4fd7c834a3e590057fc36",
-      "app.py": "bcea15e95dc83c7e346562176e285cb16787530c94dbde144599fee2dad6d80d",
+      "app.py": "7030f20164037c61c45a3b879f1ce24cdf25af6778c917b3709caa5f203bace6",
       "audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
       "lodging_basis.py": "f4e8767d740a56d06a27d5d4518d70dac46f501e7fa3933eb60e2b8db0ab757d",
       "retrieval.py": "3a7b6c351b0f5a6a95ddd66747d83856e96f72227a3d68be9bf59de415cef000",
       "reviews.py": "297420846c863c26d3b51c5d5713ef54059c27998805d6001256bd4e5056b0c7",
-      "store.py": "d264119207db5e60eb412d0a778bc680a06fb2c74d9c536612787666ed7b1e6d"
+      "stays.py": "81913ba7d07bd252cca444339620634e85cc60d2ad15c126d3fc8b1c6abb9514",
+      "store.py": "2feafc2902d676f1a66a5213b4e3593e327ff7f7bd2ebaede09be20ad5a36780"
     }
   }
 }

@@ -39,6 +39,12 @@ java -jar target/recon-desk-1.0.0.jar
 
 在项目目录执行 `mvn package`。然后在作品集根目录执行 `python verification/measure_settlements.py --mysql-bin "<MySQL 8.4 bin 目录>"`。浏览器验收使用 `python verification/browser_settlement.py`，需预先安装 Playwright 及 Chromium。
 
+## 回单跟催交班
+
+渠道发出结算单后，银行明细可能尚未列示同号回单。打开「渠道结算单」，选择原单，启用个人审批身份，在「缺回单跟进」填写约定日期和渠道给出的查账事由。系统记录当前经办人及登记时间。同一结算单只有一张跟进记录；重复提交同一内容可取回原记录。
+
+在同一商户、同一渠道任一批次展开「回单跟催交班」，按约定日期找出截至该日仍要跟进的原单。日期包含当天，点击单号回到原批次。日期筛选针对当前未核销记录；它不重建过去的队列。A finance operator can register a missing bank receipt with an owner, a follow-up date and a reason. The next shift can open the original statement from the merchant and channel queue. [合成场景与重跑脚本](../verification/measure_receipt_watches.py) · [实测结果](../verification/results/receipt_watch_metrics.json)
+
 ## 受理调查与结案
 
 夜班复核员发现同一笔 580 元应收分两次入账，每笔 290 元。夜班先记录转交理由；次日渠道提供清单，日班经办人核对清单后结案。要跟做这个流程，先按下文配置两个个人令牌。
@@ -192,7 +198,7 @@ python verification/bench_recon.py --mysql-bin "<MySQL 8.4 bin 目录>"
 
 源服务和源数据库停止、临时数据目录清理后，脚本用新的数据目录和凭据初始化第二个 MySQL 实例，核对两个服务端 UUID 不同且目标库为空。通过 `mysql` 恢复后，新的应用进程会关闭自动建表和样例导入。它通过 HTTP 对照两批明细、完整审计、调查署名与结案意见、跨日核销关系，以及两份详细交接 CSV 的完整字节。
 
-**实测结果。** 在独立 MySQL 8.4.0 实例恢复了 16 张表和 18 个外键。恢复库保存了 2 批日结、跨日核销、调查记录，以及两笔订单合并到账 490 元的渠道结算单。重放批次导入、启动核账、转交、受理、结案、跨日核销、结算单导入和结算确认共 8 个请求，业务记录和审计条数均保持一致。随后由原经办人结清待办，新增 1 条审计。[验收脚本](../verification/recover_recon.py) · [完整实测计数](../verification/results/recon_recovery.json)
+**实测结果。** 在独立 MySQL 8.4.0 实例恢复了 17 张表和 19 个外键。恢复库保存了 2 批日结、跨日核销、调查记录，以及两笔订单合并到账 490 元的渠道结算单。重放批次导入、启动核账、转交、受理、结案、跨日核销、结算单导入、结算确认和缺回单登记共 9 个请求，业务记录和审计条数均保持一致。随后由原经办人结清待办，新增 1 条审计。[验收脚本](../verification/recover_recon.py) · [完整实测计数](../verification/results/recon_recovery.json)
 
 在作品集根目录运行，需要已构建的 JAR、Python 3.9+、JDK 17+ 和含 `mysqld`、`mysqladmin`、`mysqldump`、`mysql` 的 MySQL 8.4 发行版。
 

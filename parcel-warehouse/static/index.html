@@ -11,6 +11,7 @@
   <script defer src="/static/handoffs.js"></script>
   <script defer src="/static/followups.js"></script>
   <script defer src="/static/manifests.js"></script>
+  <script defer src="/static/dispatch-cases.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -100,6 +101,10 @@
         <div class="table-wrap" tabindex="0" aria-label="运单核对明细"><table><thead><tr><th>运单</th><th>交接状态</th><th>应发凭证</th><th>实际发运站</th><th>扫描凭证</th></tr></thead><tbody id="manifest-rows"></tbody></table></div>
         <div class="queue-pager"><span id="manifest-range"></span><div class="inline-actions"><button id="manifest-prev" type="button">上一页</button><button id="manifest-next" type="button">下一页</button></div></div></section>
       <section class="card"><div class="heading"><h2>该版本的交接历史</h2></div><div class="list" id="manifest-history"></div></section>
+      <section class="card" id="dispatch-work"><div class="heading"><div><h2>站点日差异工单</h2><small id="dispatch-case-count"></small></div><button id="dispatch-open-cases" class="primary" type="button" disabled>派发本快照差异</button></div>
+        <p id="dispatch-work-message" class="inline-error" aria-live="polite" hidden></p>
+        <div class="table-wrap" tabindex="0"><table><thead><tr><th>运单</th><th>原始差异</th><th>负责班组</th><th>建单来源</th></tr></thead><tbody id="dispatch-case-rows"></tbody></table></div>
+        <div class="queue-pager"><button id="dispatch-case-prev" type="button">上一页工单</button><button id="dispatch-case-next" type="button">下一页工单</button></div></section>
     </section>
     <section id="followups" hidden>
       <form id="queue-form" class="filter-row">
@@ -132,6 +137,8 @@
     <label>完整清单 CSV<textarea id="manifest-csv" rows="6" required spellcheck="false" placeholder="parcel_id"></textarea></label>
     <p id="manifest-base"></p><p id="manifest-dialog-error" class="inline-error" role="alert" hidden></p><button class="primary" type="submit">保存清单版本</button></form></dialog>
   <dialog id="manifest-line"><div class="heading"><h2>清单来源行</h2><button id="manifest-line-close" type="button">关闭</button></div><div id="manifest-line-body"></div></dialog>
+  <dialog id="dispatch-case-dialog"><div class="heading"><h2 id="dispatch-case-title">差异工单</h2><button type="button" id="dispatch-case-close">关闭</button></div>
+    <div id="dispatch-case-proof"></div></dialog>
   <dialog id="case-dialog"><form id="case-create"><div class="heading"><h2>交给负责班组</h2><button id="cancel-case" aria-label="关闭" type="button">关闭</button></div><p id="case-parcel"></p>
     <label for="case-team">负责班组</label><select id="case-team" required></select>
     <p id="case-create-error" role="alert" hidden></p><button type="submit" class="primary">进入工单</button>

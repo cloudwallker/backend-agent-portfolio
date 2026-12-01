@@ -13,6 +13,7 @@ import store
 from agent import run_agent
 from audience import ALIASES
 from reviews import register_reviews
+from stays import register_stays
 
 ROOT = Path(__file__).resolve().parent
 
@@ -69,6 +70,7 @@ def create_app(database=None, overrides=None):
         return bool(app.config["MODEL_BASE"] and app.config["MODEL_NAME"])
 
     register_reviews(app, payload, field)
+    register_stays(app, payload)
 
     def optional_date(data, key):
         value = data.get(key)

@@ -4,6 +4,8 @@
 
 Parcel Warehouse is a full-stack application for parcel fulfillment analytics. It accepts CSV batches and offset-tracked event streams, updates affected shipping-day cohorts, compares stations and preserves the evidence behind each diagnostic run. Shift teams can reconcile an independent dispatch manifest against shipment scans, revisit a prior handover, assign an exception and close or reopen the case.
 
+A dispatch supervisor can route all discrepancies from one saved station-day check. Missing and unplanned parcels go to station operations, while departures from another station go to transport dispatch. Each order retains the plan version, parcel and source scan available at opening.
+
 面向数仓开发、数据集成与 BI 实习。项目用 Python、Flask、SQLite、SQL 窗口函数与原生 JavaScript 实现文件导入、事件分段接入及站点分析。最初五份[岗位调研](docs/岗位调研.md)说明选题由来；新增六份[岗位样本与三项目面试导航](docs/求职方向与演示.md)给出按数据、测试、平台、后端与 Agent 岗位选择作品的方法。
 
 ![物流履约总览](verification/previews/overview.png)
@@ -107,8 +109,8 @@ python -X utf8 verification/recover_warehouse.py --output verification/results/w
 
 | 发运日 | 包裹 / 完整扫描数 | 补录签收 / 修订分区 | 补录耗时，中位数（最小–最大） | 空库导入全部扫描，中位数（最小–最大） |
 | --- | ---: | ---: | ---: | ---: |
-| 30 天 | 3,600 / 6,840 | 12 条 / 1 天 | 18.9 ms（18.4–40.0） | 468.1 ms（377.7–496.2） |
-| 90 天 | 10,800 / 20,520 | 36 条 / 3 天 | 34.4 ms（27.8–54.9） | 1,149.9 ms（1,138.3–1,260.1） |
+| 30 天 | 3,600 / 6,840 | 12 条 / 1 天 | 37.8 ms（14.1–39.9） | 368.7 ms（358.6–454.8） |
+| 90 天 | 10,800 / 20,520 | 36 条 / 3 天 | 32.0 ms（27.2–63.0） | 1,095.6 ms（1,014.7–1,176.2） |
 
 每个业务日发运 120 件，最终签收 108 件，其中 72 件准点。每隔 30 天选一个发运日扣留 12 条准点签收。补录后，受影响日期的准点率从 **60/96（62.50%）变为 72/108（66.67%）**。每轮都逐日检查发运、签收、有效签收、准点、超时、在途和准点率七个返回字段，并按主键逐行比较两个库的扫描内容与包裹事实。对补录文件换名重传，服务返回原批次，新增批次、事件和分区修订数均为 0。将同一批事件倒序重传，会新增 1 条批次记录并累计 12 或 36 条重复行，事件和分区修订仍各新增 0。
 
@@ -145,3 +147,11 @@ python -X utf8 verification/recover_warehouse.py --output verification/results/w
 .\.venv\Scripts\python.exe verification/browser_followups.py
 .\.venv\Scripts\python.exe verification/browser_manifests.py
 ```
+
+### 交班时把差异派给班组
+
+在「发运交班」载入交班样例，点击「派发本快照差异」。异站发运的 E 由运输调度跟进，缺扫的 F 和计划外的 X 由网点运营跟进。点击运单可查建单时的站点、日期、原快照、清单行和扫描来源。更新清单或补传扫描后，先保存新的交班快照，再派发新差异。同站同日同件在已有工单未结时复用原单。
+
+在六件应发样例中，6 名客户端同时派发同一份快照，最终形成 3 张差异工单。F 补扫后，下一份快照仍有 E 和 X 两项，两项都关联原有工单。原始快照和 3 份建单证据在服务重启后保持一致。可以运行 `python -X utf8 verification/dispatch_case_intake.py` 重现。[逐项结果](verification/results/dispatch_intake.json)
+
+![按站点日查看缺扫、异站、计划外工单和负责班组](verification/previews/dispatch-case-intake.png)

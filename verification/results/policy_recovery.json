@@ -5,7 +5,12 @@
   "journal_mode": "wal",
   "archive_checksum_verified": true,
   "pinned_reader_runs": 0,
-  "snapshot_runs_restored": 2,
+  "snapshot_runs_restored": 3,
+  "bill_recovery": {
+    "nightly_citations_restored": 1,
+    "excess_cents_restored": 1,
+    "replay_unchanged": true
+  },
   "original_citations_restored": 2,
   "supplement_citations_restored": 3,
   "source_only_documents_absent": 1,
@@ -16,7 +21,7 @@
   "restored_state_after_restart": "awaiting_documents",
   "source_state_unchanged_by_recovered_writes": true,
   "script_sha256": {
-    "recover_policy.py": "81239729f81c4ba3bc4af00a26afdf3105198fffdcdfdc19689dbb48c72a313e",
+    "recover_policy.py": "4246f7f78d813bd3902fc4678072495faf18673f4bff6b5ad848fd45cf537d8c",
     "sqlite_backup.py": "bc184e7c1dfab46014899cb1a5591d8fe69ae3e6df17cec5d3448ce045da47b3"
   }
 }

@@ -101,4 +101,20 @@ CREATE TABLE IF NOT EXISTS dispatch_check (
     digest TEXT NOT NULL, created_at TEXT NOT NULL, counts TEXT NOT NULL, rows_json TEXT NOT NULL,
     UNIQUE(manifest_id,digest)
 );
+CREATE TABLE IF NOT EXISTS dispatch_case (
+    id INTEGER PRIMARY KEY, station TEXT NOT NULL, day TEXT NOT NULL, parcel_id TEXT NOT NULL,
+    origin_check INTEGER NOT NULL REFERENCES dispatch_check(id), issue TEXT NOT NULL,
+    team TEXT NOT NULL, original_row TEXT NOT NULL, created_at TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'open' CHECK(state IN ('open','closed'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_dispatch_case ON dispatch_case(station,day,parcel_id) WHERE state='open';
+CREATE INDEX IF NOT EXISTS dispatch_queue ON dispatch_case(station,day,state,id);
+CREATE TABLE IF NOT EXISTS dispatch_case_batch (
+    check_id INTEGER PRIMARY KEY REFERENCES dispatch_check(id), created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS dispatch_case_source (
+    check_id INTEGER NOT NULL REFERENCES dispatch_case_batch(check_id),
+    parcel_id TEXT NOT NULL, case_id INTEGER NOT NULL REFERENCES dispatch_case(id),
+    PRIMARY KEY(check_id,parcel_id)
+);
 

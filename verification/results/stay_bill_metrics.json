@@ -1,0 +1,26 @@
+{
+  "fixture": "synthetic single traveller, one room, CNY cents",
+  "nights": 3,
+  "applicable_nightly_caps_cents": [
+    45000,
+    48000,
+    null
+  ],
+  "actual_cents": 130621,
+  "known_excess_cents": 1,
+  "pending_nights": 1,
+  "parallel_identical_submissions": 6,
+  "persisted_agent_runs_for_first_bill": 3,
+  "excluded_role_pending_nights": 3,
+  "restart_replay_preserved": true,
+  "service_sha256": {
+    "stays.py": "81913ba7d07bd252cca444339620634e85cc60d2ad15c126d3fc8b1c6abb9514",
+    "store.py": "2feafc2902d676f1a66a5213b4e3593e327ff7f7bd2ebaede09be20ad5a36780",
+    "app.py": "7030f20164037c61c45a3b879f1ce24cdf25af6778c917b3709caa5f203bace6",
+    "agent.py": "a4582d02b70b652a70823509bef519ad19170f1e26a4fd7c834a3e590057fc36",
+    "retrieval.py": "3a7b6c351b0f5a6a95ddd66747d83856e96f72227a3d68be9bf59de415cef000",
+    "audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
+    "lodging_basis.py": "f4e8767d740a56d06a27d5d4518d70dac46f501e7fa3933eb60e2b8db0ab757d"
+  },
+  "evaluator_sha256": "2540dbb26d73db53c6b9cf8711f4a081a5f9adf6242482ee887f276b5fd9c378"
+}

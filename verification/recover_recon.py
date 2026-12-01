@@ -27,7 +27,8 @@ BATCHES = [
      "payments": [{"bankRef": bank, "orderRef": ref, "amountCents": n} for bank, ref, n in
                   [("BK-1", "SPLIT", 29000), ("BK-2", "SPLIT", 29000), ("BK-3", "OK", 1500)]]},
     {**SCOPE, "name": "恢复样本 · 次日回单", "businessDate": "2026-12-01",
-     "orders": [{"orderRef": "SALE-1", "amountCents": 35800}, {"orderRef": "SALE-2", "amountCents": 14200}],
+     "orders": [{"orderRef": "SALE-1", "amountCents": 35800}, {"orderRef": "SALE-2", "amountCents": 14200},
+                {"orderRef": "SALE-W", "amountCents": 10000}],
      "payments": [{"bankRef": "BK-4", "orderRef": "LATE", "amountCents": 21900},
                   {"bankRef": "PAYOUT-01", "orderRef": "NET-01", "amountCents": 49000}]},
 ]
@@ -36,7 +37,8 @@ CLOSURE = {"evidenceRef": "CLR-RCV-01", "note": '两笔各 290 元，核对“�
 LATE_CLOSURE = {"evidenceRef": "CLR-RCV-02", "note": "渠道后续补交回函"}
 TABLES = ("batches", "order_lines", "payment_lines", "runs", "entries", "issues", "audit", "issue_reviewers",
           "settlement_scopes", "batch_context", "cross_day_links", "investigations",
-          "channel_statements", "channel_statement_lines", "channel_confirmations", "channel_order_uses")
+          "channel_statements", "channel_statement_lines", "channel_confirmations", "channel_order_uses",
+          "channel_receipt_watches")
 
 
 def check(condition, message):
@@ -166,6 +168,16 @@ def drill(bin_dir, jar):
             with start_jar(measured, source_dir, env, reviewers) as base:
                 ids, paths, confirmation, link = seed(base, review, handler)
                 statement_form, statement_path, statement_reason, statement = confirm_channel_payout(base, ids[1], review)
+                awaiting = request(base, "/api/settlements", {"batchId":ids[1], "bankBatchId":ids[1],
+                    "statementRef":"WATCH-DEC", "bankRef":"LATE-NET", "lines":[
+                        {"orderRef":"SALE-W", "grossCents":10000, "feeCents":100, "feeRef":"DEC-FEE-W"}]})
+                watch_path = "/api/settlements/" + awaiting["id"] + "/receipt-watch"
+                watch_input = {"dueDay":"2026-12-03", "reason":"渠道已出结算单，等待银行净入账回单"}
+                watch = request(base, watch_path, watch_input, review)
+                due_path = "/api/batches/" + ids[0] + "/receipt-watches?through=2026-12-03"
+                due = request(base, due_path)
+                check(watch["watch"]["owner"] == REVIEWER and len(due) == 1
+                      and due[0]["statementId"] == awaiting["id"], "watch not available across batches")
                 before = daily(base, ids)
                 investigations = [request(base, path+"/investigation") for path in paths]
                 check([i["state"] for i in investigations] == ["CLOSED","CLAIMED"] and
@@ -189,6 +201,9 @@ def drill(bin_dir, jar):
             mysql_client(bin_dir, "mysql", target_dir, env, dump)
             check(db_state(target) == original, "restored tables, foreign keys or raw ledgers differ")
             with start_jar(measured, target_dir, env, reviewers, restored=True) as base:
+                check(request(base, watch_path) == watch and request(base, due_path) == due,
+                      "restored follow-up differs from the original entry")
+                check(request(base, watch_path, watch_input, review) == watch, "watch replay changed the owner or deadline")
                 check(daily(base, ids) == before, "restored batch, investigation or full audit history differs")
                 check([csv_bytes(base,b) for b in ids] == csvs, "restored handover CSV bytes differ")
                 check([request(base,p+"/investigation") for p in paths] == investigations, "investigation receipt differs")
@@ -220,7 +235,8 @@ def drill(bin_dir, jar):
                 "tables":len(TABLES),"foreign_keys":original[1],"snapshot_rows":original[0],
                 "http_batch_snapshots_equal":len(before),"identical_csv_exports":len(csvs),
                 "investigation_states_at_snapshot":[i["state"] for i in investigations],
-                "post_snapshot_changes_excluded":["later_closure","new_batch"],"idempotent_replays_without_side_effects":8,
+                "post_snapshot_changes_excluded":["later_closure","new_batch"],"idempotent_replays_without_side_effects":9,
+                "receipt_watch":{"owner_and_deadline_restored":True,"restored_in_due_queue":len(due)},
                 "channel_settlement":{"restored_lines":len(statement["lines"]), "restored_fee_cents":statement["feeCents"],
                                       "restored_net_cents":statement["netCents"], "restored_status":statement["status"]},
                 "restored_write":{"unauthorized_http_status":403,"new_closure_audit_events":1,"followup_count":0}}

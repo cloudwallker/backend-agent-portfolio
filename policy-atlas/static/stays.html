@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>住宿账单预审 · Policy Atlas</title><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/stays.css">
+<script defer src="/assets/stays.js"></script></head><body>
+<header><div class="brand"><strong>Policy Atlas</strong><i></i><span>差旅费用</span></div><a href="/">返回政策证据台</a></header>
+<main class="stay-desk"><h1>住宿账单预审</h1><p>按个人人民币实付和每个入住日的制度核对。多人分摊、外币费用、按房间计价或另附条件的额度须人工核定。</p>
+<form id="stay-form"><div class="bill-head"><label>账单号<input id="reference" required maxlength="64" placeholder="如 TR-2026-081"></label>
+<button type="button" id="lookup">查已存账单</button><label>出差人员身份<input id="role" maxlength="40" placeholder="如 项目负责人"></label></div>
+<div class="sectionhead"><h2>逐晚明细</h2><button type="button" id="add">添加一晚</button></div>
+<div id="nights"></div><div class="actions"><button type="button" id="sample">填写示例</button><button class="primary" id="submit">提交预审</button></div>
+</form><p role="status" id="message"></p>
+<section id="result" hidden><h2 id="result-title"></h2><p id="summary"></p><div id="lines"></div></section>
+</main></body></html>
+

@@ -89,4 +89,9 @@ CREATE TABLE IF NOT EXISTS channel_order_uses (
   FOREIGN KEY(statement_id,order_ref) REFERENCES channel_statement_lines(statement_id,order_ref),
   FOREIGN KEY(statement_id) REFERENCES channel_confirmations(statement_id)
 );
+CREATE TABLE IF NOT EXISTS channel_receipt_watches (
+  statement_id VARCHAR(36) PRIMARY KEY, owner_name VARCHAR(80) NOT NULL, due_day DATE NOT NULL,
+  reason VARCHAR(500) NOT NULL, opened_at TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
+  FOREIGN KEY(statement_id) REFERENCES channel_statements(id)
+);
 

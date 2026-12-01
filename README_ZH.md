@@ -6,21 +6,21 @@
 
 ## 财务交班 · 衡账 Recon Desk
 
-门店两笔订单共 500 元，银行只有一笔 490 元入账。财务导入渠道结算单，逐行核对原订单、结算单上的手续费及凭证号，再与原银行回单核对净额。有一分钱差额或非零手续费缺少凭证号时，页面列出待查原因。对于次日来款和需要调查的差异，也可以从工作台查到关联单据、经办人和结案依据。[核销条件与交班操作](recon-desk/README.md)
+渠道结算单已出、银行回单尚未收到时，财务可以登记跟进人、事由和约定日期。下一班按商户、渠道和截止日打开清单，能看到前一批仍待跟催的结算单。两笔订单合并入账的核销明细和原始日结均可在工作台查阅。 [登记缺回单并交班](recon-desk/README.md)
 
-![两笔订单、渠道手续费凭证与银行合并净入账的核对](verification/previews/recon-settlement.png)
+![以约定日期查看缺回单的结算单和跟进人](verification/previews/recon-receipt-watch.png)
 
 ## 差旅审单 · 政策证据台 Policy Atlas
 
-佛山驻点制度同时规定每晚上限 420 元、每次行程上限 3,000 元。员工问每晚能报多少，Agent 引用 420 元的条款；只问“住宿限额”时，先询问要核对哪种标准。经办人可以查看另一条原文，核对出差日期和人员身份。遇到缺少制度的报销单，还可在原单补件并保留每轮答复和依据。[制度导入、限额核对与原单复查](policy-atlas/README.md)
+员工提交单人住宿账单，Agent 对每个入住夜分别核对城市、制度有效期和人员身份，经办人能看到实付金额、当晚上限和超额。如果只有整趟行程的限额，该晚保留待核状态。 [逐晚预审与制度原文](policy-atlas/README.md)
 
-![佛山住宿每晚上限与整趟行程限额的核对明细](verification/previews/policy-lodging-basis.png)
+![三地住宿账单的实付金额、每晚上限和待核项](verification/previews/stay-bill.png)
 
 ## 物流交接 · 物流履约数仓 Parcel Warehouse
 
-网点今天应发六件，收班时要查哪件从未扫描、哪件在别站发出。仓管导入上游应发清单，与同一业务日的发运记录逐件核对，还能看到本站发出的计划外运单。次日补传扫描后可重新核查，原交接快照保留当时的缺扫记录。签收催办和异常工单可继续跟进在途包裹。[清单核对、补录与交接操作](parcel-warehouse/README.md)
+网点收班后把应发清单和实扫快照逐件核对。漏扫、异站发运和计划外运单可从快照派给责任班组。重新检查同一网点后，尚未消除的差异会关联到原工单。 [从发运快照派单](parcel-warehouse/README.md)
 
-![站点应发清单、异站发运与缺扫运单的交接记录](parcel-warehouse/verification/previews/dispatch-manifest.png)
+![按责任班组查看发运清单中的异常件](parcel-warehouse/verification/previews/dispatch-case-intake.png)
 
 ## 启动与团队试用
 
@@ -38,6 +38,9 @@ Windows 下也可以从仓库根目录分别执行 `.\Start-Demo.ps1 recon`、`.
 
 | 合成业务样本 | 实测结果 |
 | --- | --- |
+| 缺回单交班 | 6 位经办人同时登记同一张结算单，1 人成功。相同经办记录重试 3 次，仍由原负责人跟进。[MySQL 实测](verification/results/receipt_watch_metrics.json) |
+| 住宿账单预审 | 3 个入住夜中，2 晚有明确标准，合计已核超额 1 分。另 1 晚只有行程标准，继续待核。[逐晚实测](verification/results/stay_bill_metrics.json) |
+| 发运差异派单 | 3 件差异生成 3 张工单，6 个并发请求得到同一批派单结果。下一份快照复用 2 张未结工单。[派单与重放](parcel-warehouse/verification/results/dispatch_intake.json) |
 | 住宿限额口径 | 同一组 15 题逐项核对结论、金额和原文，旧版通过 9 题，新版通过 15 题。另测一张要求每晚标准的复核单，补入行程总额后继续待补件，收到每晚标准后办结。[逐题结果及两轮补件](verification/results/lodging_basis_metrics.json) |
 | 渠道结算单 | 358 元及 142 元的订单分别列支 8 元、2 元手续费，净额 490 元可与一笔原银行回单核对。到账 489.99 元时保留少付的 1 分。[三方核对场景](verification/results/settlement_metrics.json) |
 | 站点应发清单 | 6 件应发中，本站 4 件、异站 1 件、缺扫 1 件，另有计划外发运 1 件。补回缺扫件后，本站变为 5/6，首份快照仍为 4/6。[补扫前后明细计数](parcel-warehouse/verification/results/manifest_metrics.json) |

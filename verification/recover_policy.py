@@ -85,13 +85,16 @@ def exercise(directory):
             request(live, review_path + "/resolve", note, expected=(200,))
             notices.append(import_policy(live, "住宿费用补充函", 540))
             first_form, first = submit_round(live, review_path, 0, notices[-1], "登记补充函，继续核对限额。")
+            bill_form = {"reference":"TRIP-RCV", "nights":[{"date":"2026-11-17","city":"北京","cents":65001}]}
+            stay = request(live, "/api/stays", bill_form, expected=(201,))
+            assert stay["known_excess_cents"] == 1 and stay["pending_nights"] == 0
             before = read_state(live, review_path)
             assert before["runs"][original["id"]] == original
             child = before["runs"][first["run_id"]]
             check_run(child, notices)
             assert child["review_parent_id"] == original["id"] and child["citations"] == first["citations"]
             assert before["review"]["supplements"] == [first] and before["review"]["note"] == note["note"]
-            assert before["queue"]["total"] == 1 and len(before["runs"]) == 2
+            assert before["queue"]["total"] == 1 and len(before["runs"]) == 3
             assert reader.execute("SELECT count(*) FROM runs").fetchone()[0] == 0
             assert Path(str(source) + "-wal").stat().st_size > 32
             archive_digest = create_backup(source, archive)
@@ -108,6 +111,9 @@ def exercise(directory):
         with service(destination) as restored:
             at_restore = read_state(restored, review_path)
             assert at_restore == before
+            assert request(restored, "/api/stays/TRIP-RCV") == stay
+            assert request(restored, "/api/stays", bill_form, expected=(200,)) == stay
+            assert read_state(restored, review_path) == at_restore
             request(restored, "/api/runs/" + source_round["run_id"], expected=(404,))
             request(restored, f"/api/documents/{later['document_id']}", expected=(404,))
             replay = request(restored, review_path + "/supplements", first_form, expected=(200,))
@@ -128,6 +134,7 @@ def exercise(directory):
         # Read the restored file again in a fresh process, then verify the original service.
         with service(destination) as restarted:
             assert read_state(restarted, review_path) == recovered_after
+            assert request(restarted, "/api/stays/TRIP-RCV") == stay
         assert read_state(live, review_path) == source_after
         request(live, "/api/runs/" + second["run_id"], expected=(404,))
 
@@ -136,6 +143,8 @@ def exercise(directory):
         "journal_mode": "wal", "archive_checksum_verified": restored_digest == archive_digest,
         "pinned_reader_runs": 0,
         "snapshot_runs_restored": len(at_restore["runs"]),
+        "bill_recovery": {"nightly_citations_restored":len(stay["nights"][0]["citations"]),
+                          "excess_cents_restored":stay["known_excess_cents"],"replay_unchanged":True},
         "original_citations_restored": len(at_restore["runs"][original["id"]]["citations"]),
         "supplement_citations_restored": len(at_restore["runs"][first["run_id"]]["citations"]),
         "source_only_documents_absent": 1, "source_only_runs_absent": 1,

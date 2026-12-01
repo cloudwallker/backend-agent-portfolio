@@ -11,7 +11,7 @@
       "investigation_claim": 1,
       "investigation_close": 1
     },
-    "jar_sha256": "b48846c18627a7f07c70039dff1666865c13491a871cb82fa32d889b5847d852"
+    "jar_sha256": "993c4eeecbc697094d5c0a477fd4d554876ba17bdb97cdc9a3e19dd7406c80ab"
   },
   "travel": {
     "submission_rounds": 2,
@@ -40,22 +40,24 @@
   "script_sha256": "966da37e23513fcafaf29e80a608f0452b4dfcf1bfff5bd09237837eb5925a3d",
   "python_service_sha256": {
     "parcel-warehouse/analytics.py": "4a989e6c876687d4c16c7c45e3d904420d607be69d53628321132289cdb305e5",
-    "parcel-warehouse/app.py": "7ea445c86215aa736224031c88ffc329a40a8061f8e1d85927faccd992761797",
+    "parcel-warehouse/app.py": "72af71f23d5b8fcbf4c739efe9be78febaf5d03e17360c4590b9f2131339227a",
+    "parcel-warehouse/dispatch_cases.py": "36352ccfd82bd53f73a8437167c80c5fa3ee045bed9a8ad42561e904b2d89a0b",
     "parcel-warehouse/followups.py": "89cf3354a9a76a83888bd258415d503999974909da3fac661579a0e8aa5a4347",
     "parcel-warehouse/handoffs.py": "cd33545e0eedcd62762c0bfff356ba66c6fbec8991b1e893c7c0c49686a1f197",
     "parcel-warehouse/investigator.py": "950f55bbc2e357c69009deeeca8d1fde5034f6b872dbc0a636f71546fef8e6de",
     "parcel-warehouse/manifests.py": "de923b816e4e0f2b09541468dc6e31797d2f06e359a0714ace9aef54a6566310",
     "parcel-warehouse/operations.py": "0fb18226fccbfe3357d4e0f859ff1eb1285550f632b95e55b047ef317be75b8c",
     "parcel-warehouse/sample_data.py": "4b60c4fbc5ef1be9d6675a6a551dbcec3ec9f41be00befea98a1b5d78381a7dc",
-    "parcel-warehouse/schema.sql": "38115b39f0e3f037638aea60264ad3e3c0b9d84ae81b9f3cf2d30bc905142f35",
+    "parcel-warehouse/schema.sql": "93bd18db7bd462a88324b81a175dc97cbdd4f7a4fd32f64a89bcec2be58c2fc7",
     "parcel-warehouse/stream_ingest.py": "0bf8415bc017c2fd98c2d9b4cd811ab1ba8816e720adcf4790951cacbfcb7711",
     "parcel-warehouse/warehouse.py": "acdd33c9233efb3f5946c509df44b2277207c97379748d2e53b8c4e86356a1ee",
     "policy-atlas/agent.py": "a4582d02b70b652a70823509bef519ad19170f1e26a4fd7c834a3e590057fc36",
-    "policy-atlas/app.py": "bcea15e95dc83c7e346562176e285cb16787530c94dbde144599fee2dad6d80d",
+    "policy-atlas/app.py": "7030f20164037c61c45a3b879f1ce24cdf25af6778c917b3709caa5f203bace6",
     "policy-atlas/audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
     "policy-atlas/lodging_basis.py": "f4e8767d740a56d06a27d5d4518d70dac46f501e7fa3933eb60e2b8db0ab757d",
     "policy-atlas/retrieval.py": "3a7b6c351b0f5a6a95ddd66747d83856e96f72227a3d68be9bf59de415cef000",
     "policy-atlas/reviews.py": "297420846c863c26d3b51c5d5713ef54059c27998805d6001256bd4e5056b0c7",
-    "policy-atlas/store.py": "d264119207db5e60eb412d0a778bc680a06fb2c74d9c536612787666ed7b1e6d"
+    "policy-atlas/stays.py": "81913ba7d07bd252cca444339620634e85cc60d2ad15c126d3fc8b1c6abb9514",
+    "policy-atlas/store.py": "2feafc2902d676f1a66a5213b4e3593e327ff7f7bd2ebaede09be20ad5a36780"
   }
 }

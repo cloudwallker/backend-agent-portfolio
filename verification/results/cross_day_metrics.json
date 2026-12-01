@@ -1,6 +1,6 @@
 {
   "scope": "Synthetic one-to-one settlement. The 20 gold pairs settle the next day across a month boundary; partial and multi-payment matches are excluded.",
-  "started_at_utc": "2026-11-30T18:26:59+00:00",
+  "started_at_utc": "2026-12-01T09:19:52+00:00",
   "environment": {
     "mysql": "8.4.0",
     "engine": "InnoDB",
@@ -9,7 +9,7 @@
     "python": "3.9.25"
   },
   "sha256": {
-    "jar": "b48846c18627a7f07c70039dff1666865c13491a871cb82fa32d889b5847d852",
+    "jar": "993c4eeecbc697094d5c0a477fd4d554876ba17bdb97cdc9a3e19dd7406c80ab",
     "labeled_fixture": "fc03a94a400e8a387675780182d7bc9dad8421140b8ac7a547dad5f029bc8a83",
     "acceptance_script": "ccd137f8fa585d2204e41d60d6d1a484f220eb75439d1cb1b781e25898371100"
   },

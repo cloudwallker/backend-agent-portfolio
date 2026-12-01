@@ -170,6 +170,7 @@ def measure():
         "measure_quality.py",
         "retrieval.py",
         "lodging_basis.py",
+        "stays.py",
         "audience.py",
         "agent.py",
         "store.py",

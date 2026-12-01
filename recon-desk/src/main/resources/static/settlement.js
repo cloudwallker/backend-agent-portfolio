@@ -28,8 +28,50 @@ function showIdentity() {
   el("identityAction").hidden=reviewer?.mode!=="TOKEN";
   el("identityAction").textContent=personal?"退出身份":"启用审批身份";
   el("approve").hidden=!personal || sheet?.status!=="READY";
+  el("watchForm").hidden=!personal || !sheet?.problems.includes("BANK_MISSING") || watch !== null;
 }
+let watch, boardVersion=0;
+const businessToday=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai"}).format(new Date());
+el("through").value=businessToday();
+async function showDue() {
+  const version=++boardVersion;
+  const batch=el("batch").value, day=el("through").value;
+  el("dueList").replaceChildren();
+  if(!batch || !day)return;
+  const rows=await call("batches/"+batch+"/receipt-watches?through="+encodeURIComponent(day));
+  if(version!==boardVersion)return;
+  if(!rows.length)el("dueList").textContent="截至所选日期，无到期跟进单。";
+  for(const row of rows) {
+    const button=document.createElement("button");
+    button.textContent=[row.dueDay,row.statementRef,row.bankRef,row.owner].join(" · ");
+    button.onclick=()=>{el("batch").value=row.batchId;syncHash();load(row.batchId,row.statementId).catch(report);};
+    el("dueList").append(button);
+  }
+}
+el("through").onchange=()=>showDue().catch(report);
+async function watchDetail(id) {
+  const detail=await call("settlements/"+id+"/receipt-watch");
+  if(sheet?.id!==id)return;
+  watch=detail.watch;
+  el("watchPanel").hidden=!watch && !sheet.problems.includes("BANK_MISSING");
+  el("watchRecord").textContent=watch ? watch.owner+" · "+watch.dueDay+" 跟进 · "+watch.reason : "欢迎在启用个人审批身份后登记跟催事由与约定日期。";
+  showIdentity();
+}
+el("watchForm").onsubmit=async event=>{
+  event.preventDefault();
+  const id=sheet.id, button=event.submitter;
+  button.disabled=true;
+  try {
+    await call("settlements/"+id+"/receipt-watch",{dueDay:el("dueDay").value,reason:el("watchReason").value},{Authorization:"Bearer "+token});
+    await watchDetail(id);await showDue();
+  } catch(error){report(error);} finally {button.disabled=false;}
+};
 function paint(data) {
+  watch=undefined;
+  el("watchPanel").hidden=true;
+  el("watchForm").reset();
+  el("dueDay").value=businessToday();
+  if(data)watchDetail(data.id).catch(report);
   sheet=data;el("sheet").hidden=!sheet;el("note").value="";
   if(!sheet)return;
   const t=sheet;
@@ -52,6 +94,7 @@ function paint(data) {
 }
 async function load(id,preferred) {
   const version=++revision;
+  showDue().catch(report);
   paint(null);el("statusMsg").textContent="";
   if(!id){el("statementList").textContent="先导入带商户、渠道和业务日的批次。";return;}
   const rows=await call("batches/"+id+"/settlements");

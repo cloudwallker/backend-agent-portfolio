@@ -66,6 +66,10 @@ CREATE VIEW IF NOT EXISTS review_cases AS
         CASE WHEN s.closes_case=1 THEN s.created WHEN v.decision='guidance' THEN v.resolved_at END AS closed_at
  FROM reviews v LEFT JOIN review_supplements s ON s.parent_id=v.run_id AND s.revision=(
    SELECT MAX(latest.revision) FROM review_supplements latest WHERE latest.parent_id=v.run_id);
+CREATE TABLE IF NOT EXISTS stay_checks (
+ reference TEXT NOT NULL, revision INTEGER NOT NULL, submission TEXT NOT NULL, snapshot TEXT NOT NULL,
+ PRIMARY KEY(reference,revision)
+);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 

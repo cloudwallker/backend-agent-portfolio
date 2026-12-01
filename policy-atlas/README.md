@@ -6,6 +6,16 @@ A travel-expense policy workbench for employees and finance teams. A bounded age
 
 ## 启动
 
+### 一张住宿账单跨了两版制度
+
+员工从首页进入「住宿账单预审」，填写账单号、出差人员身份、每晚的入住日期、城市和实际支付金额。每晚可以是一座不同的城市。系统针对该晚运行离线政策核证，分别保存引用、人民币分和待核实原因。该页处理个人人民币住宿费。多人分摊、外币费用、仅按房间计价的上限和附有特殊条件的条款由经办人核定。页面上的超额合计仅涵盖已经核实的夜晚。
+
+例：6 月 30 日和 7 月 1 日住晋中，适用的每晚上限从 450 元变为 480 元，实际支付 450.01 元和 475.20 元，已核实超额为 0.01 元。第三晚黄石仅有行程总限额，该晚保持待核实。保存后可按原账单号查阅快照。相同原始明细重复提交会取回同一份结果。
+
+The nightly bill desk checks the actual amount paid against the policy in effect for each stay date. It reports confirmed excess separately from nights requiring review. [逐晚验收数据](../verification/results/stay_bill_metrics.json)
+
+![逐晚住宿账单的已核实超额、待核实金额与制度原文](../verification/previews/stay-bill.png)
+
 需要 Python 3.9 或更高版本。已在 Windows、Python 3.9.25、Flask 3.1.2、SQLite 3.51.0 实测。在本目录执行以下 PowerShell 命令。
 
 ```powershell

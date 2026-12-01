@@ -8,13 +8,14 @@
   },
   "sha256": {
     "quality_cases.json": "ad8842dfbffa35034d5fe07b1945c89f059dd0674d3ba0ee5b7547b8c7ec3e4b",
-    "measure_quality.py": "b2970877e3f5fd194a2868e2842dfdd5304c39c961a71b1708330be108b60155",
+    "measure_quality.py": "d9936fd3d9ea36ec61987561c134f3c67fde8cfb7595eeef4718b39d3d88cd36",
     "retrieval.py": "3a7b6c351b0f5a6a95ddd66747d83856e96f72227a3d68be9bf59de415cef000",
     "lodging_basis.py": "f4e8767d740a56d06a27d5d4518d70dac46f501e7fa3933eb60e2b8db0ab757d",
+    "stays.py": "81913ba7d07bd252cca444339620634e85cc60d2ad15c126d3fc8b1c6abb9514",
     "audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
     "agent.py": "a4582d02b70b652a70823509bef519ad19170f1e26a4fd7c834a3e590057fc36",
-    "store.py": "d264119207db5e60eb412d0a778bc680a06fb2c74d9c536612787666ed7b1e6d",
-    "app.py": "bcea15e95dc83c7e346562176e285cb16787530c94dbde144599fee2dad6d80d"
+    "store.py": "2feafc2902d676f1a66a5213b4e3593e327ff7f7bd2ebaede09be20ad5a36780",
+    "app.py": "7030f20164037c61c45a3b879f1ce24cdf25af6778c917b3709caa5f203bace6"
   },
   "summary": {
     "top1": {

@@ -6,26 +6,29 @@ Three independent full-stack applications follow an exception from the original 
 
 ## Recon Desk · Finance shift handover
 
-Two sales total CNY 500, but the bank records a single CNY 490 deposit. A reviewer can import the channel statement, check the original sales, amounts and voucher references for nonzero fees, then compare the net payout against the original bank receipt. A one-cent difference keeps the statement open for review. The desk also handles next-day receipts, attributed investigations and CSV handovers. Built with Spring Boot, JDBC, H2 and MySQL 8.4. [Application and reviewer setup](recon-desk/README.md)
+A channel has issued its settlement statement, but the bank receipt has not arrived. Finance records an owner, a reason and a follow-up date. The next shift can retrieve outstanding statements across daily batches for the same merchant and channel, then inspect the original settlement evidence. [Finance desk and reviewer setup](recon-desk/README.md)
 
-![Two sales, their channel fees and the matched bank payout](verification/previews/recon-settlement.png)
+![Finance handover for missing bank receipts](verification/previews/recon-receipt-watch.png)
 
 ## Policy Atlas · Travel expense review
 
-A Foshan travel policy caps accommodation at CNY 420 per night and CNY 3,000 per trip. When an employee asks for the nightly rate, the agent cites the nightly clause. If the question leaves the basis open and both rates apply, it asks which limit the employee needs. A claims handler can inspect the clauses, check the date and traveller’s role, or request a missing policy on the original case. Built with Flask and SQLite, with an offline planner and optional model-driven tools. [Application and review workflow](policy-atlas/README.md)
+An employee submits a lodging bill spanning a policy change. The agent checks the city, stay date and employee role for each night, showing the amount paid, supported cap and excess. A night covered only by a whole-trip clause stays open for review. [Nightly claim review and policy evidence](policy-atlas/README.md)
 
-![An employee’s nightly hotel limit and the separate per-trip clause](verification/previews/policy-lodging-basis.png)
+![A three-city lodging bill with two supported rates and one open night](verification/previews/stay-bill.png)
 
 ## Parcel Warehouse · Operations handover
 
-A station expects six parcels to ship. Before handover, the operator compares the upstream manifest with shipment scans for the same station and business day. The report shows shipments at this station, shipments elsewhere, parcels with no qualifying scan, and unplanned shipments. A later upload can change the next report while the original handover retains its evidence. The dispatch desk also tracks overdue deliveries and routes cases to the responsible team. [Application and station workflow](parcel-warehouse/README.md)
+A station saves its dispatch check at handover and routes missing, misrouted and unplanned parcels to the teams responsible. When the station checks its next snapshot, unresolved discrepancies link to their existing work orders. [Station dispatch and assignment](parcel-warehouse/README.md)
 
-![Station dispatch manifest checked against shipment scans](parcel-warehouse/verification/previews/dispatch-manifest.png)
+![Dispatch work orders routed from a saved station check](parcel-warehouse/verification/previews/dispatch-case-intake.png)
 
 ## Benchmark results
 
 | Application | Results on synthetic fixtures |
 | --- | --- |
+| Receipt follow-up | Six reviewers tried to open the same follow-up. One succeeded. Three retries by the owner preserved the original record. [MySQL results](verification/results/receipt_watch_metrics.json) |
+| Nightly claims | Two of three nights had an applicable nightly cap. Their confirmed excess totalled CNY 0.01, while the night with only a per-trip cap remained pending. [Per-night results](verification/results/stay_bill_metrics.json) |
+| Dispatch work orders | Three discrepancies produced three work orders under six concurrent requests. The next snapshot reused the two still applicable. [Assignments and replays](parcel-warehouse/verification/results/dispatch_intake.json) |
 | Lodging limits | The previous agent passed 9 of 15 questions graded on the decision, amount and cited clauses. The updated agent passed 15. On a separate review, a per-trip document kept a nightly-rate request open until the nightly policy arrived. [Cases and review history](verification/results/lodging_basis_metrics.json) |
 | Channel settlements | Two sales of CNY 358 and 142, less documented fees of 8 and 2, reconcile to one CNY 490 receipt. A receipt for 489.99 leaves a one-cent shortage. [Settlement checks](verification/results/settlement_metrics.json) |
 | Station dispatch | Of six planned parcels, four shipped at the station, one shipped elsewhere and one was missing. One unplanned shipment was reported separately. After the missing scan arrived, the next report showed five of six at the station. [Before and after the late scan](parcel-warehouse/verification/results/manifest_metrics.json) |

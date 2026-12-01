@@ -1,0 +1,21 @@
+{
+  "fixture": "synthetic; isolated SQLite and HTTP services",
+  "planned": 6,
+  "discrepancies": {
+    "E": "other_station",
+    "F": "missing",
+    "X": "unexpected"
+  },
+  "work_orders": 3,
+  "simultaneous_intake_http": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    201
+  ],
+  "existing_orders_reused_on_next_snapshot": 2,
+  "stale_unissued_snapshot_http": 409,
+  "matching_case_details_after_restart": 3
+}

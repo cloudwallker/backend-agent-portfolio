@@ -1,0 +1,14 @@
+.stay-desk { max-width: 960px; padding: 30px 24px 64px; margin: auto; }
+header a { color: #fff; }
+nav a { display: block; padding: 12px; color: #28543c; }
+.stay-desk form, .stay-desk #result { padding: 18px; background: white; border: 1px solid #cbd6cb; border-radius: 6px; }
+.stay-desk label { display: grid; gap: 5px; font-size: 14px; }
+.stay-desk input, .stay-desk textarea { width: 100%; min-width: 0; }
+.bill-head, .night-row { display: grid; align-items: end; gap: 12px; margin-bottom: 12px; }
+.bill-head { grid-template-columns: 2fr auto 2fr; }
+.night-row { grid-template-columns: 1fr 1fr 1fr auto; }
+.stay-desk article { padding: 12px 0; border-top: 1px solid #dce4d7; overflow-wrap: anywhere; }
+.stay-desk article p, .stay-desk article h3 { margin: 6px 0; }
+.stay-desk article blockquote { margin: 6px 0; padding-left: 10px; border-left: 2px solid #9cb59a; }
+@media(max-width:620px) { .bill-head, .night-row { grid-template-columns: 1fr 1fr; } .stay-desk { padding: 14px 10px 40px; } }
+

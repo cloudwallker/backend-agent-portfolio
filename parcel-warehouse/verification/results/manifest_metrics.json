@@ -49,10 +49,11 @@
   "same_id_duplicate_rows": 1,
   "additional_distinct_id_shipment_scans": 1,
   "sha256": {
-    "verification/manifest_acceptance.py": "f45a4ddf6ecf95c276c9de12614cc9f475f18903c81f8ca5a652441687f1a8c9",
+    "verification/manifest_acceptance.py": "b10feee52bf08f1078faa058af462b8b0823d9d78d12f4dc819e13e819caa24a",
     "manifests.py": "de923b816e4e0f2b09541468dc6e31797d2f06e359a0714ace9aef54a6566310",
+    "dispatch_cases.py": "36352ccfd82bd53f73a8437167c80c5fa3ee045bed9a8ad42561e904b2d89a0b",
     "warehouse.py": "acdd33c9233efb3f5946c509df44b2277207c97379748d2e53b8c4e86356a1ee",
-    "app.py": "7ea445c86215aa736224031c88ffc329a40a8061f8e1d85927faccd992761797",
-    "schema.sql": "38115b39f0e3f037638aea60264ad3e3c0b9d84ae81b9f3cf2d30bc905142f35"
+    "app.py": "72af71f23d5b8fcbf4c739efe9be78febaf5d03e17360c4590b9f2131339227a",
+    "schema.sql": "93bd18db7bd462a88324b81a175dc97cbdd4f7a4fd32f64a89bcec2be58c2fc7"
   }
 }
