@@ -1,8 +1,8 @@
 # Policy Atlas · 政策证据台
 
-员工按出差日期和人员身份查报销标准，财务核对条款原文。遇到条款冲突或依据不足，可以在原复核单上要求补件、关联制度版本并复查。原问答、经办意见、每轮补件和复查引用都可回放。内置制度和截图数据均为虚构示例。
+员工按出差日期、人员身份和住宿计费口径查报销标准，财务核对条款原文。遇到条款冲突或依据不足，可以在原复核单上要求补件、关联制度版本并复查。原问答、经办意见、每轮补件和复查引用都可回放。内置制度和截图数据均为虚构示例。
 
-A travel-expense policy workbench for employees and finance teams. A bounded agent checks clauses against the trip date and traveller’s role. Finance can request supporting policies, attach specific versions to the original case and recheck the original question. Each round preserves the initial evidence, the reviewer’s note and the new decision. The planner supports offline rules and an optional tool-calling model.
+A travel-expense policy workbench for employees and finance teams. A bounded agent checks the trip date, traveller’s role and whether a lodging limit applies per night or per trip. Finance can request supporting policies, attach specific versions to the original case and recheck the original question. Each round preserves the initial evidence, the reviewer’s note and the new decision. The planner supports offline rules and an optional tool-calling model.
 
 ## 启动
 
@@ -19,6 +19,31 @@ python -m venv .venv
 开发服务默认监听 `127.0.0.1`。WSGI 入口为 `app:create_app()`。通过反向代理使用时，设置 `POLICY_TRUSTED_HOSTS` 为逗号分隔的确切主机名或 IPv4 地址，例如 `policy.example.org,127.0.0.1`；此配置替换默认的 `localhost,127.0.0.1`。代理须保留原始 Host，并为 WSGI 提供客户端访问的协议，使浏览器提交的 Origin 与对外地址一致。应用只信任配置的主机，并拒绝跨源浏览器写入。
 
 ## 三分钟演示
+
+### 员工问一晚可以报多少
+
+在「制度库」新建《佛山驻点住宿办法》，将以下两条示例制度逐行粘贴并保存。
+
+```text
+佛山出差住宿每人每晚报销上限为420元。
+佛山出差住宿每次行程报销上限为3000元。
+```
+
+在「制度检索」问“佛山出差住宿每晚能报销多少钱？”。答复引用第一条，核对明细列出两条原文采用的计费口径。点击第二条的条号可查看整趟行程标准。改问“佛山出差住宿每次行程限额是多少？”会引用第二条。若只问“佛山出差住宿限额是多少？”，系统会请员工说明想查哪一种。每次答复都可从「运行记录」回放。
+
+系统按制度原文分别核对每晚和每次行程限额。明确问每人或每间房时，也会检查制度使用的分母。仅有押金、推荐价或难以把金额对应到口径的条款时，经办人可从原问题提交复核。一趟旅行有多少晚、账单实际支出多少，仍由经办人结合单据核实。[合成案例与逐题结果](../verification/results/lodging_basis_metrics.json)
+
+同一组 15 个合成问题按答复状态、金额和引用原文逐题核对，上版通过 9 题，本版通过 15 题。另有一张榆林复核单，员工问每晚上限。先补一份写着每次行程 980 元的制度，原单继续待补件；再补一份写着每晚 425 元的制度，才引用该条办结。
+
+在包含 Git 历史的作品集根目录执行以下命令。脚本从提交 `9440730` 取出旧版，与当前工作树分别启动 HTTP 服务，使用相同的问题、出差日期、身份和文件。若使用源码压缩包，可加 `--baseline-repo` 指向含该提交的仓库目录。
+
+```powershell
+python -B -X utf8 verification/measure_lodging_basis.py --output lodging-run.json
+```
+
+![同一份制度中每晚与每次行程两条标准的引用依据](../verification/previews/policy-lodging-basis.png)
+
+### 制度冲突和缺件怎么办
 
 1. 在「制度检索」提交“北京出差住宿每晚能报销多少钱？”。展开证据原文，可看到 650 元的原始条款和四步运行轨迹。点击引用打开制度全文。
 2. 到「制度库」添加《北京出差执行细则》，正文填写“北京出差住宿每人每晚报销上限为580元。”。也可读取 UTF-8 TXT 再保存，每个非空行单独编号。
@@ -180,11 +205,12 @@ python -X utf8 -m unittest discover -s tests -v
 
 - 题集位于 `evaluations.json`。18 题中，7 题应给出带来源的答案，10 题应拒答，1 题应提示跨文档冲突。评测逐条检查状态、关键事实、空引用或原文一致性，输出逐类通过数和未通过的问题。固定题集与规则共享领域词汇，分数仅用于回归。
 - 日期题集 `date_evaluations.json` 的 9 题逐项验证当天适用的版本 ID、原文、起止日期和结论，覆盖闰年、单边日期、重叠首日、区间空档和缺日期。实测原题 18/18、日期题 9/9。
-- 31 个自动化测试中，12 个覆盖检索评测、10 次并发重复导入、跨文档冲突、重启后回放、相反许可条款、候选溢出、输入错误及两种模型协议。模型日期测试放入 101 条过期文本以及有效条款，确认检索在候选上限前排除过期版本，模型端可见出差日期与有效条款摘录。每次验证使用独立临时数据库。
+- 42 个自动化测试中，12 个覆盖检索评测、10 次并发重复导入、跨文档冲突、重启后回放、相反许可条款、候选溢出、输入错误及两种模型协议。模型日期测试放入 101 条过期文本以及有效条款，确认检索在候选上限前排除过期版本，模型端可见出差日期与有效条款摘录。每次验证使用独立临时数据库。
 - 另 5 个测试覆盖复核提交与办结重试、6 个并发客户端竞争、无效意见或状态、队列分页、旧库加表，以及受信主机和浏览器同源限制。6 个客户端对同一运行提交不同意见，只能有 1 个成功，其余 5 个收到 HTTP 409。
 - 8 个身份测试覆盖结构化和自由提问、缺失或矛盾身份、通用条款与人群标准并存、多段排除中混有未知角色、跨日期名单、历史原文回放和未知输入。模型替身将检索词改为项目负责人，服务端仍按原始实习生身份排除。浏览器验收还走通了追问、补充身份重查及刷新后回放。
 - 4 个独立 Python 进程同时启动升级旧库，检查旧版导入幂等、原 ID 可查和历史原样回放。针对旧库初次切换 WAL 的锁竞争增加有界重试后，单独重复该测试 32 轮均通过。
 - 6 个测试覆盖多轮补件、版本乱序及幂等重放、8 个客户端并发提交、子运行写入后的故障回滚、旧版复核数据兼容，以及必交材料数的正反例。
+- 11 个住宿限额测试覆盖每晚和每次行程、每人和每间房、押金和参考价、带千分位的金额、同口径冲突、历史回放及模型改写检索词。模型替身把“每晚”改写成“每次行程”后，服务端仍按员工原问题给出每晚制度的引用。
 - 浏览器验收覆盖日期与身份核查、冲突单的执行意见，以及待补件单从导入制度、回到原单到办结的全过程。刷新后从历史回放原始证据和补件子运行，窄屏也能返回原单。安装 Playwright 与 Chromium 后，运行 `python ../verification/browser_policy.py` 可重现并刷新截图。
 
 对照实验复用相同条款、问题、索引和排序。基线总是直接返回排名第一的条款，无候选时才拒答。可答命中要求返回正确状态，且引用原文包含题目预期的事实。
@@ -245,6 +271,8 @@ python -X utf8 measure_quality.py --output metrics.json
 正常业务结果为 `answered`、`insufficient`、`conflict`。模型错误返回 HTTP 502 及 `failed` 快照，可按其 ID 回查。数据库暂不可用返回 503。
 
 需确认身份时，`status=insufficient`、`clarification="applicant_role"`、`citations=[]`。新快照中，`applicant_role` 保存结构化填写值，`role_check.role` 是识别后的角色，`role_check.source` 表示字段、问题文本、缺失、歧义或未知来源，`role_check.clauses` 保存相关限定条款和判定。身份已明确但条款排除该人时，`clarification` 为 null，可以补充制度或提交复核。
+
+住宿限额查询的 `basis_check` 随每次运行保存，含所问口径 `requested` 和逐条核对记录 `clauses`。每条带有制度 ID、条号、原文、识别出的口径和判定结果。需要选择每晚或每次行程时，`clarification="amount_basis"`，本次答复的 `citations` 为空。较早的运行按保存时的字段回放。
 
 上述三个日期字段接受公历日期字符串 `YYYY-MM-DD`、null 或省略。非法日期、时间戳及倒置的有效期返回 HTTP 400。新快照在顶层保存 travel_date，每条引用保存 valid_from、valid_to；查询旧运行时返回原始快照。
 

@@ -49,17 +49,18 @@ function validity(doc) {
   if (doc.valid_to) return "截至 " + doc.valid_to + "（含当天）";
   return "无日期限制";
 }
-async function showDocument(id) {
+async function showDocument(id, ordinal) {
   const doc = await api("/api/documents/" + id);
   page("library");
   const detail = $("doc-detail");
   detail.replaceChildren(el("h2",doc.title),el("small",validity(doc)));
   for (const c of doc.clauses) {
     const item = el("div",undefined,"source");
+    if (c.ordinal === ordinal) item.dataset.selected = "true";
     item.append(el("small","第 " + c.ordinal + " 条"),el("blockquote",c.text));
     detail.append(item);
   }
-  detail.scrollIntoView({block:"start"});
+  (detail.querySelector("[data-selected]") || detail).scrollIntoView({block:"start"});
 }
 async function refreshDocuments() {
   const docs = await api("/api/documents");
@@ -82,6 +83,26 @@ async function refreshDocuments() {
     }
   }
 }
+function renderLodgingBasis(run) {
+  const check = run.basis_check;
+  const panel = $("basis-panel");
+  const records = $("basis-records");
+  records.replaceChildren();
+  panel.hidden = !check || !check.clauses.length;
+  if (panel.hidden) return;
+  const units = {night:"每晚", trip:"每次行程", unknown:"原文未明确", mixed:"原文含多种口径"};
+  const reasons = {matched:"口径相符", different:"与所问口径不同", unspecified:"待明确口径", ambiguous:"需核实"};
+  $("basis-requested").textContent = check.requested ? "所问口径 · " + units[check.requested] : "问题未指定单一口径";
+  for (const row of check.clauses) {
+    const item = el("li");
+    const reason = !check.requested && row.result === "matched" ? "条款采用此口径" : reasons[row.result];
+    item.append(el("strong", units[row.basis]), el("span", reason),
+      button(row.title + " § " + row.ordinal, () => showDocument(row.document_id, row.ordinal), "text"));
+    if (row.result === "different") item.append(el("small", row.text, "basis-quote"));
+    records.append(item);
+  }
+  $("clarify-basis").hidden = run.clarification !== "amount_basis";
+}
 function renderRun(run) {
   activeRun = run;
   activeReview = null;
@@ -97,6 +118,7 @@ function renderRun(run) {
   $("verdict").textContent = states[run.status];
   $("verdict").dataset.status = run.status;
   $("answer").textContent = run.answer;
+  renderLodgingBasis(run);
   let mode = run.mode === "model" ? "模型规划" : "离线规则规划";
   if (run.planner) mode += " · " + run.planner.model + " / " + run.planner.protocol;
   const trip = run.travel_date ? "出差日期 " + run.travel_date : "未指定出差日期";
@@ -123,7 +145,7 @@ function renderRun(run) {
   $("citations").replaceChildren();
   for (const c of run.citations) {
     const source = el("div",undefined,"source");
-    source.append(button(c.title + "　§ " + c.ordinal, () => showDocument(c.document_id)),
+    source.append(button(c.title + "　§ " + c.ordinal, () => showDocument(c.document_id, c.ordinal)),
                   el("small",validity(c)),el("blockquote",c.text));
     $("citations").append(source);
   }
@@ -142,6 +164,12 @@ $("clarify-role").addEventListener("click", () => {
   page("ask");
   $("applicant-role").focus();
   $("applicant-role").select();
+});
+$("clarify-basis").addEventListener("click", () => {
+  page("ask");
+  const question = $("question");
+  question.focus();
+  question.setSelectionRange(question.value.length, question.value.length);
 });
 async function replay(id, source = "history") {
   const run = await api("/api/runs/"+id);

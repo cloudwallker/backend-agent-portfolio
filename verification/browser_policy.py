@@ -51,6 +51,40 @@ def expect_abstention(page):
     expect(page.locator("#citations")).to_contain_text("没有可引用的条款")
 
 
+def check_lodging_basis(page, previews):
+    night = "佛山出差住宿每人每晚报销上限为420元。"
+    trip = "佛山出差住宿每次行程报销上限为3000元。"
+    day = "2026-11-12"
+    question = "佛山出差住宿每晚能报销多少钱？"
+    page.set_viewport_size({"width": 1376, "height": 1000})
+    import_version(page, "佛山驻点住宿办法", night + "\n" + trip, "", "")
+    ask(page, day, "佛山出差住宿限额是多少？")
+    expect_abstention(page)
+    page.locator("#clarify-basis").click()
+    expect(page.locator("#question")).to_be_focused()
+    expect(page.locator("#travel-date")).to_have_value(day)
+    ask(page, day, question)
+    expect(page.locator("#citations blockquote")).to_have_text([night])
+    excluded = page.locator("#basis-records li").filter(has_text="每次行程")
+    expect(excluded).to_contain_text("与所问口径不同")
+    expect(excluded.locator(".basis-quote")).to_have_text(trip)
+    excluded.get_by_role("button").click()
+    expect(page.locator("#doc-detail [data-selected] blockquote")).to_have_text(trip)
+    ask(page, day, "佛山出差住宿每次行程限额是多少？")
+    expect(page.locator("#citations blockquote")).to_have_text([trip])
+    page.reload()
+    page.locator("nav [data-page=history]").click()
+    page.locator("#history-list button").filter(has_text=question).click()
+    expect(page.locator("#citations blockquote")).to_have_text([night])
+    expect(page.locator("#basis-requested")).to_contain_text("每晚")
+    expect(page.locator("#basis-records li")).to_have_count(2)
+    page.evaluate("window.scrollTo(0,0)")
+    page.screenshot(path=str(previews / "policy-lodging-basis.png"), animations="disabled")
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(excluded).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
 def main():
     port = free_port()
     with tempfile.TemporaryDirectory() as tmp, running(
@@ -239,10 +273,12 @@ def main():
         page.locator("#parent-case").click()
         expect(page.locator("#supplement-rounds")).to_contain_text(clause)
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        check_lodging_basis(page, previews)
         assert not errors, errors
         browser.close()
     print("PASS policy-atlas: dated imports, inclusive bounds, coverage gaps, citations, "
-          "immutable replay, manual disposition, identity clarification, supplement import, child evidence and mobile replay")
+          "immutable replay, manual disposition, identity clarification, supplement import, "
+          "child evidence, nightly and trip limits and mobile replay")
 
 
 if __name__ == "__main__":

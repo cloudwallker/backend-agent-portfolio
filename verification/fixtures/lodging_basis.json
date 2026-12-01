@@ -1,0 +1,42 @@
+{
+  "description": "合成差旅制度。两版逐字收到相同的问题、制度、出差日期与申请人身份。",
+  "default_date": "2026-07-15",
+  "default_role": "项目负责人",
+  "documents": [
+    {"key": "ly-night", "title": "洛阳项目差旅细则", "body": "洛阳出差住宿每晚限额为480元，仅适用于项目负责人。", "valid_from": "2026-07-01"},
+    {"key": "ly-trip", "title": "洛阳项目行程规定", "body": "洛阳出差住宿每次行程限额为1200元，仅适用于项目负责人。", "valid_from": "2026-07-01"},
+    {"key": "ly-old", "title": "洛阳六月差旅细则", "body": "洛阳出差住宿每晚限额为450元，仅适用于项目负责人。", "valid_to": "2026-06-30"},
+    {"key": "ly-intern", "title": "洛阳实习期间细则", "body": "洛阳出差住宿每晚限额为320元，仅适用于实习生。", "valid_from": "2026-07-01"},
+    {"key": "bh-trip", "title": "北海行程住宿细则", "body": "北海出差住宿每次行程限额为950元。"},
+    {"key": "lf-flat", "title": "廊坊住宿细则", "body": "廊坊出差住宿限额为360元。"},
+    {"key": "cz-night-a", "title": "沧州住宿细则甲", "body": "沧州出差住宿每晚限额为510元。"},
+    {"key": "cz-night-b", "title": "沧州住宿细则乙", "body": "沧州出差住宿每晚限额为530元。"},
+    {"key": "cz-trip", "title": "沧州行程细则", "body": "沧州出差住宿每次行程限额为1450元。"},
+    {"key": "dz-combined", "title": "德州住宿合并条文", "body": "德州出差住宿每晚限额为410元，每次行程限额为1100元。"},
+    {"key": "wz-night", "title": "梧州住宿细则", "body": "梧州出差住宿每晚限额为385元。"}
+  ],
+  "cases": [
+    {"id": "same-city-night", "question": "洛阳住宿每晚限额是多少？", "outcome": "answered", "sources": ["ly-night"], "yuan": [480]},
+    {"id": "same-city-trip", "question": "洛阳住宿每次行程限额是多少？", "outcome": "answered", "sources": ["ly-trip"], "yuan": [1200]},
+    {"id": "ask-which-basis", "question": "洛阳住宿限额是多少？", "outcome": "ask_basis", "sources": []},
+    {"id": "old-period", "question": "洛阳住宿每晚限额是多少？", "date": "2026-06-30", "outcome": "answered", "sources": ["ly-old"], "yuan": [450]},
+    {"id": "role-filter", "question": "洛阳住宿每晚限额是多少？", "role": "实习生", "outcome": "answered", "sources": ["ly-intern"], "yuan": [320]},
+    {"id": "role-excluded-for-trip", "question": "洛阳住宿每次行程限额是多少？", "role": "实习生", "outcome": "insufficient", "sources": []},
+    {"id": "trip-cannot-prove-night", "question": "北海住宿每晚限额是多少？", "outcome": "insufficient", "sources": []},
+    {"id": "single-trip-control", "question": "北海住宿每次行程限额是多少？", "outcome": "answered", "sources": ["bh-trip"], "yuan": [950]},
+    {"id": "night-cannot-prove-trip", "question": "梧州住宿每次行程限额是多少？", "outcome": "insufficient", "sources": []},
+    {"id": "unspecified-cannot-prove-night", "question": "廊坊住宿每晚限额是多少？", "outcome": "insufficient", "sources": []},
+    {"id": "unqualified-control", "question": "廊坊住宿限额是多少？", "outcome": "answered", "sources": ["lf-flat"], "yuan": [360]},
+    {"id": "same-basis-conflict", "question": "沧州住宿每晚限额是多少？", "outcome": "conflict", "sources": ["cz-night-a", "cz-night-b"]},
+    {"id": "unrelated-conflict", "question": "沧州住宿每次行程限额是多少？", "outcome": "answered", "sources": ["cz-trip"], "yuan": [1450]},
+    {"id": "two-bases-in-one-clause", "question": "德州住宿每晚限额是多少？", "outcome": "insufficient", "sources": []},
+    {"id": "other-city-and-night-control", "question": "梧州住宿每晚限额是多少？", "outcome": "answered", "sources": ["wz-night"], "yuan": [385]}
+  ],
+  "supplement": {
+    "question": "榆林住宿每晚限额是多少？",
+    "rounds": [
+      {"document": {"key": "yl-trip", "title": "榆林行程住宿细则", "body": "榆林出差住宿每次行程限额为980元。"}, "outcome": "insufficient", "sources": [], "state": "awaiting_documents"},
+      {"document": {"key": "yl-night", "title": "榆林住宿间夜细则", "body": "榆林出差住宿每晚限额为425元。"}, "outcome": "answered", "sources": ["yl-night"], "yuan": [425], "state": "resolved"}
+    ]
+  }
+}

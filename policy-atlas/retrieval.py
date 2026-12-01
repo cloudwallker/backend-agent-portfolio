@@ -1,8 +1,10 @@
 """Chinese lexical retrieval and conservative single-question evidence checks."""
 import re
 from collections import defaultdict
+from decimal import Decimal
 
 from audience import assess, identity
+from lodging_basis import check_basis, denominator, disposition, question_scope, ungroup_numbers
 
 # Common question forms are normalized to the same concepts as the policy clauses.
 ALIASES = [
@@ -118,22 +120,41 @@ def same_amount_or_duration(question, applicable, undecided):
     if any(re.search("不得报销|不予报销|禁止报销|不能报销|不可报销", row["text"])
            for row in applicable + undecided):
         return False
-    values = [CLAIM.findall(row["text"]) for row in applicable + undecided]
+    values = [CLAIM.findall(ungroup_numbers(row["text"])) for row in applicable + undecided]
     return all(len(row) == 1 and row == values[0] for row in values)
 
 
-def verify(question, rows, travel_date=None, applicant_role=None):
+def verify_with_basis(question, rows, travel_date=None, applicant_role=None):
     role, source, business_question = identity(question, applicant_role)
     form = MATERIAL_FORM.fullmatch(business_question.strip())
     if form:
         business_question = form["activity"] + "报销需要哪些凭证？"
-    relevant = [row for row in rows if supports(business_question, row["text"])]
+    scope = question_scope(normalize(business_question), business_question)
+    topic = scope["topic"] if scope else business_question
+    relevant = [row for row in rows if supports(topic, row["text"])]
     applicable, undecided, check = assess(relevant, role, source)
+    basis_check = None
+    same_basis = True
+    basis_hint = None
     clarification = None
+    if scope:
+        # Date validity is already enforced by retrieval. Only role-eligible or
+        # unresolved candidates can influence this dimension check.
+        eligible_ids = {row["id"] for row in applicable + undecided}
+        basis_check = check_basis(scope, (row for row in relevant if row["id"] in eligible_ids))
+        if scope["requested"]:
+            usable_ids = {row["id"] for row in basis_check["clauses"] if row["result"] in {"matched", "ambiguous"}}
+            applicable = [row for row in applicable if row["id"] in usable_ids]
+            undecided = [row for row in undecided if row["id"] in usable_ids]
+        possible = [row for row in basis_check["clauses"] if not scope["requested"]
+                    or row["result"] in {"matched", "ambiguous"}]
+        same_basis = (len({row["basis"] for row in possible}) <= 1 and
+                      not {"person", "room"} <= {denominator(row["text"]) for row in possible})
+        basis_clarification, basis_hint = disposition(scope, basis_check, applicable)
     if not travel_date and any(row.get("valid_from") or row.get("valid_to") for row in applicable + undecided):
         verdict = ("insufficient", [], "相关制度设有有效期，请补充出差日期以确定应当采用的版本。")
     elif undecided and (any(row["result"] == "unresolved" for row in check["clauses"])
-                        or not same_amount_or_duration(question, applicable, undecided)):
+                        or not same_basis or not same_amount_or_duration(question, applicable, undecided)):
         if any(row["result"] == "unresolved" for row in check["clauses"]):
             verdict = ("insufficient", [], "原文的人员限定无法唯一判定，请核实适用人群或提交人工复核。")
         else:
@@ -141,6 +162,9 @@ def verify(question, rows, travel_date=None, applicant_role=None):
             hints = {"missing": "相关条款按人员身份限定。", "ambiguous": "当前信息包含不同身份。",
                      "unknown": "当前身份无法对应到制度中的适用人群。"}
             verdict = ("insufficient", [], hints.get(check["source"], "") + "请补充或确认本次出差人员身份后重新核验。")
+    elif basis_hint:
+        clarification = basis_clarification
+        verdict = ("insufficient", [], basis_hint)
     elif check["clauses"] and not applicable:
         verdict = ("insufficient", [], "现有条款未给出适用于该身份的标准。请补充适用制度或提交人工复核。")
     else:
@@ -152,7 +176,11 @@ def verify(question, rows, travel_date=None, applicant_role=None):
         expected = MATERIAL_COUNT.get(count, int(count) if count and count.isascii() else None)
         if not all(per_clause) or (expected is not None and len(unique) != expected):
             verdict = ("insufficient", [], "现有条款无法逐项确认所问的必交材料，请补充制度或核实材料清单。")
-    return verdict, check, clarification
+    return verdict, check, clarification, basis_check
+
+
+def verify(question, rows, travel_date=None, applicant_role=None):
+    return verify_with_basis(question, rows, travel_date, applicant_role)[:3]
 
 
 def compare(question, rows, travel_date=None):
@@ -171,9 +199,9 @@ def compare_evidence(question, evidence, travel_date):
             return "insufficient", [], "不同城市适用不同住宿条款，请在问题中指定城市。"
     values = defaultdict(set)
     for row in evidence:
-        for number, unit in CLAIM.findall(row["text"]):
+        for number, unit in CLAIM.findall(ungroup_numbers(row["text"])):
             category = "amount" if unit == "元" else "duration"
-            values[category].add((float(number), unit.removeprefix("个")))
+            values[category].add((Decimal(number), unit.removeprefix("个")))
     negative = re.compile("不得报销|不予报销|禁止报销|不能报销|不可报销")
     positive = re.compile("允许报销|可以报销|可报销|予以报销")
     opposite = any(negative.search(r["text"]) for r in evidence) and any(

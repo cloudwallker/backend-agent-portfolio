@@ -50,10 +50,11 @@
     "parcel-warehouse/schema.sql": "38115b39f0e3f037638aea60264ad3e3c0b9d84ae81b9f3cf2d30bc905142f35",
     "parcel-warehouse/stream_ingest.py": "0bf8415bc017c2fd98c2d9b4cd811ab1ba8816e720adcf4790951cacbfcb7711",
     "parcel-warehouse/warehouse.py": "acdd33c9233efb3f5946c509df44b2277207c97379748d2e53b8c4e86356a1ee",
-    "policy-atlas/agent.py": "2f729e896ae15c63861cd901f9af65e2d72e93b15dbfb805fbd48298bd92230d",
+    "policy-atlas/agent.py": "a4582d02b70b652a70823509bef519ad19170f1e26a4fd7c834a3e590057fc36",
     "policy-atlas/app.py": "bcea15e95dc83c7e346562176e285cb16787530c94dbde144599fee2dad6d80d",
     "policy-atlas/audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
-    "policy-atlas/retrieval.py": "1ed9b71c0f954f5a9a7767b08e04e178bdfbdb9bd1145c177541e7c0a2b69559",
+    "policy-atlas/lodging_basis.py": "f4e8767d740a56d06a27d5d4518d70dac46f501e7fa3933eb60e2b8db0ab757d",
+    "policy-atlas/retrieval.py": "3a7b6c351b0f5a6a95ddd66747d83856e96f72227a3d68be9bf59de415cef000",
     "policy-atlas/reviews.py": "297420846c863c26d3b51c5d5713ef54059c27998805d6001256bd4e5056b0c7",
     "policy-atlas/store.py": "d264119207db5e60eb412d0a778bc680a06fb2c74d9c536612787666ed7b1e6d"
   }

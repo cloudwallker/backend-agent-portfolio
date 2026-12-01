@@ -9,7 +9,7 @@ from urllib import request
 from urllib.error import HTTPError, URLError
 
 from audience import identity
-from retrieval import verify, search
+from retrieval import verify_with_basis, search
 from store import connect, read_clauses, save_run
 
 MAX_STEPS = 6
@@ -122,6 +122,7 @@ def run_agent(path, config, question, mode, travel_date=None, applicant_role=Non
     verdict = ("failed", [], "未能完成核证。")
     role, source, _ = identity(question, applicant_role)
     role_check = {"role": role, "source": source, "clauses": []}
+    basis_check = None
     clarification = None
     for step in range(1, MAX_STEPS + 1):
         if checked:
@@ -172,11 +173,13 @@ def run_agent(path, config, question, mode, travel_date=None, applicant_role=Non
                 hint = "涉及限期制度时请补充出差日期。" if not travel_date else ""
                 verdict = ("insufficient", [], "候选条款超出本次核查上限，请缩小范围后再查。" + hint)
             else:
-                verdict, role_check, clarification = verify(question, rows, travel_date, applicant_role)
+                verdict, role_check, clarification, basis_check = verify_with_basis(question, rows, travel_date, applicant_role)
             checked = True
             observation = f"核证结果 {verdict[0]}，引用 {len(verdict[1])} 条"
             if role_check["clauses"]:
                 observation += f"，核验 {len(role_check['clauses'])} 条人群限定"
+            if basis_check and basis_check["clauses"]:
+                observation += f"，核对 {len(basis_check['clauses'])} 条住宿计费口径"
             if verdict[0] == "insufficient":
                 observation += "。" + verdict[2]
         else:
@@ -188,7 +191,7 @@ def run_agent(path, config, question, mode, travel_date=None, applicant_role=Non
     result = {"id": uuid.uuid4().hex, "created": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
               "question": question, "travel_date": travel_date, "mode": mode, "status": verdict[0], "answer": verdict[2], "citations": verdict[1],
               "trace": trace, "elapsed_ms": round((time.perf_counter()-start)*1000),
-              "applicant_role": applicant_role, "role_check": role_check, "clarification": clarification}
+              "applicant_role": applicant_role, "role_check": role_check, "basis_check": basis_check, "clarification": clarification}
     if mode == "model":
         result["planner"] = {"protocol": config["MODEL_PROTOCOL"], "model": config["MODEL_NAME"]}
     if review_parent_id:

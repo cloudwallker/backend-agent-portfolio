@@ -169,6 +169,7 @@ def measure():
         "quality_cases.json",
         "measure_quality.py",
         "retrieval.py",
+        "lodging_basis.py",
         "audience.py",
         "agent.py",
         "store.py",

@@ -69,6 +69,9 @@ def policy(temp, legacy_source=None):
             before = request(base, "/api/documents", fixture)
             legacy_run = ask(base, "厦门酒店住宿每晚限额是多少？")
             assert legacy_run["status"] == "answered"
+            request(base, "/api/documents", {"title": "淮安行程标准", "body": "淮安住宿每次行程限额为1800元。"})
+            basis_question = "淮安住宿每晚限额是多少？"
+            prior_basis_run = ask(base, basis_question)
             # Older snapshots may predate structured roles. Compare the complete
             # record as written by the supplied release after opening the new DB.
             waiting_run = ask(base, "昆明酒店住宿每晚限额是多少？")
@@ -79,11 +82,16 @@ def policy(temp, legacy_source=None):
             if queue and queue.get("review"):
                 disposition = {"decision": "request_documents", "reviewer": "差旅复核岗", "note": "请补昆明住宿制度。"}
                 old_review = request(base, review_path + "/resolve", disposition)["review"]
-                assert old_review["state"] == "resolved"
+                # Supplement-aware releases keep the first request open at revision zero.
+                prior_state = "awaiting_documents" if "revision" in old_review else "resolved"
+                assert old_review["state"] == prior_state
     with start() as base:
         if legacy_source:
             assert request(base, "/api/documents", fixture)["id"] == before["id"]
             assert request(base, "/api/runs/" + legacy_run["id"]) == legacy_run
+            assert request(base, "/api/runs/" + prior_basis_run["id"]) == prior_basis_run
+            checked = ask(base, basis_question)
+            assert checked["status"] == "insufficient" and not checked["citations"]
             fresh = request(base, "/api/runs", {"question": legacy_run["question"], "travel_date": "2028-02-29"})
             assert fresh["status"] == "answered" and fresh["citations"][0]["document_id"] == before["id"]
             if old_review:

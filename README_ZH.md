@@ -12,9 +12,9 @@
 
 ## 差旅审单 · 政策证据台 Policy Atlas
 
-桂林住宿制度写明，580 元标准适用于项目负责人，实习生除外。Agent 先核对出差日期和人员身份。遇到缺少制度的报销单，经办人可以在原单要求补件，收到文件后选择相应版本，按原问题、日期和身份重新核验。每轮结论都有独立引用，下一位经办人可以查清第一次为何退回、后来凭哪份制度办结。[制度导入与原单复查](policy-atlas/README.md)
+佛山驻点制度同时规定每晚上限 420 元、每次行程上限 3,000 元。员工问每晚能报多少，Agent 引用 420 元的条款；只问“住宿限额”时，先询问要核对哪种标准。经办人可以查看另一条原文，核对出差日期和人员身份。遇到缺少制度的报销单，还可在原单补件并保留每轮答复和依据。[制度导入、限额核对与原单复查](policy-atlas/README.md)
 
-![差旅复核单的初次意见、补件记录和复查引用](verification/previews/policy-supplement.png)
+![佛山住宿每晚上限与整趟行程限额的核对明细](verification/previews/policy-lodging-basis.png)
 
 ## 物流交接 · 物流履约数仓 Parcel Warehouse
 
@@ -38,6 +38,7 @@ Windows 下也可以从仓库根目录分别执行 `.\Start-Demo.ps1 recon`、`.
 
 | 合成业务样本 | 实测结果 |
 | --- | --- |
+| 住宿限额口径 | 同一组 15 题逐项核对结论、金额和原文，旧版通过 9 题，新版通过 15 题。另测一张要求每晚标准的复核单，补入行程总额后继续待补件，收到每晚标准后办结。[逐题结果及两轮补件](verification/results/lodging_basis_metrics.json) |
 | 渠道结算单 | 358 元及 142 元的订单分别列支 8 元、2 元手续费，净额 490 元可与一笔原银行回单核对。到账 489.99 元时保留少付的 1 分。[三方核对场景](verification/results/settlement_metrics.json) |
 | 站点应发清单 | 6 件应发中，本站 4 件、异站 1 件、缺扫 1 件，另有计划外发运 1 件。补回缺扫件后，本站变为 5/6，首份快照仍为 4/6。[补扫前后明细计数](parcel-warehouse/verification/results/manifest_metrics.json) |
 | 衡账，10,000 个对账组 | 9,000 组自动匹配，1,000 组转人工复核，其中 250 组等额拆分到账被净额比对漏掉。[计数结果](verification/results/recon_metrics.json) |

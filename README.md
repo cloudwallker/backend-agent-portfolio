@@ -12,9 +12,9 @@ Two sales total CNY 500, but the bank records a single CNY 490 deposit. A review
 
 ## Policy Atlas · Travel expense review
 
-A Guilin policy sets a CNY 580 hotel limit for project leads and excludes interns. The agent checks the trip date and the traveller’s role before quoting a rate. If a policy is missing, a claims handler can request it, attach the version received and rerun the original question on the same case. Each round records its own conclusion and citations alongside the original answer. Built with Flask and SQLite, with an offline planner and optional model-driven tools. [Application and review workflow](policy-atlas/README.md)
+A Foshan travel policy caps accommodation at CNY 420 per night and CNY 3,000 per trip. When an employee asks for the nightly rate, the agent cites the nightly clause. If the question leaves the basis open and both rates apply, it asks which limit the employee needs. A claims handler can inspect the clauses, check the date and traveller’s role, or request a missing policy on the original case. Built with Flask and SQLite, with an offline planner and optional model-driven tools. [Application and review workflow](policy-atlas/README.md)
 
-![A claim reviewed again with a newly supplied policy](verification/previews/policy-supplement.png)
+![An employee’s nightly hotel limit and the separate per-trip clause](verification/previews/policy-lodging-basis.png)
 
 ## Parcel Warehouse · Operations handover
 
@@ -26,6 +26,7 @@ A station expects six parcels to ship. Before handover, the operator compares th
 
 | Application | Results on synthetic fixtures |
 | --- | --- |
+| Lodging limits | The previous agent passed 9 of 15 questions graded on the decision, amount and cited clauses. The updated agent passed 15. On a separate review, a per-trip document kept a nightly-rate request open until the nightly policy arrived. [Cases and review history](verification/results/lodging_basis_metrics.json) |
 | Channel settlements | Two sales of CNY 358 and 142, less documented fees of 8 and 2, reconcile to one CNY 490 receipt. A receipt for 489.99 leaves a one-cent shortage. [Settlement checks](verification/results/settlement_metrics.json) |
 | Station dispatch | Of six planned parcels, four shipped at the station, one shipped elsewhere and one was missing. One unplanned shipment was reported separately. After the missing scan arrived, the next report showed five of six at the station. [Before and after the late scan](parcel-warehouse/verification/results/manifest_metrics.json) |
 | Recon Desk | On MySQL 8.4, 10,000 synthetic groups produced 1,000 review cases. The rules found 250 split payments that a net-amount check missed. [Counts and baseline](verification/results/recon_metrics.json) |
