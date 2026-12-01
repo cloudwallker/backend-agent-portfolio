@@ -31,8 +31,10 @@ function showIdentity() {
   el("approve").hidden=!personal || sheet?.status!=="READY";
   el("watchForm").hidden=!personal || !sheet?.problems.includes("BANK_MISSING") || watch !== null;
   el("linkForm").hidden=!personal || !watch || !!receiptLink;
+  el("handoffForm").hidden=!personal || !ownership || sheet?.status==="CONFIRMED"
+    || ownership.currentOwner!==reviewer.reviewer || el("toOwner").options.length<2;
 }
-let watch,receiptLink, boardVersion=0;
+let watch, receiptLink, ownership, detailVersion=0, boardVersion=0;
 const businessToday=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai"}).format(new Date());
 el("through").value=businessToday();
 async function showDue() {
@@ -52,8 +54,21 @@ async function showDue() {
 }
 el("through").onchange=()=>showDue().catch(report);
 async function watchDetail(id) {
-  const detail=await call("settlements/"+id+"/receipt-watch");
-  if(sheet?.id!==id)return;
+  const version=++detailVersion;
+  const path="settlements/"+id+"/receipt-watch";
+  const detail=await call(path);
+  const state=detail.watch ? await call(path+"/handoffs") : null;
+  if(sheet?.id!==id || version!==detailVersion)return;
+  ownership=state;
+  el("handoffs").hidden=!state;
+  if(state) {
+    el("currentOwner").textContent="现负责人："+state.currentOwner+" · 已交接 "+state.revision+" 次";
+    el("handoffHistory").replaceChildren(...state.history.map(entry=>{
+      const row=document.createElement("li");
+      row.textContent=entry.fromOwner+" → "+entry.toOwner+" · "+entry.reason+" · "+new Date(entry.transferredAt).toLocaleString("zh-CN",{hour12:false});
+      return row;
+    }));
+  }
   watch=detail.watch;
   receiptLink=detail.link;
   const batchLabel=id=>batches.find(b=>b.id===id)?.name||id;
@@ -63,7 +78,7 @@ async function watchDetail(id) {
     ...batches.filter(b=>b.id!==sheet.bankBatchId && b.merchant===sheet.merchant && b.channel===sheet.channel)
       .map(b=>new Option(b.name+" · "+b.businessDate,b.id)));
   el("watchPanel").hidden=!watch && !sheet.problems.includes("BANK_MISSING");
-  el("watchRecord").textContent=watch ? watch.owner+" · "+watch.dueDay+" 跟进 · "+watch.reason : "欢迎在启用个人审批身份后登记跟催事由与约定日期。";
+  el("watchRecord").textContent=watch ? "原登记人："+watch.owner+" · "+watch.dueDay+" 跟进 · "+watch.reason : "欢迎在启用个人审批身份后登记跟催事由与约定日期。";
   showIdentity();
 }
 el("watchForm").onsubmit=async event=>{
@@ -84,7 +99,23 @@ el("linkForm").onsubmit=async event=>{
     if(sheet?.id===id)await load(el("batch").value,id);
   } catch(error){report(error);} finally {button.disabled=false;}
 };
+el("handoffForm").onsubmit=async event=>{
+  event.preventDefault();
+  const id=sheet.id,button=event.submitter;
+  const body={expectedRevision:ownership.revision,toOwner:el("toOwner").value,reason:el("handoffReason").value.trim()};
+  button.disabled=true;
+  try {
+    await call("settlements/"+id+"/receipt-watch/handoffs",body,{Authorization:"Bearer "+token});
+    if(sheet?.id===id){el("handoffReason").value="";el("statusMsg").textContent="跟催负责人已更新。";}
+  } catch(error){report(error);}
+  finally {
+    if(sheet?.id===id)await Promise.all([watchDetail(id),showDue()]).catch(report);
+    button.disabled=false;
+  }
+};
 function paint(data) {
+  ownership=null;detailVersion++;
+  el("handoffs").hidden=true;el("handoffForm").reset();
   receiptLink=undefined;
   el("linkForm").reset();
   watch=undefined;
@@ -184,14 +215,19 @@ el("import").onsubmit=async e=>{
 };
 document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest("dialog").close());
 el("identityAction").onclick=async()=>{
-  if(token){token=null;reviewer=await call("reviewer");showIdentity();return;}
+  if(token){token=null;el("toOwner").replaceChildren();reviewer=await call("reviewer");showIdentity();return;}
   el("loginError").textContent="";el("auth").showModal();
 };
 el("auth").onclose=()=>el("login").reset();
 el("login").onsubmit=async e=>{
   e.preventDefault();const b=e.submitter;b.disabled=true;const value=el("token").value;el("token").value="";
   try {const who=await call("reviewer",undefined,{Authorization:"Bearer "+value});
-    if(el("auth").open){token=value;reviewer=who;showIdentity();el("auth").close();}
+    const names=await call("receipt-watch/reviewers",undefined,{Authorization:"Bearer "+value});
+    if(el("auth").open){
+      token=value;reviewer=who;
+      el("toOwner").replaceChildren(new Option("选择接班人",""),...names.map(name=>new Option(name,name)));
+      showIdentity();el("auth").close();
+    }
   }catch(err){el("loginError").textContent=err.message;}finally{b.disabled=false;}
 };
 el("approve").onsubmit=async e=>{

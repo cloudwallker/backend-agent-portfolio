@@ -101,6 +101,20 @@ def check_view(db, key, details=True):
     return result
 
 
+def save_check(db, plan):
+    """The caller holds the write transaction and has selected the current plan."""
+    key = plan["id"]
+    counts, rows = compare(db, plan)
+    data = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
+    digest = hashlib.sha256(data.encode()).hexdigest()
+    original = db.execute("SELECT id FROM dispatch_check WHERE manifest_id=? AND digest=?", (key, digest)).fetchone()
+    if original:
+        return check_view(db, original[0]), 200
+    new_id = db.execute("INSERT INTO dispatch_check(manifest_id,digest,created_at,counts,rows_json) VALUES (?,?,?,?,?)",
+                        (key, digest, now(), json.dumps(counts), data)).lastrowid
+    return check_view(db, new_id), 201
+
+
 def register_manifests(app, path):
     @app.get("/api/manifests")
     def manifest_index():
@@ -146,15 +160,8 @@ def register_manifests(app, path):
                                 (plan["station"], plan["day"])).fetchone()[0]
             if latest != plan["version"]:
                 return jsonify(error="请用最新清单版本核对；旧交接记录可从历史回看。", current_version=latest), 409
-            counts, rows = compare(db, plan)
-            data = json.dumps(rows, ensure_ascii=False, separators=(",", ":"))
-            digest = hashlib.sha256(data.encode()).hexdigest()
-            original = db.execute("SELECT id FROM dispatch_check WHERE manifest_id=? AND digest=?", (key, digest)).fetchone()
-            if original:
-                return jsonify(check_view(db, original[0])), 200
-            new_id = db.execute("INSERT INTO dispatch_check(manifest_id,digest,created_at,counts,rows_json) VALUES (?,?,?,?,?)",
-                                (key, digest, now(), json.dumps(counts), data)).lastrowid
-            return jsonify(check_view(db, new_id)), 201
+            snapshot, status = save_check(db, plan)
+            return jsonify(snapshot), status
 
     @app.get("/api/manifests/<int:key>/checks")
     def check_history(key):

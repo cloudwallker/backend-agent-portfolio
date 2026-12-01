@@ -4,6 +4,7 @@ import hashlib
 import json
 import platform
 import sqlite3
+from urllib.parse import urlencode
 import sys
 import tempfile
 from contextlib import closing
@@ -121,6 +122,15 @@ def drill(folder):
                   and proof[PARCEL]["scan"]["event_id"] == "r1-ship" and proof[PARCEL]["scan"]["row_number"] == 2
                   and proof[SECOND]["scan"]["event_id"] == "r2-ship" and proof[SECOND]["scan"]["row_number"] == 4
                   and all(proof[p]["scan"]["batch_id"] == first["batch_id"] for p in (PARCEL,SECOND)), "dispatch lineage")
+            api(live, f"/api/manifest-checks/{dispatch['id']}/cases", {}, 201)
+            backlog_url = "/api/dispatch-case-backlog?" + urlencode(
+                {"station": plan["station"], "team":"网点运营", "as_of":"2026-11-08", "min_days":2})
+            before_backlog = api(live, backlog_url)
+            check({r["parcel_id"] for r in before_backlog["cases"]} == {SECOND,"R-MISSING"}
+                  and all(r["age_days"] == 3 for r in before_backlog["cases"]), "backlog cut-off or source cases")
+            work_id = next(r["id"] for r in before_backlog["cases"] if r["parcel_id"] == SECOND)
+            work_path = f"/api/dispatch-cases/{work_id}"
+            before_work = api(live, work_path)
             queue = api(live, "/api/followups", {"reference_at": f"{DAY}T10:15:00+08:00"}, 201)
             check(queue["counts"] == {"overdue": 1, "due_soon": 0}, "overdue fixture")
             case = api(live, f"/api/followups/{queue['id']}/handoffs",
@@ -161,6 +171,8 @@ def drill(folder):
             dispatch_history = api(copy,plan_url + "/checks")["checks"]
             check(len(dispatch_history) == 1 and dispatch_history[0]["id"] == dispatch["id"]
                   and len(api(copy,"/api/manifests")["manifests"]) == 1, "duplicate restored dispatch records")
+            check(api(copy, backlog_url) == before_backlog and api(copy, work_path) == before_work,
+                  "restored shift backlog or intake evidence changed")
             restored_before = observe(copy, *ids)
             check(restored_before == checkpoint, "restored checkpoint, evidence or history differs")
             resume = counts(restored_before)["next_offset"]
@@ -180,8 +192,21 @@ def drill(folder):
                   and source_final["partition"]["metrics"] == independent["partition"]["metrics"],
                   "original evidence or caught-up facts differ")
             check(observe(live, *ids) == source_final, "independent restore or resume changed source state")
+            corrected = api(copy, "/api/manifests", {**plan_body, "expected_version":1,
+                            "csv":plan_body["csv"]+SECOND+"\n", "filename":"恢复班组清单更正.csv"}, 201)
+            fresh = api(copy, work_path+"/checks", {}, 201)
+            check(fresh["manifest_id"] == corrected["id"], "resumed case used an old manifest")
+            signed = api(copy, work_path+"/resolution", {"check_id":fresh["id"],
+                         "reviewer":"恢复班组","note":"最新更正版补入计划外件，已逐行核对原始首发。"}, 201)
+            remaining = api(copy, backlog_url)
+            check(signed["resolution"]["outcome"] == "matched_local" and signed["origin"] == before_work["origin"]
+                  and signed["original_row"] == before_work["original_row"]
+                  and [r["parcel_id"] for r in remaining["cases"]] == ["R-MISSING"], "recovered queue closure")
+            check(api(live, backlog_url) == before_backlog and api(live, work_path) == before_work,
+                  "restored closure changed original backlog")
     module = Path(__file__).resolve()
-    scripts = [module, module.with_name("acceptance.py"), module.parents[1]/"manifests.py", SHARED_TOOL]
+    scripts = [module, module.with_name("acceptance.py"), module.parents[1]/"manifests.py",
+               module.parents[1]/"dispatch_cases.py", SHARED_TOOL]
     return {"scope": "synthetic; online WAL snapshot; isolated restore; HTTP business-state assertions",
             "environment": {"python": platform.python_version(), "sqlite": sqlite3.sqlite_version},
             "snapshot": counts(checkpoint), "restored_before_resume": counts(restored_before),
@@ -192,6 +217,8 @@ def drill(folder):
                                   "scan_evidence_rows":sum(r["scan"] is not None for r in dispatch["rows"]),
                                   "counts":dispatch["counts"],"snapshots_after_replay":len(dispatch_history)},
             "restored_case_actions": actions, "source_state_unchanged_during_restore": True,
+            "restored_shift_backlog": {"before":before_backlog["total"], "after_manifest_correction":remaining["total"],
+                                       "source_still_open":before_backlog["total"], "evidence_exact":True},
             "restored_bytes_match_backup_before_startup": True,
             "sha256": {f.relative_to(REPO).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest() for f in scripts}}
 
@@ -204,5 +231,5 @@ if __name__ == "__main__":
         result = drill(Path(tmp).resolve())
     output = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.output:
-        args.output.write_text(output, encoding="utf-8")
+        args.output.write_bytes(output.encode("utf-8"))
     print(output, end="")

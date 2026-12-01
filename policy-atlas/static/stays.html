@@ -16,6 +16,19 @@
 </form><p role="status" id="message"></p>
 <section id="result" hidden><h2 id="result-title"></h2><p id="summary"></p><div id="differences" hidden></div>
 <div class="actions"><button type="button" id="previous" hidden>查看上一版</button>
-<button type="button" id="latest">查阅最新版</button></div><div id="lines"></div></section>
+<button type="button" id="latest">查阅最新版</button></div>
+<section id="handover-panel" aria-labelledby="handover-title">
+  <h3 id="handover-title">财务交接明细</h3>
+  <p id="handover-status" role="status"></p>
+  <form id="handover-form" hidden>
+    <label>交接人署名<input id="handover-reviewer" required maxlength="64" placeholder="填写经办人或岗位简称"></label>
+    <button class="primary" type="submit">按已存版本交接</button>
+  </form>
+  <div id="handover-view" hidden>
+    <p id="handover-change"></p><p id="handover-totals"></p>
+    <div id="handover-rows"></div>
+    <div class="handover-links"><a id="handover-file" download>下载财务 CSV</a><a id="handover-json" target="_blank" rel="noopener">查看交接原始记录</a></div>
+  </div>
+</section><div id="lines"></div></section>
 </main></body></html>
 

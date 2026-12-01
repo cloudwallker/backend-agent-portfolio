@@ -8,6 +8,7 @@ const pages = {
   diagnostics: ["诊断记录", "回看规则 Agent 在运行当时读取的指标、运单与扫描证据。"],
   handoffs: ["异常交接", "按负责班组跟进异常运单，对照最新签收状态和交接记录。"],
   manifests: ["发运交班", "逐件核对整站当天的应发清单和发运扫描，留存当班发现的差异与凭证。"],
+  shifts: ["班组待办", "查看当前仍待核对的发运差异。按原业务日从早到晚排序，滞留天数从该日算到所选截止日。"],
   followups: ["签收催办", "先处理逾期最久的运单，再查看临近承诺时刻的未签收件。"]
 };
 const kinds = {SHIPPED: "发运", ARRIVED: "到站", DELIVERED: "签收"};
@@ -203,7 +204,7 @@ function renderReport(result) {
 }
 async function navigate() {
   const version = ++viewGeneration;
-  let [page,id] = location.hash.slice(1).split("/");
+  let [page,id,checkId] = location.hash.slice(1).split("/");
   if (!Object.hasOwn(pages,page)) page = "overview";
   for (const name of Object.keys(pages)) $(name).hidden = name !== page;
   document.querySelectorAll("nav a").forEach(a => {
@@ -218,7 +219,8 @@ async function navigate() {
   if (page === "analytics") await loadAnalytics();
   if (page === "streams") await loadStreams();
   if (page === "handoffs") await loadHandoffs(id);
-  if (page === "manifests") await loadManifests();
+  if (page === "manifests") await loadManifests(Number(id) || undefined, Number(checkId) || undefined);
+  if (page === "shifts") await loadShiftQueue();
   if (page === "followups") await refreshFollowups();
   if (page === "diagnostics") {
     const rows = await api("investigations");

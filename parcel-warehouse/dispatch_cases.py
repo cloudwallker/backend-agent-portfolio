@@ -1,9 +1,12 @@
 """Turn a station's saved dispatch discrepancies into attributable shift work."""
 import json
+import hashlib
+import re
+from datetime import date, datetime, timedelta, timezone
 
 from flask import abort, jsonify, request
 
-from manifests import check_view, compare, metadata
+from manifests import check_view, compare, label, metadata, save_check
 from handoffs import payload
 from warehouse import InputError, connect, now
 
@@ -88,6 +91,71 @@ def batch_result(db, check_id):
 
 
 def register_dispatch_cases(app, path):
+    @app.get("/api/dispatch-case-scopes")
+    def shift_scopes():
+        with connect(path) as db:
+            stations = db.execute("SELECT DISTINCT station FROM dispatch_manifest ORDER BY station")
+            today = datetime.now(timezone(timedelta(hours=8))).date()
+            return jsonify(stations=[row[0] for row in stations], teams=sorted(set(ROUTES.values())),
+                           business_day=today.isoformat())
+
+    @app.get("/api/dispatch-case-backlog")
+    def team_backlog():
+        station = label(request.args.get("station"), 100)
+        team = request.args.get("team")
+        cutoff = request.args.get("as_of", "")
+        minimum = request.args.get("min_days", "0")
+        if team not in ROUTES.values() or not re.fullmatch(r"[0-9]{1,7}", minimum):
+            raise InputError("请指定受理班组和非负整数天数。")
+        try:
+            day = date.fromisoformat(cutoff)
+            if day.isoformat() != cutoff:
+                raise ValueError()
+        except ValueError:
+            raise InputError("截止业务日应为 YYYY-MM-DD。") from None
+        ordinal = day.toordinal() - int(minimum)
+        last_day = date.fromordinal(ordinal).isoformat() if ordinal > 0 else ""
+        scope = hashlib.sha256(json.dumps([station, team, cutoff, int(minimum)]).encode()).hexdigest()[:16]
+        cursor = request.args.get("cursor")
+        with connect(path) as db:
+            db.execute("BEGIN")
+            after_day, after_id = "", 0
+            if cursor is None:
+                ceiling = db.execute("SELECT COALESCE(MAX(id),0) FROM dispatch_case").fetchone()[0]
+            else:
+                match = re.fullmatch(r"([a-f0-9]{16}):([0-9]{1,19}):([0-9]{1,19})", cursor)
+                if not match or match[1] != scope:
+                    raise InputError("翻页游标与当前筛选不符，请重新查询。")
+                ceiling, after_id = int(match[2]), int(match[3])
+                if not 0 < after_id <= ceiling < 2**63:
+                    raise InputError("无效的翻页游标。")
+                anchor = db.execute("SELECT day FROM dispatch_case WHERE id=? AND station=? AND team=? AND day<=?",
+                                    (after_id, station, team, last_day)).fetchone()
+                if not anchor:
+                    raise InputError("翻页位置不存在，请重新查询。")
+                after_day = anchor[0]
+            where = " FROM dispatch_case c WHERE c.station=? AND c.team=? AND c.state='open' AND c.day<=? AND c.id<=?"
+            args = (station, team, last_day, ceiling)
+            total = db.execute("SELECT COUNT(*)" + where, args).fetchone()[0]
+            rows = db.execute("SELECT " + COLUMNS +
+                              ",(SELECT manifest_id FROM dispatch_check WHERE id=c.origin_check) AS origin_manifest" +
+                              where + " AND (c.day,c.id)>(?,?) ORDER BY c.day,c.id LIMIT 26", (*args, after_day, after_id)).fetchall()
+            items = [{**dict(r), "age_days": (day - date.fromisoformat(r["day"])).days} for r in rows[:25]]
+            following = f"{scope}:{ceiling}:{items[-1]['id']}" if len(rows) > 25 else None
+            return jsonify(cases=items, total=total, next_cursor=following)
+
+    @app.post("/api/dispatch-cases/<int:case_id>/checks")
+    def review_current_dispatch(case_id):
+        with connect(path) as db:
+            db.execute("BEGIN IMMEDIATE")
+            case = db.execute("SELECT station,day FROM dispatch_case WHERE id=?", (case_id,)).fetchone()
+            if not case:
+                abort(404)
+            latest = db.execute("SELECT id FROM dispatch_manifest WHERE station=? AND day=? ORDER BY version DESC LIMIT 1",
+                                (case["station"], case["day"])).fetchone()
+            snapshot, status = save_check(db, metadata(db, latest[0]))
+            return jsonify(snapshot), status
+
     @app.errorhandler(409)
     def dispatch_conflict(error):
         return jsonify(error=error.description), 409

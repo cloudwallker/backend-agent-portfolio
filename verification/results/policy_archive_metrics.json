@@ -8,7 +8,7 @@
     "flask": "3.1.2"
   },
   "source_sha256": {
-    "measure_policy_archive.py": "ea399badcf2a603bef2127ed0b82a77381d1fc59088ab04da497594cb139eb17",
+    "measure_policy_archive.py": "7f989612c5174bc09a87ab449c15192c01e69470ca9d1c5e058122cc0830e64f",
     "agent.py": "a4582d02b70b652a70823509bef519ad19170f1e26a4fd7c834a3e590057fc36",
     "audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
     "lodging_basis.py": "f4e8767d740a56d06a27d5d4518d70dac46f501e7fa3933eb60e2b8db0ab757d",
@@ -16,8 +16,9 @@
     "reviews.py": "297420846c863c26d3b51c5d5713ef54059c27998805d6001256bd4e5056b0c7",
     "stays.py": "8835c8a6db8f39fde3fe4fc2a4e9228dceb61c65df05973dcc5178a2a2b276b6",
     "stay_rechecks.py": "7ad64c598872c06b3d705104c1bb4020024903bdda9599b728ef67b369c68e70",
-    "store.py": "2feafc2902d676f1a66a5213b4e3593e327ff7f7bd2ebaede09be20ad5a36780",
-    "app.py": "d9be4a51dd9d0958c980bf78622e1d7fbef86e350edb647d44a9f873a39f63c6"
+    "stay_handovers.py": "54a7766a59ab37c053f6a2d1375ea634607b1ab3c9cd9543611da95d6088a83d",
+    "store.py": "c80f95625f7e3a46faefbd19d3f7665dca1e2d56190720f536b71dd54996fd80",
+    "app.py": "c0c9de466ce12212505de21ab1e72e53dd240c7d4c58afccfc4d205300c25f9d"
   },
   "months": 36,
   "cities": [

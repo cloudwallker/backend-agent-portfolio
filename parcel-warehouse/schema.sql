@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS dispatch_case (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_open_dispatch_case ON dispatch_case(station,day,parcel_id) WHERE state='open';
 CREATE INDEX IF NOT EXISTS dispatch_queue ON dispatch_case(station,day,state,id);
+CREATE INDEX IF NOT EXISTS dispatch_shift_open ON dispatch_case(station,team,day,id) WHERE state='open';
 CREATE TABLE IF NOT EXISTS dispatch_case_batch (
     check_id INTEGER PRIMARY KEY REFERENCES dispatch_check(id), created_at TEXT NOT NULL
 );

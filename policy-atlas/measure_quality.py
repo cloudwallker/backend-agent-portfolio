@@ -172,6 +172,7 @@ def measure():
         "lodging_basis.py",
         "stays.py",
         "stay_rechecks.py",
+        "stay_handovers.py",
         "audience.py",
         "agent.py",
         "store.py",

@@ -79,6 +79,7 @@ async function loadDispatchHistory(id) {
   const key = id || data.checks[0]?.id;
   if (key) {
     const record = await api("manifest-checks/" + key);
+    if (record.manifest_id !== plan.id) throw Error("该交接快照不属于所选清单。");
     if (request === dispatchRequest) showDispatch(record);
   }
 }

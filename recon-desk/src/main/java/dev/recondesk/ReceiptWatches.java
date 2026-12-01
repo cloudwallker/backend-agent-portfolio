@@ -100,7 +100,9 @@ public class ReceiptWatches {
 
     public List<Row> due(String batchId, LocalDate through) {
         return db.query("""
-            SELECT s.id,s.statement_ref,s.batch_id,s.bank_ref,w.owner_name,w.due_day,l.statement_id
+            SELECT s.id,s.statement_ref,s.batch_id,s.bank_ref,
+                   COALESCE((SELECT h.to_owner FROM channel_watch_handoffs h WHERE h.statement_id=s.id
+                              ORDER BY h.revision DESC LIMIT 1), w.owner_name),w.due_day,l.statement_id
               FROM batch_context c JOIN channel_statements s ON s.merchant=c.merchant AND s.channel=c.channel
               JOIN channel_receipt_watches w ON w.statement_id=s.id
               LEFT JOIN channel_receipt_links l ON l.statement_id=s.id

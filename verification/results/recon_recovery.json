@@ -2,15 +2,15 @@
   "drill": "recon-mysql-logical-recovery-v1",
   "mysql": "8.4.0",
   "engine": "InnoDB",
-  "jar_sha256": "ac9698b4596ee29d1b260df1c75ffd78d85368a3c118cc6701b8d06988eb95e5",
-  "script_sha256": "722628a43d7599490ceca6354befb87a7f6c55d3cff149b064c5578a55379be8",
+  "jar_sha256": "16783b44863822efbe297fba4a3312f86c398cc41ba5a9c6047f276d62ce46cd",
+  "script_sha256": "f4bbe61503dc623f0cd34a00d464e7b406c6b46b187a9c9100e30806dd0761e3",
   "independent_server_uuids": true,
   "source_removed_before_restore": true,
   "restored_into_empty_schema": true,
   "application_schema_init_on_restore": false,
-  "transactional_dump_bytes": 27222,
-  "tables": 18,
-  "foreign_keys": 21,
+  "transactional_dump_bytes": 28581,
+  "tables": 19,
+  "foreign_keys": 22,
   "snapshot_rows": {
     "batches": 3,
     "order_lines": 7,
@@ -18,7 +18,7 @@
     "runs": 3,
     "entries": 10,
     "issues": 9,
-    "audit": 26,
+    "audit": 27,
     "issue_reviewers": 2,
     "settlement_scopes": 1,
     "batch_context": 3,
@@ -29,7 +29,8 @@
     "channel_confirmations": 1,
     "channel_order_uses": 2,
     "channel_receipt_watches": 1,
-    "channel_receipt_links": 1
+    "channel_receipt_links": 1,
+    "channel_watch_handoffs": 1
   },
   "http_batch_snapshots_equal": 3,
   "identical_csv_exports": 3,
@@ -41,11 +42,13 @@
     "later_closure",
     "new_batch"
   ],
-  "idempotent_replays_without_side_effects": 10,
+  "idempotent_replays_without_side_effects": 11,
   "receipt_watch": {
     "owner_and_deadline_restored": true,
     "restored_in_due_queue": 1,
     "restored_bank_link": true,
+    "restored_transfers": 1,
+    "confirmed_by_successor": true,
     "post_restore_confirmed_cents": 9900
   },
   "channel_settlement": {

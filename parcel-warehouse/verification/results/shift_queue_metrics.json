@@ -1,0 +1,27 @@
+{
+  "scope": "Synthetic open dispatch exceptions; real HTTP and SQLite. Age is original operating day to selected cutoff.",
+  "open_cases_at_cutoff": 31,
+  "page_sizes": [
+    25,
+    6
+  ],
+  "at_least_two_days": 27,
+  "other_team_at_same_station": 1,
+  "open_after_receipt": 30,
+  "remaining_second_page_after_anchor_closed": 6,
+  "refreshed_after_recurrence_and_new_case": 32,
+  "competing_fresh_check_http": [
+    200,
+    200,
+    200,
+    201
+  ],
+  "latest_plan_version_used": 3,
+  "original_snapshot_exact_after_restart": true,
+  "source_sha256": {
+    "verification/shift_queue_acceptance.py": "643f1f1e53d52511ea4346d68245baeb2d211b5fe3fb2c2357a8c35e1442f370",
+    "dispatch_cases.py": "cc11a78f6cad510cc7dc118d94d47b17583163b9cf11fef4f5c9e9a0332b5054",
+    "manifests.py": "0dfc4150d5797e7b55f3a8aa792a05c6fabc3df32e445b72ea9e36038e755dd1",
+    "schema.sql": "60e3e1d3849ff9a32c7d5e6553a9382fa8cdc4c48d8002b66cbb055446a8a53d"
+  }
+}

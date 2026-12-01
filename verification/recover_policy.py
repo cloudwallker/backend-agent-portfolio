@@ -10,7 +10,7 @@ import sqlite3
 import sys
 import tempfile
 
-from runtime import ROOT, free_port, request, running
+from runtime import HTTP, ROOT, free_port, request, running
 from sqlite_backup import create_backup, restore_backup
 
 
@@ -92,6 +92,13 @@ def exercise(directory):
                     "nights":[{"date":"2026-11-17","city":"北京","cents":65000}]}
             revised = request(live, "/api/stays/TRIP-RCV/rechecks", edit, expected=(201,))
             assert revised["revision"] == 2 and revised["known_excess_cents"] == 0
+            handover_path = "/api/stays/TRIP-RCV/versions/2/handover"
+            sign = {"reviewer": "差旅交接岗"}
+            handover = request(live, handover_path, sign, expected=(201,))
+            assert handover["paid_cents"] == handover["eligible_cents"] == 65000
+            assert handover["excess_cents"] == 0 and handover["nights"][0]["citations"]
+            with HTTP.open(live + handover_path + ".csv", timeout=20) as export:
+                signed_csv = export.read()
             before = read_state(live, review_path)
             assert before["runs"][original["id"]] == original
             child = before["runs"][first["run_id"]]
@@ -117,6 +124,10 @@ def exercise(directory):
             assert at_restore == before
             assert request(restored, "/api/stays/TRIP-RCV") == revised
             assert request(restored, "/api/stays/TRIP-RCV/versions/1") == stay
+            assert request(restored, handover_path) == handover
+            assert request(restored, handover_path, sign, expected=(200,)) == handover
+            with HTTP.open(restored + handover_path + ".csv", timeout=20) as export:
+                assert export.read() == signed_csv
             assert request(restored, "/api/stays/TRIP-RCV/rechecks", edit, expected=(200,)) == revised
             assert request(restored, "/api/stays", bill_form, expected=(200,)) == stay
             assert read_state(restored, review_path) == at_restore
@@ -141,7 +152,16 @@ def exercise(directory):
         with service(destination) as restarted:
             assert read_state(restarted, review_path) == recovered_after
             assert request(restarted, "/api/stays/TRIP-RCV") == revised
+            assert request(restarted, handover_path) == handover
+            reduced = {**edit, "expected_revision": 2, "note": "酒店退回五元，按新水单更正",
+                       "nights": [{**edit["nights"][0], "cents": 64500}]}
+            request(restarted, "/api/stays/TRIP-RCV/rechecks", reduced, expected=(201,))
+            correction = request(restarted, "/api/stays/TRIP-RCV/versions/3/handover", sign, expected=(201,))
+            assert correction["replaces_revision"] == handover["revision"]
+            assert correction["eligible_cents"] == 64500 and correction["delta_eligible_cents"] == -500
+            assert request(restarted, handover_path) == handover
         assert read_state(live, review_path) == source_after
+        request(live, "/api/stays/TRIP-RCV/versions/3", expected=(404,))
         request(live, "/api/runs/" + second["run_id"], expected=(404,))
 
     return {
@@ -151,7 +171,9 @@ def exercise(directory):
         "snapshot_runs_restored": len(at_restore["runs"]),
         "bill_recovery": {"nightly_citations_restored":len(stay["nights"][0]["citations"]),
                           "excess_before_cents":stay["known_excess_cents"], "excess_after_cents":revised["known_excess_cents"],
-                          "bill_versions_restored":2,"replay_unchanged":True},
+                          "bill_versions_restored":2,"replay_unchanged":True,
+                          "handover_revision":handover["revision"],"handover_eligible_cents":handover["eligible_cents"],
+                          "identical_csv_export":True,"subsequent_adjustment_cents":correction["delta_eligible_cents"]},
         "original_citations_restored": len(at_restore["runs"][original["id"]]["citations"]),
         "supplement_citations_restored": len(at_restore["runs"][first["run_id"]]["citations"]),
         "source_only_documents_absent": 1, "source_only_runs_absent": 1,

@@ -61,11 +61,18 @@
     "transfer"
   ],
   "source_state_unchanged_during_restore": true,
+  "restored_shift_backlog": {
+    "before": 2,
+    "after_manifest_correction": 1,
+    "source_still_open": 2,
+    "evidence_exact": true
+  },
   "restored_bytes_match_backup_before_startup": true,
   "sha256": {
-    "parcel-warehouse/verification/recover_warehouse.py": "2ef0fe61d46af8bd2446e74795426a54371bb0a0841312f911040c3caa84e565",
+    "parcel-warehouse/verification/recover_warehouse.py": "02fa5e2aeb37e7f6b2fdc592591dc44a712affce1527410c1fed4a8c68b09616",
     "parcel-warehouse/verification/acceptance.py": "202d59dc824d6d11eb419b72ef2fd0d10788a72ff33b5880545d266dff7350a8",
-    "parcel-warehouse/manifests.py": "de923b816e4e0f2b09541468dc6e31797d2f06e359a0714ace9aef54a6566310",
+    "parcel-warehouse/manifests.py": "0dfc4150d5797e7b55f3a8aa792a05c6fabc3df32e445b72ea9e36038e755dd1",
+    "parcel-warehouse/dispatch_cases.py": "cc11a78f6cad510cc7dc118d94d47b17583163b9cf11fef4f5c9e9a0332b5054",
     "verification/sqlite_backup.py": "bc184e7c1dfab46014899cb1a5591d8fe69ae3e6df17cec5d3448ce045da47b3"
   }
 }

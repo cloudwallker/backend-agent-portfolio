@@ -50,10 +50,10 @@
   "additional_distinct_id_shipment_scans": 1,
   "sha256": {
     "verification/manifest_acceptance.py": "b10feee52bf08f1078faa058af462b8b0823d9d78d12f4dc819e13e819caa24a",
-    "manifests.py": "de923b816e4e0f2b09541468dc6e31797d2f06e359a0714ace9aef54a6566310",
-    "dispatch_cases.py": "ef27910dd550318aa8e931e5dd0575509c4bcde2d05495f36fb4e872141df0b0",
+    "manifests.py": "0dfc4150d5797e7b55f3a8aa792a05c6fabc3df32e445b72ea9e36038e755dd1",
+    "dispatch_cases.py": "cc11a78f6cad510cc7dc118d94d47b17583163b9cf11fef4f5c9e9a0332b5054",
     "warehouse.py": "acdd33c9233efb3f5946c509df44b2277207c97379748d2e53b8c4e86356a1ee",
     "app.py": "72af71f23d5b8fcbf4c739efe9be78febaf5d03e17360c4590b9f2131339227a",
-    "schema.sql": "58134f2017e939d59740ed84168f010bab03e03f3c7f65eb70156db30d35aa45"
+    "schema.sql": "60e3e1d3849ff9a32c7d5e6553a9382fa8cdc4c48d8002b66cbb055446a8a53d"
   }
 }

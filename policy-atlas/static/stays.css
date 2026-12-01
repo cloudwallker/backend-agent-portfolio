@@ -10,6 +10,14 @@ nav a { display: block; padding: 12px; color: #28543c; }
 .stay-desk article { padding: 12px 0; border-top: 1px solid #dce4d7; overflow-wrap: anywhere; }
 .stay-desk article p, .stay-desk article h3 { margin: 6px 0; }
 .stay-desk article blockquote { margin: 6px 0; padding-left: 10px; border-left: 2px solid #9cb59a; }
+#handover-panel { margin: 20px 0; padding: 16px; border: 1px solid #abc1ad; border-radius: 6px; background: #f8faf4; }
+#handover-panel h3 { margin: 0 0 6px; }
+#handover-panel h4 { margin: 2px 0 6px; }
+#handover-panel p { line-height: 1.5; margin: 6px 0; overflow-wrap: anywhere; }
+#handover-form:not([hidden]) { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+#handover-change { font-weight: 700; }
+.handover-links { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 10px; border-top: 1px solid #cbd6cb; }
+.handover-links a { color: #28543c; text-decoration: underline; }
 .revision-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
 .revision-pair > div { padding: 12px; background: #f3f5ef; border: 1px solid #d2dece; border-radius: 4px; }
 .revision-pair > div:last-child { background: #eaf3e9; }

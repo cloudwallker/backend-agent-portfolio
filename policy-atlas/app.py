@@ -15,6 +15,7 @@ from audience import ALIASES
 from reviews import register_reviews
 from stays import register_stays
 from stay_rechecks import register_rechecks
+from stay_handovers import register_handovers
 
 ROOT = Path(__file__).resolve().parent
 
@@ -73,6 +74,7 @@ def create_app(database=None, overrides=None):
     register_reviews(app, payload, field)
     register_stays(app, payload)
     register_rechecks(app, payload, field)
+    register_handovers(app, payload, field)
 
     def optional_date(data, key):
         value = data.get(key)

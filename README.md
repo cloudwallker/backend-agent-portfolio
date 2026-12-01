@@ -6,28 +6,31 @@ Three independent full-stack applications follow an exception from the original 
 
 ## Recon Desk · Finance shift handover
 
-Finance assigns an owner and a deadline when the channel statement arrives before its bank receipt. Once the receipt arrives in a later batch, the reviewer checks its reference, merchant, channel and net amount on the original statement before confirming settlement. Both batch references remain available at handover. If two statements claim the same bank receipt, only one can reserve it. [Follow-up, receipt matching and confirmation](recon-desk/README.md)
+When a channel payout has no bank receipt, the duty reviewer sets a deadline and can transfer the follow-up to a named colleague. The incoming reviewer sees it in the due queue and can trace both the original statement and the eventual bank receipt. [Recon Desk workflow](recon-desk/README.md)
 
-![Bank evidence linked from a later batch on the original settlement](verification/previews/recon-late-receipt.png)
+![Original reviewer, current owner and signed handover history](verification/previews/recon-watch-handoff.png)
 
 ## Policy Atlas · Travel expense review
 
-A claims handler reviews each night of a personal CNY lodging bill against the policy in force. When a hotel corrects the bill or a department supplies a policy, the handler records why the same claim needs another review. The comparison preserves both versions and shows which nights changed in amount, cap, excess or citations. [Nightly checks and bill revisions](policy-atlas/README.md)
+A policy agent checks a traveller’s CNY hotel bill night by night against dated clauses. Once every night is supported, a claims handler signs a finance handover with paid, eligible and excess amounts. A later correction identifies the handover it replaces and the amount to add or deduct. [Policy Atlas workflow](policy-atlas/README.md)
 
-![Comparison of the original lodging bill and the reviewed version](verification/previews/stay-recheck.png)
+![Signed hotel claim and adjustment relative to its preceding handover](verification/previews/stay-finance-handover.png)
 
 ## Parcel Warehouse · Operations handover
 
-A station routes dispatch discrepancies from its saved handover. The next shift checks the latest evidence for the same station and business day before closing a work order. Late scans and amended plans retain their source records. When an earlier scan moves a shipment to another day or station, the closed order retains both scans. If a discrepancy recurs after closure, a new work order records the new occurrence. [Dispatch assignments and evidence-based closure](parcel-warehouse/README.md)
+A station routes missing, misrouted and unplanned shipments to the responsible teams. The next shift can find open cases across business days, oldest first, open the original dispatch record and check the latest plan and scans before closure. [Parcel Warehouse workflow](parcel-warehouse/README.md)
 
-![A dispatch discrepancy closed with traceable evidence](parcel-warehouse/verification/previews/dispatch-case-resolution.png)
+![Station backlog filtered by team, cutoff date and age](parcel-warehouse/verification/previews/team-backlog.png)
 
 ## Benchmark results
 
-The first update introduced receipt follow-up, nightly bill checks and dispatch assignments. This version adds receipt matching, revised bills and dispatch closure. [First update with its measurements](https://github.com/cloudwallker/backend-agent-portfolio/tree/7ae58b68e2967e1efdeaa230d55a2c16b02722ac)
+Earlier versions can be run independently. The first introduced receipt follow-up, nightly checks and dispatch assignments. The next added receipt matching, claim revisions and evidence-based closure. [First version](https://github.com/cloudwallker/backend-agent-portfolio/tree/7ae58b68e2967e1efdeaa230d55a2c16b02722ac) · [Second version](https://github.com/cloudwallker/backend-agent-portfolio/tree/20d822475d421ec7f30651fcaf64afa660de61f3)
 
 | Application | Results on synthetic fixtures |
 | --- | --- |
+| Duty transfer | Four different successor requests competed for one follow-up. One transfer was recorded. The incoming shift retained the original deadline and history. [MySQL handovers](verification/results/watch_handoff_metrics.json) |
+| Finance handover | Three nights cost CNY 1,306.21, of which CNY 1,290.20 was eligible. Two later handovers recorded adjustments of −5.01 and 0.00. [Signed versions and CSV](verification/results/stay_handover_metrics.json) |
+| Team backlog | Of 31 open cases, 27 came from an operating date at least two calendar days before the cutoff. After an operator closed the final item on page one, all six items on page two remained reachable. [Queue and pagination](parcel-warehouse/verification/results/shift_queue_metrics.json) |
 | Late bank receipt | Two orders totalling CNY 500 less CNY 10 in fees matched one CNY 490 receipt in the later batch. A receipt short by one cent was rejected. Six concurrent reviewers recorded one link. [Upgrade and settlement](verification/results/late_receipt_metrics.json) |
 | Corrected lodging bill | A corrected receipt and a newly supplied cap reduced pending nights from one to zero. Confirmed excess changed from CNY 0.01 to CNY 16. Three versions survived a restart. [Bill revisions](verification/results/stay_recheck_metrics.json) |
 | Dispatch closure | Operators closed three sample discrepancies using a late scan or revised dispatch plans. One of six concurrent closure requests succeeded. Stale snapshots and unresolved discrepancies were rejected. [Closure evidence](parcel-warehouse/verification/results/dispatch_resolution.json) |

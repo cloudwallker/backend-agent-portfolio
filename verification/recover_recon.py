@@ -40,7 +40,7 @@ LATE_CLOSURE = {"evidenceRef": "CLR-RCV-02", "note": "渠道后续补交回函"}
 TABLES = ("batches", "order_lines", "payment_lines", "runs", "entries", "issues", "audit", "issue_reviewers",
           "settlement_scopes", "batch_context", "cross_day_links", "investigations",
           "channel_statements", "channel_statement_lines", "channel_confirmations", "channel_order_uses",
-          "channel_receipt_watches", "channel_receipt_links")
+          "channel_receipt_watches", "channel_receipt_links", "channel_watch_handoffs")
 
 
 def check(condition, message):
@@ -176,6 +176,13 @@ def drill(bin_dir, jar):
                 watch_path = "/api/settlements/" + awaiting["id"] + "/receipt-watch"
                 watch_input = {"dueDay":"2026-12-03", "reason":"渠道已出结算单，等待银行净入账回单"}
                 opened = request(base, watch_path, watch_input, review)
+                handoff_path = watch_path + "/handoffs"
+                transfer = {"expectedRevision": 0, "toOwner": HANDLER, "reason": "早班继续核对次日银行净额"}
+                signed_transfer = request(base, handoff_path, transfer, review)
+                custody = request(base, handoff_path)
+                check(custody["currentOwner"] == HANDLER and custody["history"] == [signed_transfer]
+                      and signed_transfer["fromOwner"] == REVIEWER and signed_transfer["reason"] == transfer["reason"],
+                      "handoff did not preserve both reviewers and their reason")
                 attachment = {"bankBatchId":ids[2], "note":"渠道清单与晚到的 99 元银行净额一致。"}
                 watch = request(base, watch_path + "/receipt", attachment, review)
                 check(watch["watch"] == opened["watch"] and watch["link"]["originalBankBatchId"] == ids[1]
@@ -183,7 +190,8 @@ def drill(bin_dir, jar):
                 due_path = "/api/batches/" + ids[0] + "/receipt-watches?through=2026-12-03"
                 due = request(base, due_path)
                 check(watch["watch"]["owner"] == REVIEWER and len(due) == 1
-                      and due[0]["statementId"] == awaiting["id"], "watch not available across batches")
+                      and due[0]["statementId"] == awaiting["id"] and due[0]["owner"] == HANDLER,
+                      "successor cannot find the original watch across batches")
                 before = daily(base, ids)
                 investigations = [request(base, path+"/investigation") for path in paths]
                 check([i["state"] for i in investigations] == ["CLOSED","CLAIMED"] and
@@ -209,6 +217,9 @@ def drill(bin_dir, jar):
             with start_jar(measured, target_dir, env, reviewers, restored=True) as base:
                 check(request(base, watch_path) == watch and request(base, due_path) == due,
                       "restored follow-up differs from the original entry")
+                check(request(base, handoff_path) == custody
+                      and request(base, handoff_path, transfer, review) == signed_transfer,
+                      "restored follow-up changed its signed handoff on replay")
                 check(request(base, watch_path, watch_input, review) == watch, "watch replay changed the owner or deadline")
                 check(request(base, watch_path+"/receipt", attachment, review) == watch, "restored bank link changed on replay")
                 check(daily(base, ids) == before, "restored batch, investigation or full audit history differs")
@@ -237,9 +248,10 @@ def drill(bin_dir, jar):
                       after["trace"][:-1] == before[0]["trace"] and after["trace"][-1]["tool"] == "investigation_close",
                       "restored application could not continue the pending investigation")
                 confirmed = request(base, "/api/settlements/"+awaiting["id"]+"/confirm",
-                                    {"note":"恢复后按已关联的原始银行回单核销"}, review)
+                                    {"note":"恢复后按已关联的原始银行回单核销"}, handler)
                 check(confirmed["status"] == "CONFIRMED" and confirmed["netCents"] == 9900
-                      and request(base, due_path) == [], "restored receipt could not be settled")
+                      and confirmed["confirmedBy"] == HANDLER and request(base, due_path) == []
+                      and request(base, handoff_path) == custody, "successor could not close the restored receipt")
         return {"drill":"recon-mysql-logical-recovery-v1","mysql":version,"engine":"InnoDB","jar_sha256":jar_hash,
                 "script_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 "independent_server_uuids":True,"source_removed_before_restore":True,"restored_into_empty_schema":True,
@@ -247,9 +259,11 @@ def drill(bin_dir, jar):
                 "tables":len(TABLES),"foreign_keys":original[1],"snapshot_rows":original[0],
                 "http_batch_snapshots_equal":len(before),"identical_csv_exports":len(csvs),
                 "investigation_states_at_snapshot":[i["state"] for i in investigations],
-                "post_snapshot_changes_excluded":["later_closure","new_batch"],"idempotent_replays_without_side_effects":10,
+                "post_snapshot_changes_excluded":["later_closure","new_batch"],"idempotent_replays_without_side_effects":11,
                 "receipt_watch":{"owner_and_deadline_restored":True,"restored_in_due_queue":len(due),
-                                 "restored_bank_link":True, "post_restore_confirmed_cents":confirmed["netCents"]},
+                                 "restored_bank_link":True, "restored_transfers":len(custody["history"]),
+                                 "confirmed_by_successor":confirmed["confirmedBy"] == custody["currentOwner"],
+                                 "post_restore_confirmed_cents":confirmed["netCents"]},
                 "channel_settlement":{"restored_lines":len(statement["lines"]), "restored_fee_cents":statement["feeCents"],
                                       "restored_net_cents":statement["netCents"], "restored_status":statement["status"]},
                 "restored_write":{"unauthorized_http_status":403,"new_closure_audit_events":1,"followup_count":0}}

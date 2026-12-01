@@ -6,21 +6,21 @@
 
 ## 财务交班 · 衡账 Recon Desk
 
-财务先为缺银行回单的结算单登记负责人和约定日期。次日收到回单后，在原单选择实际到账批次，核对银行流水号、商户、渠道及净额，再由实名经办人确认。交班时可以查清回单最初在哪一批缺失、最终在哪一批到账。两张结算单争用同一张回单时，只有一张可以预留。 [跟催、回填与核销](recon-desk/README.md)
+渠道已出结算单、银行回单还没到时，当班人先约定核查日期。换班时可把原单交给指定同事，写明仍在等哪份材料。接班人从到期清单找到原单，核对后续到账批次再确认核销。[跟催与交班](recon-desk/README.md)
 
-![晚到回单在原结算单上的核对依据](verification/previews/recon-late-receipt.png)
+![缺回单跟催的原登记人、现负责人及交接理由](verification/previews/recon-watch-handoff.png)
 
 ## 差旅审单 · 政策证据台 Policy Atlas
 
-差旅经办人逐晚核对人民币住宿账单。酒店更正水单、或业务部门补来制度时，可以在原单登记原因并重新核验。两版并排展示哪些入住夜的实付、限额、超额及引用发生变化，旧结论仍可回放。 [逐晚预审与原单复核](policy-atlas/README.md)
+Agent 按入住日期和人员身份核对单人住宿标准，每晚保留引用。所有入住夜都有依据后，经办人可签出逐晚财务明细。水单再更正时，新交接单列明替代哪一版，以及可报金额该补多少或扣多少。[住宿审单与财务交接](policy-atlas/README.md)
 
-![同一份住宿账单更正前后的金额和制度依据](verification/previews/stay-recheck.png)
+![差旅财务交接单的逐晚明细和相对上一版的差额](verification/previews/stay-finance-handover.png)
 
 ## 物流交接 · 物流履约数仓 Parcel Warehouse
 
-网点从发运快照向责任班组派单，下一班根据同站、同一业务日的最新证据逐件复核。补扫入库或上游更正正式清单后，操作员可以追到原始扫描行和清单版本再办结。补来更早的扫描、导致包裹改归其他日期或站点时，结案记录保留前后两条扫描。后续再次发生差异会另建工单。 [发运差异派单与凭证核销](parcel-warehouse/README.md)
+网点将缺扫、异站和计划外发运交给各自的责任班组。接班人按站点、班组和截止业务日找回仍未结的工单，从最早一天开始处理。每单都能回看建单来源，也能按最新清单和扫描重新核对。[班组待办与发运复核](parcel-warehouse/README.md)
 
-![从最新快照核销发运异常并回看原单](parcel-warehouse/verification/previews/dispatch-case-resolution.png)
+![按网点、班组、业务日和滞留天数筛出的未结工单](parcel-warehouse/verification/previews/team-backlog.png)
 
 ## 启动与团队试用
 
@@ -34,12 +34,15 @@ Windows 下也可以从仓库根目录分别执行 `.\Start-Demo.ps1 recon`、`.
 
 ## 复现关键结果
 
-第一轮可以单独运行缺回单跟催、住宿账单预审和发运差异派单。当前版本还可以回填银行回单、修订原账单和核销发运工单。[第一轮源码和实测记录](https://github.com/cloudwallker/backend-agent-portfolio/tree/7ae58b68e2967e1efdeaa230d55a2c16b02722ac)
+可以检出两个历史版本单独运行。第一轮提供缺回单跟催、住宿逐晚预审和发运派单，第二轮补上回填到账、账单更正和凭证核销。[第一轮源码与实测](https://github.com/cloudwallker/backend-agent-portfolio/tree/7ae58b68e2967e1efdeaa230d55a2c16b02722ac) · [第二轮源码与实测](https://github.com/cloudwallker/backend-agent-portfolio/tree/20d822475d421ec7f30651fcaf64afa660de61f3)
 
 **恢复后，下一班从哪里接着办？** 在全新 MySQL 实例恢复了 3 批日结及原单关联的晚到回单，三份交接表与备份前逐字节相同。在线备份的差旅库找回了原问答的 2 条引用和首轮补件的 3 条引用，也恢复了住宿账单更正前后的两个版本及逐晚依据。物流恢复库从游标 3 继续消费至 4，两次重放后仍只有 4 条唯一扫描。三个演练均核查了源库在备份之后发生的变动。[数据恢复步骤、命令与逐项结果](docs/数据恢复.md)
 
 | 合成业务样本 | 实测结果 |
 | --- | --- |
+| 财务轮班 | 同一张跟催单同时转往 4 个不同接班人，只有 1 次成功。转交保留原截止日和理由，队列显示现负责人。[MySQL 交接记录](verification/results/watch_handoff_metrics.json) |
+| 差旅交财务 | 3 晚实付 1,306.21 元，首次可报 1,290.20 元。后两次交接分别调减 5.01 元、变动 0 元，均可下载当时的明细。[逐晚金额与版本](verification/results/stay_handover_metrics.json) |
+| 班组积压 | 同站同组有 31 单未结，原业务日距截止日至少 2 天的有 27 单。第一页末单办结后，沿原游标仍能查全第二页 6 单。[翻页与结案](parcel-warehouse/verification/results/shift_queue_metrics.json) |
 | 晚到回单 | 两笔订单合计 500 元、扣费 10 元，最终在后续批次找到 490 元银行回单。少 1 分的回单被拦截；6 人并发关联只写入 1 条关联记录。[升级与核销结果](verification/results/late_receipt_metrics.json) |
 | 水单更正与制度补交 | 修改一晚实付并补齐另一晚标准后，待核由 1 晚降至 0 晚，已核超额由 0.01 元变为 16 元。3 个账单版本重启后可逐份回放。[版本差异](verification/results/stay_recheck_metrics.json) |
 | 发运工单核销 | 缺扫、异站和计划外 3 张示例工单分别以补扫或正式清单更正办结；6 人竞争核销同一单仅 1 次生效。过期快照和未消差异被拦截。[逐项核销依据](parcel-warehouse/verification/results/dispatch_resolution.json) |

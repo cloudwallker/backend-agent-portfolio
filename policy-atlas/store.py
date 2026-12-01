@@ -70,6 +70,10 @@ CREATE TABLE IF NOT EXISTS stay_checks (
  reference TEXT NOT NULL, revision INTEGER NOT NULL, submission TEXT NOT NULL, snapshot TEXT NOT NULL,
  PRIMARY KEY(reference,revision)
 );
+CREATE TABLE IF NOT EXISTS stay_handovers (
+ reference TEXT NOT NULL, revision INTEGER NOT NULL, snapshot TEXT NOT NULL, csv_bytes BLOB NOT NULL,
+ PRIMARY KEY(reference,revision), FOREIGN KEY(reference,revision) REFERENCES stay_checks(reference,revision)
+);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 

@@ -20,6 +20,11 @@
 <section id="watchPanel" hidden><h3>缺回单跟进</h3><p id="watchRecord"></p><form id="watchForm" hidden>
 <label>约定跟进日期<input id="dueDay" type="date" required></label><label>跟催事由<input id="watchReason" maxlength="500" required></label>
 <button>登记为我的跟进单</button></form>
+<section id="handoffs" hidden><h3>轮班交接</h3><p id="currentOwner"></p>
+<ol id="handoffHistory" aria-label="交接记录"></ol><form id="handoffForm" hidden>
+<label>接班复核员<select id="toOwner" required></select></label>
+<label>交接理由<input id="handoffReason" maxlength="500" placeholder="交代正在等哪份银行材料" required></label>
+<button>确认转交跟催</button></form></section>
 <p id="linkedRecord"></p><form id="linkForm" hidden>
 <label>回单实际到达的批次<select id="arrivedBatch" required></select></label>
 <label>补录依据<input id="linkNote" maxlength="500" required placeholder="如：已在次日对账文件查明同号回单"></label>

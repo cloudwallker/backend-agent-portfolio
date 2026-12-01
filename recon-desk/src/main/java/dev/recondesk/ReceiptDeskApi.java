@@ -10,7 +10,10 @@ public class ReceiptDeskApi {
     private final ReceiptWatches watches;
     private final ReviewAccess access;
 
-    ReceiptDeskApi(ReceiptWatches watches, ReviewAccess access) {
+    private final WatchHandoffs handoffs;
+
+    ReceiptDeskApi(ReceiptWatches watches, ReviewAccess access, WatchHandoffs handoffs) {
+        this.handoffs=handoffs;
         this.watches=watches;
         this.access=access;
     }
@@ -28,6 +31,24 @@ public class ReceiptDeskApi {
     public ReceiptWatches.Detail attach(@PathVariable String id, @RequestBody ReceiptWatches.LinkInput input,
             @RequestHeader(value="Authorization",required=false) String auth) {
         return watches.attach(id,input,access.require(auth));
+    }
+
+    @GetMapping("/receipt-watch/reviewers")
+    public List<String> reviewers(@RequestHeader(value="Authorization",required=false) String auth) {
+        var reviewer=access.require(auth);
+        ReceiptWatches.requirePersonal(reviewer);
+        return access.reviewerNames().stream().filter(name->!name.equals(reviewer.reviewer())).toList();
+    }
+
+    @GetMapping("/settlements/{id}/receipt-watch/handoffs")
+    public WatchHandoffs.State ownership(@PathVariable String id) {
+        return handoffs.state(id);
+    }
+
+    @PostMapping("/settlements/{id}/receipt-watch/handoffs")
+    public WatchHandoffs.Entry handoff(@PathVariable String id,@RequestBody WatchHandoffs.Request input,
+            @RequestHeader(value="Authorization",required=false) String auth) {
+        return handoffs.transfer(id,input,access.require(auth));
     }
 
     @GetMapping("/batches/{id}/receipt-watches")

@@ -1,0 +1,18 @@
+{
+  "fixture": "synthetic",
+  "mysql": "8.4.0",
+  "concurrent_destinations": 4,
+  "first_transfer_writes": 1,
+  "stale_competitors_rejected": 3,
+  "different_authenticated_operators_in_second_race": 2,
+  "only_current_owner_transferred": true,
+  "transfers_preserved_after_restart": 2,
+  "original_watch_unchanged": true,
+  "deadline_unchanged": true,
+  "queue_owner_after_each_transfer_verified": true,
+  "exact_replay_after_reassignment_and_confirmation": true,
+  "new_transfer_after_confirmation_blocked": true,
+  "jar_sha256": "16783b44863822efbe297fba4a3312f86c398cc41ba5a9c6047f276d62ce46cd",
+  "script_sha256": "eb452d2294724f5e47691d7fffafe2a52c81df2a995e94626114ef077705c810",
+  "previous_jar_sha256": "ac9698b4596ee29d1b260df1c75ffd78d85368a3c118cc6701b8d06988eb95e5"
+}

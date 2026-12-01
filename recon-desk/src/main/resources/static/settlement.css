@@ -1,4 +1,5 @@
 .watch-board,#watchPanel{padding:14px 18px;margin:12px 0}.watch-board summary{font-weight:650;cursor:pointer}.watch-board label,#watchForm label{display:grid;gap:4px;margin:8px 0}.watch-board input{width:max-content}#watchForm{max-width:550px}#dueList{display:grid;gap:5px}#dueList button{text-align:left;overflow-wrap:anywhere}#watchRecord{overflow-wrap:anywhere}
+#handoffs{margin-top:16px;border-top:1px solid #d5dfd8;padding-top:8px;overflow-wrap:anywhere}#handoffHistory{padding-left:1.4rem}#handoffHistory li{margin:6px 0}#handoffForm{max-width:550px}#handoffForm label{display:grid;gap:4px;margin:8px 0}
 .nav-link{display:block;padding:12px;color:#d3e0d7;text-decoration:none}
 header a{color:#345e50;text-decoration:none}
 #statusMsg{color:#6e4919;min-height:1em;margin:.6rem 0}

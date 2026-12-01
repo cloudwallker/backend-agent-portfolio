@@ -73,6 +73,10 @@ class ReviewAccess {
         return new Reviewer("TOKEN",reviewer,true);
     }
 
+    List<String> reviewerNames() {
+        return credentials.stream().map(Credential::name).sorted().toList();
+    }
+
     Reviewer require(String header) {
         Reviewer identity = identify(header);
         if (!identity.canApprove()) throw unauthorized();

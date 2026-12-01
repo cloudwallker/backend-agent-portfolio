@@ -1,8 +1,8 @@
 # 衡账 · Recon Desk
 
-衡账是日终对账与交班工作台。财务人员核对订单和银行流水，追踪次日到账，或把差异转交给经办人凭证结案。面对多笔订单合并到账，清算岗可独立导入渠道结算单，逐笔核对毛额和手续费，在银行净入账与应付净额相符后署名核销。
+衡账是日终对账与交班工作台。财务人员核对订单和银行流水，追踪次日到账，或把差异转交给经办人凭证结案。面对多笔订单合并到账，清算岗可独立导入渠道结算单，逐笔核对毛额和手续费，在银行净入账与应付净额相符后署名核销。遇到银行回单晚到，复核员可在原单约定跟进日期，并在换班时署名交给接班人，保留每次转交的理由。
 
-Recon Desk reconciles daily orders and bank receipts, tracks late payments and hands open investigations to the next shift. For a combined payout, finance staff import a separate channel statement, compare each order's gross amount and documented fee against the bank receipt, and sign off on the net settlement. Daily snapshots retain their original amounts and classifications.
+Recon Desk reconciles daily orders and bank receipts, tracks late payments and hands open investigations to the next shift. For a combined payout, finance staff import a separate channel statement, compare each order's gross amount and documented fee against the bank receipt, and sign off on the net settlement. Daily snapshots retain their original amounts and classifications. A reviewer can transfer a missing-receipt follow-up to the next shift while retaining its original due date and signed handover history.
 
 Java 17+ · Spring Boot 3.5 · Spring JDBC · H2 / MySQL 8.4 · JavaScript
 
@@ -46,6 +46,18 @@ java -jar target/recon-desk-1.0.0.jar
 在同一商户、同一渠道任一批次展开「回单跟催交班」，按约定日期找出截至该日仍要跟进的原单。日期包含当天，点击单号回到原批次。日期筛选针对当前未核销记录；它不重建过去的队列。A finance operator can register a missing bank receipt with an owner, a follow-up date and a reason. The next shift can open the original statement from the merchant and channel queue. [合成场景与重跑脚本](../verification/measure_receipt_watches.py) · [实测结果](../verification/results/receipt_watch_metrics.json)
 
 ![约定日期内的缺回单交班清单与跟进事由](../verification/previews/recon-receipt-watch.png)
+
+## 换班时把跟催转给接班人
+
+早班已向银行索取回单，约定周三跟进。午班接手续查时，早班在原结算单启用自己的个人审批身份，在「缺回单跟进 → 轮班交接」选择已配置的接班复核员，填写“银行下午回传材料，请核对原订单及手续费”，点击「确认转交跟催」。同一商户与渠道的到期队列随即显示接班人；原登记人、原约定日、向银行索取回单的事由在原单仍可查看。
+
+接班人启用自己的身份后可以再次交接。每次操作记录交出人、接班人、时间、理由和轮次。两次提交争用同一轮时，只有先提交的交接生效；同一经办人原样重试可取回该轮回执。核销后保留完整交接记录。交接调整跟催排班，核对银行回单和确认资金核销仍按原来的财务审批流程执行。
+
+The current owner can hand an open receipt follow-up to another configured reviewer before leaving the shift. The due queue shows the new owner, while finance staff can replay the original appointment and every signed handover, including after settlement.
+
+![原跟催单显示原登记人和约定日期，交接记录显示早班转午班的事由](../verification/previews/recon-watch-handoff.png)
+
+在作品集根目录运行 `python verification/measure_watch_handoffs.py --mysql-bin "<MySQL 8.4 bin 目录>" --output watch-handoff.json`。加 `--previous-jar <20d8224 版 JAR>` 可验证旧跟催单升级；加 `--preview <PNG 路径>` 可运行桌面和 390 像素窄屏交接验收。[合成业务实测](../verification/results/watch_handoff_metrics.json)
 
 ## 次日回单如何回填原结算单
 
@@ -225,7 +237,7 @@ python verification/bench_recon.py --mysql-bin "<MySQL 8.4 bin 目录>"
 
 源服务和源数据库停止、临时数据目录清理后，脚本用新的数据目录和凭据初始化第二个 MySQL 实例，核对两个服务端 UUID 不同且目标库为空。通过 `mysql` 恢复后，新的应用进程会关闭自动建表和样例导入。它通过 HTTP 对照两批明细、完整审计、调查署名与结案意见、跨日核销关系，以及两份详细交接 CSV 的完整字节。
 
-**实测结果。** 在独立 MySQL 8.4.0 实例恢复了 18 张表和 21 个外键。恢复库保存了 3 批日结、跨日核销、调查记录，以及两笔订单合并到账 490 元的渠道结算单。三份交接表与备份前逐字节一致。另一张单的 99 元回单在备份时已关联，恢复后接班人可继续确认。重放批次导入、启动核账、转交、受理、结案、跨日核销、结算单导入、结算确认、缺回单登记和晚到回单关联共 10 个请求，业务记录和审计条数均保持一致。随后由原经办人结清待办，新增 1 条审计。[验收脚本](../verification/recover_recon.py) · [完整实测计数](../verification/results/recon_recovery.json)
+**实测结果。** 在独立 MySQL 8.4.0 实例恢复了 19 张表和 22 个外键。恢复库保存了 3 批日结、跨日核销、调查记录，以及两笔订单合并到账 490 元的渠道结算单。三份交接表与备份前逐字节一致。另一张单的 99 元回单在备份时已关联，恢复后接班人可继续确认。重放批次导入、启动核账、转交、受理、结案、跨日核销、结算单导入、结算确认、缺回单登记、轮班转交和晚到回单关联共 11 个请求，业务记录和审计条数均保持一致。随后由原经办人结清待办，新增 1 条审计。[验收脚本](../verification/recover_recon.py) · [完整实测计数](../verification/results/recon_recovery.json)
 
 在作品集根目录运行，需要已构建的 JAR、Python 3.9+、JDK 17+ 和含 `mysqld`、`mysqladmin`、`mysqldump`、`mysql` 的 MySQL 8.4 发行版。
 

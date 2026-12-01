@@ -2,7 +2,7 @@
 let casePage = 1, caseRequest = 0;
 let caseReview = null;
 
-async function showDispatchCase(id) {
+async function showDispatchCase(id, snapshot = dispatchResult, fromQueue = false) {
   const item = await api("dispatch-cases/" + id);
   const origin = item.origin;
   const evidence = item.original_row;
@@ -21,7 +21,7 @@ async function showDispatchCase(id) {
   const receipt = $("dispatch-receipt");
   receipt.hidden = !item.resolution;
   receipt.replaceChildren();
-  caseReview = {id, snapshot: dispatchResult};
+  caseReview = {id, snapshot, fromQueue};
   if (item.resolution) {
     const proof = item.resolution;
     const row = proof.review_row;
@@ -91,14 +91,15 @@ $("dispatch-case-close").onclick = () => $("dispatch-case-dialog").close();
 $("dispatch-case-state").onchange = () => refreshDispatchCases(1).catch(fail);
 $("dispatch-case-review").onsubmit = async event => {
   event.preventDefault();
-  const {id, snapshot} = caseReview;
+  const {id, snapshot, fromQueue} = caseReview;
   const button = event.submitter;
   button.disabled = true;
   try {
     await api("dispatch-cases/" + id + "/resolution", {check_id: snapshot.id,
       reviewer: $("dispatch-reviewer").value, note: $("dispatch-review-note").value});
-    await showDispatchCase(id);
-    await refreshDispatchCases(casePage);
+    await showDispatchCase(id, snapshot, fromQueue);
+    if (fromQueue) await refreshShiftQueue();
+    else await refreshDispatchCases(casePage);
   } catch (error) {
     message("dispatch-review-error", error.message);
   } finally { button.disabled = false; }

@@ -11,7 +11,11 @@
     "excess_before_cents": 1,
     "excess_after_cents": 0,
     "bill_versions_restored": 2,
-    "replay_unchanged": true
+    "replay_unchanged": true,
+    "handover_revision": 2,
+    "handover_eligible_cents": 65000,
+    "identical_csv_export": true,
+    "subsequent_adjustment_cents": -500
   },
   "original_citations_restored": 2,
   "supplement_citations_restored": 3,
@@ -23,7 +27,7 @@
   "restored_state_after_restart": "awaiting_documents",
   "source_state_unchanged_by_recovered_writes": true,
   "script_sha256": {
-    "recover_policy.py": "6ba81e4096ff594962239ca6b63bd7dfb94a4296505346852b4506bb87499a69",
+    "recover_policy.py": "02b2b2ada3927dcfc41d6dfbadab572e43f1c96c846034285e8708e7b6b5d893",
     "sqlite_backup.py": "bc184e7c1dfab46014899cb1a5591d8fe69ae3e6df17cec5d3448ce045da47b3"
   }
 }

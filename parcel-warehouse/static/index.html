@@ -12,11 +12,12 @@
   <script defer src="/static/followups.js"></script>
   <script defer src="/static/manifests.js"></script>
   <script defer src="/static/dispatch-cases.js"></script>
+  <script defer src="/static/shift-queue.js"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#overview" aria-label="Parcel Warehouse 总览"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Parcel Warehouse</a>
-    <nav aria-label="工作区"><a href="#overview">履约总览</a><a href="#analytics">履约分析</a><a href="#manifests">发运交班</a><a href="#ingest">数据接入</a><a href="#streams">事件流</a><a href="#diagnostics">诊断记录</a><a href="#followups">签收催办</a><a href="#handoffs">异常交接</a></nav>
+    <nav aria-label="工作区"><a href="#overview">履约总览</a><a href="#analytics">履约分析</a><a href="#manifests">发运交班</a><a href="#shifts">班组待办</a><a href="#ingest">数据接入</a><a href="#streams">事件流</a><a href="#diagnostics">诊断记录</a><a href="#followups">签收催办</a><a href="#handoffs">异常交接</a></nav>
   </header>
   <main>
     <div class="hero"><div><h1 id="title">履约总览</h1><p id="subtitle">按发运日追踪签收进度、准点表现和异常运单。</p></div><button type="button" id="open-import" class="primary">导入扫描事件</button></div>
@@ -89,6 +90,19 @@
     <section id="diagnostics" hidden>
       <div class="reports"><section class="card"><div class="heading"><h2>运行历史</h2></div><div id="history" class="list"></div></section>
         <section class="card" id="report"><div class="heading"><h2>诊断详情</h2></div><div id="report-body" class="list"><p class="empty">选择左侧记录，或从履约总览运行诊断。</p></div></section></div>
+    </section>
+    <section id="shifts" hidden>
+      <form class="filter-row" id="shift-filters">
+        <label>发运站点<select id="shift-station" required></select></label>
+        <label>受理班组<select id="shift-team" required></select></label>
+        <label>截止业务日<input id="shift-day" type="date" required></label>
+        <label>至少滞留天数<input id="shift-min" type="number" min="0" max="3652058" step="1" value="0" required></label>
+        <button class="primary" type="submit">查询待办</button>
+      </form>
+      <section class="card"><div class="heading"><h2>待核对运单</h2><small id="shift-count" aria-live="polite"></small></div>
+        <div class="table-wrap" tabindex="0"><table><thead><tr><th>原业务日</th><th>滞留天数</th><th>运单</th><th>建单时差异</th><th>建单来源</th><th>处理</th></tr></thead><tbody id="shift-rows"></tbody></table></div>
+        <div class="queue-pager"><span id="shift-page"></span><div class="inline-actions"><button type="button" id="shift-prev" disabled>上一页</button><button type="button" id="shift-next" disabled>下一页</button></div></div>
+      </section>
     </section>
     <section id="manifests" hidden>
       <div class="queue-guide"><div class="inline-actions"><button type="button" class="dark" id="manifest-open">导入应发清单</button><button type="button" id="manifest-example">载入交班样例</button></div>

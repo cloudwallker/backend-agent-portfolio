@@ -54,6 +54,7 @@ function show(bill) {
   $("previous").hidden = bill.revision < 2;
   $("result").hidden = false;
   $("result-title").textContent = bill.reference + " · 第 " + bill.revision + " 版";
+  loadHandover(bill);
   $("summary").textContent = "实付 " + yuan(bill.paid_cents) + " · 已核实超额 " +
     yuan(bill.known_excess_cents) + " · 待核实 " + bill.pending_nights + " 晚";
   $("lines").replaceChildren();
@@ -104,6 +105,79 @@ async function api(path, form) {
   if (!response.ok) throw Error(data.error || "操作失败");
   return data;
 }
+function handoverPath(bill) {
+  return "/api/stays/" + encodeURIComponent(bill.reference) + "/versions/" + bill.revision + "/handover";
+}
+function printHandover(saved) {
+  const url = handoverPath(saved);
+  $("handover-form").hidden = true;
+  $("handover-view").hidden = false;
+  $("handover-status").textContent = saved.reference + " · 第 " + saved.revision + " 版 · " +
+    (saved.handover_kind === "initial" ? "首次交接" : "更正交接") + " · " + saved.reviewer +
+    " · " + new Date(saved.created).toLocaleString("zh-CN");
+  $("handover-change").textContent = saved.replaces_revision === null
+    ? "本次首次列入可报金额 " + yuan(saved.delta_eligible_cents)
+    : "替代第 " + saved.replaces_revision + " 版交接，上次可报 " + yuan(saved.previous_eligible_cents) +
+      "，本次可报变动 " + (saved.delta_eligible_cents > 0 ? "+" : "") + yuan(saved.delta_eligible_cents);
+  $("handover-totals").textContent = "实付合计 " + yuan(saved.paid_cents) + "　政策内可报 " +
+    yuan(saved.eligible_cents) + "　超额 " + yuan(saved.excess_cents);
+  $("handover-rows").replaceChildren();
+  for (const night of saved.nights) {
+    const row = document.createElement("article");
+    row.append(node("h4",night.date + " · " + night.city), node("p",
+      "实付 " + yuan(night.paid_cents) + "　上限 " + yuan(night.cap_cents) + "　可报 " +
+      yuan(night.eligible_cents) + "　超额 " + yuan(night.excess_cents)));
+    for (const c of night.citations) row.append(node("blockquote",c.title + " §" + c.ordinal + "　" + c.text));
+    $("handover-rows").append(row);
+  }
+  $("handover-file").href = url + ".csv";
+  $("handover-json").href = url;
+}
+async function loadHandover(bill) {
+  $("handover-form").hidden = true;
+  $("handover-view").hidden = true;
+  $("handover-reviewer").value = "";
+  $("handover-status").textContent = "正在读取该版本的交接状态…";
+  try {
+    const response = await fetch(handoverPath(bill));
+    if (response.ok) {
+      const saved = await response.json();
+      if (loaded === bill) printHandover(saved);
+      return;
+    }
+    if (response.status !== 404) throw Error("交接状态读取失败，请重新查询账单。");
+    const latest = await api("/api/stays/" + encodeURIComponent(bill.reference));
+    if (loaded !== bill) return;
+    if (latest.revision !== bill.revision) {
+      $("handover-status").textContent = "此版未交接。请查阅最新版后再交接。";
+    } else if (bill.pending_nights) {
+      $("handover-status").textContent = "有 " + bill.pending_nights + " 晚待核实，请补齐依据并保存复核新版。";
+    } else {
+      $("handover-status").textContent = bill.reference + " · 第 " + bill.revision + " 版已核清全部入住夜，可生成财务明细。";
+      $("handover-form").hidden = false;
+    }
+  } catch (error) {
+    if (loaded === bill) $("handover-status").textContent = error.message;
+  }
+}
+$("handover-form").onsubmit = event => {
+  event.preventDefault();
+  action(async () => {
+    const bill = loaded;
+    const current = entries().sort((a,b) => a.date.localeCompare(b.date));
+    if (!bill || $("reference").value.trim() !== bill.reference || $("role").value.trim() !== bill.role ||
+        current.length !== bill.nights.length || current.some((n,i) => ["date","city","cents"].some(k => n[k] !== bill.nights[i][k]))) {
+      throw Error("输入明细已变化，请先保存复核新版或重新读取已存账单。");
+    }
+    try {
+      const saved = await api(handoverPath(bill), {reviewer:$("handover-reviewer").value.trim()});
+      if (loaded === bill) printHandover(saved);
+    } catch (error) {
+      await loadHandover(bill);
+      throw error;
+    }
+  });
+};
 async function action(fn) {
   const controls = Array.from(document.querySelectorAll(".stay-desk button"));
   controls.forEach(b => b.disabled = true);
