@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from flask import Response, abort, jsonify
 
 from stays import REFERENCE
+from stay_preview import compare_handover
 from store import connect
 
 
@@ -121,3 +122,17 @@ def register_handovers(app, payload, field):
             abort(404, "此版本尚无交接记录。")
         return Response(row[0],mimetype="text/csv",
                         headers={"Content-Disposition":f'attachment; filename="stay-{reference}-v{revision}.csv"'})
+
+    @app.get(PATH + "/preview")
+    def preview_handover(reference, revision):
+        params = key(reference, revision)
+        with connect(app.config["DB"]) as db:
+            db.execute("PRAGMA query_only=ON")
+            db.execute("BEGIN")
+            row = db.execute("SELECT snapshot FROM stay_handovers WHERE reference=? AND revision=?", params).fetchone()
+            if not row:
+                abort(404, "此版本尚无财务交接记录可试算。")
+            result = compare_handover(app, db, json.loads(row[0]))
+        response = jsonify(result)
+        response.cache_control.no_store = True
+        return response

@@ -133,7 +133,68 @@ function printHandover(saved) {
   $("handover-file").href = url + ".csv";
   $("handover-json").href = url;
 }
+const changeLabels = {unchanged:"一致", evidence_changed:"依据更新", amount_changed:"金额变化", needs_review:"待核实"};
+const previewActions = {
+  retain_handover:"逐晚金额与依据均一致，可沿用该交接记录。",
+  review_changes:"请核对变化的金额或引用。需要更正时，查阅最新版，填写经办署名和依据，再登记复核。",
+  resolve_evidence:"请核对待核实夜晚的制度范围与有效期。补齐依据后可再次试算，需要更正时从最新版登记复核。"
+};
+function previewSide(title, night, signed) {
+  const side = node("div", "");
+  side.append(node("strong", title));
+  if (night.eligible_cents === null) {
+    side.append(node("p", (night.status === "conflict" ? "条款冲突" : "依据待核实") + " · " + night.reason));
+  } else {
+    side.append(node("p", "上限 " + yuan(night.cap_cents) + "　可报 " + yuan(night.eligible_cents) +
+      "　超额 " + yuan(night.excess_cents)));
+  }
+  for (const c of night.citations) {
+    const cite = node("blockquote", c.title + " §" + c.ordinal + "　" + c.text);
+    if (c.valid_from || c.valid_to) cite.append(node("small", "效期 " + (c.valid_from || "未设起日") +
+      " 至 " + (c.valid_to || "长期")));
+    side.append(cite);
+  }
+  if (signed) {
+    const link = node("a", "回查该晚原始核证");
+    link.href = "/api/runs/" + encodeURIComponent(night.run_id);
+    link.target = "_blank";
+    link.rel = "noopener";
+    side.append(link);
+  }
+  return side;
+}
+function showPreview(data) {
+  const saved = data.handover;
+  $("preview-context").textContent = saved.reference + " · 原交接第 " + saved.revision + " 版 · " +
+    (saved.role || "原单未填身份") + " · 按原入住日试算";
+  $("preview-summary").textContent = "原交接可报 " + yuan(saved.eligible_cents) + "　" + (data.pending_nights
+    ? "现行可报合计及差额待核实（" + data.pending_nights + " 晚）"
+    : "试算可报 " + yuan(data.eligible_cents) + "　差额 " + (data.delta_eligible_cents > 0 ? "+" : "") +
+      yuan(data.delta_eligible_cents));
+  $("preview-next").textContent = previewActions[data.next_action];
+  $("preview-nights").replaceChildren();
+  for (const row of data.nights) {
+    const line = node("article", "");
+    const label = node("span", changeLabels[row.change]);
+    label.className = "preview-label " + row.change;
+    const heading = node("h4", row.date + " · " + row.city + " · 实付 " + yuan(row.paid_cents) + "　");
+    heading.append(label);
+    const pair = node("div", "");
+    pair.className = "revision-pair";
+    pair.append(previewSide("原交接依据", row.signed, true), previewSide("现行资料试算", row.current, false));
+    line.append(heading, pair);
+    $("preview-nights").append(line);
+  }
+  $("policy-preview").hidden = false;
+}
+$("preview").onclick = () => action(async () => {
+  const bill = loaded;
+  $("policy-preview").hidden = true;
+  const result = await api(handoverPath(bill) + "/preview");
+  if (loaded === bill) showPreview(result);
+});
 async function loadHandover(bill) {
+  $("policy-preview").hidden = true;
   $("handover-form").hidden = true;
   $("handover-view").hidden = true;
   $("handover-reviewer").value = "";

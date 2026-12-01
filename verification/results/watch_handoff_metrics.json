@@ -12,7 +12,7 @@
   "queue_owner_after_each_transfer_verified": true,
   "exact_replay_after_reassignment_and_confirmation": true,
   "new_transfer_after_confirmation_blocked": true,
-  "jar_sha256": "16783b44863822efbe297fba4a3312f86c398cc41ba5a9c6047f276d62ce46cd",
+  "jar_sha256": "c1b8a39ed4ec00111c3cf7229e74e5bd2a86e1402029421e245a7006d5d210d2",
   "script_sha256": "eb452d2294724f5e47691d7fffafe2a52c81df2a995e94626114ef077705c810",
   "previous_jar_sha256": "ac9698b4596ee29d1b260df1c75ffd78d85368a3c118cc6701b8d06988eb95e5"
 }

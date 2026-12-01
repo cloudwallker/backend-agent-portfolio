@@ -25,6 +25,11 @@
 <label>接班复核员<select id="toOwner" required></select></label>
 <label>交接理由<input id="handoffReason" maxlength="500" placeholder="交代正在等哪份银行材料" required></label>
 <button>确认转交跟催</button></form></section>
+<section id="candidatePanel" hidden aria-labelledby="candidateTitle"><div class="candidate-head">
+<div><h3 id="candidateTitle">到账批次查找</h3><p id="candidateScope"></p></div>
+<button id="searchReceipts" type="button">查找可关联的到账批次</button></div>
+<p id="candidateStatus" role="status"></p><ul id="candidateRows" aria-label="银行回单查找结果"></ul>
+</section>
 <p id="linkedRecord"></p><form id="linkForm" hidden>
 <label>回单实际到达的批次<select id="arrivedBatch" required></select></label>
 <label>补录依据<input id="linkNote" maxlength="500" required placeholder="如：已在次日对账文件查明同号回单"></label>

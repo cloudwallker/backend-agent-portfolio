@@ -1,0 +1,113 @@
+{
+  "fixture": "Synthetic dispatch data; HTTP, SQLite and one reader in each timed request",
+  "environment": {
+    "os": "Windows",
+    "os_version": "10.0.26200",
+    "arch": "",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700H",
+    "logical_cpus": 20,
+    "python": "3.9.25",
+    "flask": "3.1.2",
+    "sqlite": "3.51.0",
+    "source_sha256": {
+      "warehouse.py": "a5466891bd25a31af74f5799c89214799cf97236ec567a4afb923d5ab5a3f8e6",
+      "schema.sql": "b8d2461e052cf31954815a9eb2b5f036c059c7dfb2dee01509b3b453f248875d",
+      "app.py": "01f28dc085dec9e523b81b68d35c5be09f977b60196ff03812e09af43450bd4d",
+      "import_preview.py": "72f3f475e2096220109409081cfa3c00ab122f7df3d768cc2758be6058e852b3",
+      "handoffs.py": "cd33545e0eedcd62762c0bfff356ba66c6fbec8991b1e893c7c0c49686a1f197",
+      "followups.py": "89cf3354a9a76a83888bd258415d503999974909da3fac661579a0e8aa5a4347",
+      "operations.py": "82dae2d70d878537f380da279e0fb6571999941ffbeb8c32e759241b046ff7b6",
+      "sample_data.py": "4b60c4fbc5ef1be9d6675a6a551dbcec3ec9f41be00befea98a1b5d78381a7dc",
+      "analytics.py": "4a989e6c876687d4c16c7c45e3d904420d607be69d53628321132289cdb305e5",
+      "stream_ingest.py": "0bf8415bc017c2fd98c2d9b4cd811ab1ba8816e720adcf4790951cacbfcb7711",
+      "investigator.py": "950f55bbc2e357c69009deeeca8d1fde5034f6b872dbc0a636f71546fef8e6de",
+      "manifests.py": "0dfc4150d5797e7b55f3a8aa792a05c6fabc3df32e445b72ea9e36038e755dd1",
+      "dispatch_cases.py": "cc11a78f6cad510cc7dc118d94d47b17583163b9cf11fef4f5c9e9a0332b5054",
+      "verification/acceptance.py": "202d59dc824d6d11eb419b72ef2fd0d10788a72ff33b5880545d266dff7350a8",
+      "verification/bench_warehouse.py": "a871de8de647423e4506d68ef2bd16024b91e75cbfbe8c5d3fbd3477cb049351"
+    }
+  },
+  "initial_scans": 20484,
+  "final_scans": 20520,
+  "parcels": 10800,
+  "business_days": 90,
+  "proposed_scans": 36,
+  "preview_partitions": [
+    {
+      "after": {
+        "delivered": 108,
+        "in_transit": 12,
+        "late": 36,
+        "on_time": 72,
+        "on_time_rate": 66.67,
+        "revision": 2,
+        "shipped": 120
+      },
+      "before": {
+        "delivered": 96,
+        "in_transit": 24,
+        "late": 36,
+        "on_time": 60,
+        "on_time_rate": 62.5,
+        "revision": 1,
+        "shipped": 120
+      },
+      "day": "2026-08-09"
+    },
+    {
+      "after": {
+        "delivered": 108,
+        "in_transit": 12,
+        "late": 36,
+        "on_time": 72,
+        "on_time_rate": 66.67,
+        "revision": 2,
+        "shipped": 120
+      },
+      "before": {
+        "delivered": 96,
+        "in_transit": 24,
+        "late": 36,
+        "on_time": 60,
+        "on_time_rate": 62.5,
+        "revision": 1,
+        "shipped": 120
+      },
+      "day": "2026-09-08"
+    },
+    {
+      "after": {
+        "delivered": 108,
+        "in_transit": 12,
+        "late": 36,
+        "on_time": 72,
+        "on_time_rate": 66.67,
+        "revision": 2,
+        "shipped": 120
+      },
+      "before": {
+        "delivered": 96,
+        "in_transit": 24,
+        "late": 36,
+        "on_time": 60,
+        "on_time_rate": 62.5,
+        "revision": 1,
+        "shipped": 120
+      },
+      "day": "2026-10-08"
+    }
+  ],
+  "unchanged_partitions_after_commit": 87,
+  "new_batches_during_preview": 0,
+  "new_batches_after_retry": 0,
+  "unmeasured_warmups": 1,
+  "preview_http_ms": [
+    58.125,
+    29.562,
+    47.699,
+    44.758,
+    49.606
+  ],
+  "median_preview_http_ms": 47.699,
+  "evaluator_sha256": "2139ba7beaa4072d139b802b0ce74d2e9a2ee22f0be7d6cb98f1d05f1ce35fc9"
+}

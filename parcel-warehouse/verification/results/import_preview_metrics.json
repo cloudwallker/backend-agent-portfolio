@@ -1,0 +1,105 @@
+{
+  "scope": "Synthetic scans, separate service process over HTTP, isolated SQLite; no throughput claim.",
+  "simultaneous_previews": 6,
+  "production_tables_identical_after_preview": true,
+  "mixed_file": {
+    "accepted": 3,
+    "duplicates": 2,
+    "rejected": 3,
+    "late_events": 3,
+    "affected_days": [
+      "2026-11-06",
+      "2026-11-07"
+    ],
+    "partitions": [
+      {
+        "after": {
+          "delivered": 1,
+          "in_transit": 1,
+          "late": 1,
+          "on_time": 0,
+          "on_time_rate": 0.0,
+          "revision": 1,
+          "shipped": 2
+        },
+        "before": {
+          "delivered": 0,
+          "in_transit": 0,
+          "late": 0,
+          "on_time": 0,
+          "on_time_rate": null,
+          "revision": 0,
+          "shipped": 0
+        },
+        "day": "2026-11-06"
+      },
+      {
+        "after": {
+          "delivered": 1,
+          "in_transit": 0,
+          "late": 0,
+          "on_time": 1,
+          "on_time_rate": 100.0,
+          "revision": 3,
+          "shipped": 1
+        },
+        "before": {
+          "delivered": 1,
+          "in_transit": 1,
+          "late": 0,
+          "on_time": 1,
+          "on_time_rate": 100.0,
+          "revision": 2,
+          "shipped": 2
+        },
+        "day": "2026-11-07"
+      }
+    ]
+  },
+  "physical_csv_lines_checked": [
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    9,
+    10
+  ],
+  "changed_input_conflicts": 4,
+  "malformed_csv_http": 400,
+  "max_previewed_rows": 5000,
+  "over_limit_http": 400,
+  "same_day_stream_revision_conflict_http": 409,
+  "unrelated_import_accepted": true,
+  "watermark_only_conflict_http": 409,
+  "late_events_after_watermark_advance": 1,
+  "concurrent_confirmation_http": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    201
+  ],
+  "distinct_batches_for_same_confirmation": 1,
+  "competing_previews_confirmation_http": [
+    201,
+    409
+  ],
+  "whole_file_replay_new_events": 0,
+  "direct_import_after_preview_conflict_http": 409,
+  "original_receipt_read_after_restart": true,
+  "source_sha256": {
+    "app.py": "01f28dc085dec9e523b81b68d35c5be09f977b60196ff03812e09af43450bd4d",
+    "warehouse.py": "a5466891bd25a31af74f5799c89214799cf97236ec567a4afb923d5ab5a3f8e6",
+    "import_preview.py": "72f3f475e2096220109409081cfa3c00ab122f7df3d768cc2758be6058e852b3",
+    "schema.sql": "b8d2461e052cf31954815a9eb2b5f036c059c7dfb2dee01509b3b453f248875d",
+    "static/import-preview.js": "122c56e02eaf8c54965cc32e1c839a4f32145401c0a76153f89e7bc97edf6897",
+    "static/index.html": "6da0d28d3fca6a0e38bfd1215abce0033bfa497c514c5cff13f0b571c30f35f7",
+    "static/workspace.js": "56514b7bb0288c5565bca86122d34c65fd3d7dd2021c43ba5967fa7b1a367190",
+    "static/workspace.css": "bd58ee468ff9fa10d72361680f54b63b84ae2b9b4a58f8c3c1e4142288fa269b",
+    "verification/import_preview_acceptance.py": "6cdf4d357d8bb2e838a1b2df8dbcdefb91c8437a34bb4acf8bdba107d3510d92",
+    "verification/browser_import_preview.py": "af515afe80ff642b9c86f9dc8d7da095666c2b3998be785189427ea7271c37b7"
+  }
+}

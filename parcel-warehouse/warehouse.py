@@ -175,7 +175,7 @@ def rebuild(db, batch_id):
     return sorted(days)
 
 
-def ingest(db, filename, body):
+def ingest(db, filename, body, *, row_results=None):
     # Header and malformed-CSV errors abort the whole transaction. Semantic row errors are quarantined.
     normalized = body.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     try:
@@ -217,6 +217,8 @@ def ingest(db, filename, body):
                 if any(old[k] != event[k] for k in FIELDS):
                     raise InputError("同一 event_id 已有不同内容。")
                 duplicates += 1
+                if row_results is not None:
+                    row_results.append({"row_number": row_number, "event_id": event["event_id"], "status": "duplicate"})
                 continue
             event.update(batch_id=batch_id, row_number=row_number)
             db.execute(
@@ -226,13 +228,18 @@ def ingest(db, filename, body):
             )
             db.execute("INSERT OR IGNORE INTO touched VALUES(?)", (event["parcel_id"],))
             accepted += 1
-            late_events += int(watermark is not None and event["occurred_at"] < watermark)
+            is_late = watermark is not None and event["occurred_at"] < watermark
+            late_events += int(is_late)
+            if row_results is not None:
+                row_results.append({"row_number": row_number, "event_id": event["event_id"], "status": "accepted", "late": is_late})
         except InputError as error:
             db.execute(
                 "INSERT INTO quarantine(batch_id,row_number,reason,raw) VALUES (?,?,?,?)",
                 (batch_id, row_number, str(error), json.dumps(raw, ensure_ascii=False)),
             )
             rejected += 1
+            if row_results is not None:
+                row_results.append({"row_number": row_number, "event_id": raw.get("event_id"), "status": "rejected", "reason": str(error)})
     if accepted + duplicates + rejected == 0:
         raise InputError("CSV 至少需要一条记录。")
     days = rebuild(db, batch_id) if accepted else []

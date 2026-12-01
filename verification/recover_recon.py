@@ -183,6 +183,14 @@ def drill(bin_dir, jar):
                 check(custody["currentOwner"] == HANDLER and custody["history"] == [signed_transfer]
                       and signed_transfer["fromOwner"] == REVIEWER and signed_transfer["reason"] == transfer["reason"],
                       "handoff did not preserve both reviewers and their reason")
+                lookup_path = watch_path + "/candidates"
+                unlinked = db_state(source)
+                lookup = request(base, lookup_path)
+                check(lookup["status"] == "MATCH" and lookup["totalReceipts"] == 1
+                      and lookup["expectedNetCents"] == 9900 and lookup["candidates"][0]["batchId"] == ids[2],
+                      "successor did not find the bank receipt before attaching it")
+                check(request(base, lookup_path) == lookup and db_state(source) == unlinked,
+                      "looking up the receipt changed the ledger")
                 attachment = {"bankBatchId":ids[2], "note":"渠道清单与晚到的 99 元银行净额一致。"}
                 watch = request(base, watch_path + "/receipt", attachment, review)
                 check(watch["watch"] == opened["watch"] and watch["link"]["originalBankBatchId"] == ids[1]
@@ -217,6 +225,9 @@ def drill(bin_dir, jar):
             with start_jar(measured, target_dir, env, reviewers, restored=True) as base:
                 check(request(base, watch_path) == watch and request(base, due_path) == due,
                       "restored follow-up differs from the original entry")
+                after_restore = request(base, lookup_path)
+                check(after_restore["status"] == "ALREADY_LINKED" and not after_restore["candidates"],
+                      "restored search suggested an already reserved receipt")
                 check(request(base, handoff_path) == custody
                       and request(base, handoff_path, transfer, review) == signed_transfer,
                       "restored follow-up changed its signed handoff on replay")
@@ -252,6 +263,9 @@ def drill(bin_dir, jar):
                 check(confirmed["status"] == "CONFIRMED" and confirmed["netCents"] == 9900
                       and confirmed["confirmedBy"] == HANDLER and request(base, due_path) == []
                       and request(base, handoff_path) == custody, "successor could not close the restored receipt")
+                after_settlement = request(base, lookup_path)
+                check(after_settlement["status"] == "CONFIRMED" and not after_settlement["candidates"],
+                      "closed follow-up still suggested a bank receipt")
         return {"drill":"recon-mysql-logical-recovery-v1","mysql":version,"engine":"InnoDB","jar_sha256":jar_hash,
                 "script_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 "independent_server_uuids":True,"source_removed_before_restore":True,"restored_into_empty_schema":True,
@@ -263,6 +277,7 @@ def drill(bin_dir, jar):
                 "receipt_watch":{"owner_and_deadline_restored":True,"restored_in_due_queue":len(due),
                                  "restored_bank_link":True, "restored_transfers":len(custody["history"]),
                                  "confirmed_by_successor":confirmed["confirmedBy"] == custody["currentOwner"],
+                                 "candidate_statuses":[lookup["status"], after_restore["status"], after_settlement["status"]],
                                  "post_restore_confirmed_cents":confirmed["netCents"]},
                 "channel_settlement":{"restored_lines":len(statement["lines"]), "restored_fee_cents":statement["feeCents"],
                                       "restored_net_cents":statement["netCents"], "restored_status":statement["status"]},

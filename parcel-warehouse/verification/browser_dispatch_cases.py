@@ -59,6 +59,7 @@ def main():
         page.locator("#filename").fill("西城首发补传.csv")
         page.locator("#csv").fill("event_id,parcel_id,kind,occurred_at,promised_at,station\n"
                                   "WEST-X,X,SHIPPED,2026-11-07T07:30:00+08:00,2026-11-07T23:00:00+08:00,西城集货站\n")
+        page.get_by_role("button", name="预览导入影响").click()
         page.get_by_role("button", name="提交导入").click()
         expect(page.locator("#import-dialog")).not_to_be_visible()
         page.goto(base + "#manifests")

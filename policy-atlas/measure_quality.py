@@ -173,6 +173,7 @@ def measure():
         "stays.py",
         "stay_rechecks.py",
         "stay_handovers.py",
+        "stay_preview.py",
         "audience.py",
         "agent.py",
         "store.py",

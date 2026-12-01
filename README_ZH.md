@@ -6,21 +6,21 @@
 
 ## 财务交班 · 衡账 Recon Desk
 
-渠道已出结算单、银行回单还没到时，当班人先约定核查日期。换班时可把原单交给指定同事，写明仍在等哪份材料。接班人从到期清单找到原单，核对后续到账批次再确认核销。[跟催与交班](recon-desk/README.md)
+渠道结算单缺少银行回单时，经办人可在原跟催单上查询后来入账的批次。系统按商户、渠道、流水号和应付净额核对；同号来源有多份时列出明细供查证。找到唯一可用的回单后，经办人再实名关联并单独确认核销。[回单查找与财务交班](recon-desk/README.md)
 
-![缺回单跟催的原登记人、现负责人及交接理由](verification/previews/recon-watch-handoff.png)
+![从原跟催单查找同商户、同渠道的到账凭证](verification/previews/recon-receipt-candidates.png)
 
 ## 差旅审单 · 政策证据台 Policy Atlas
 
-Agent 按入住日期和人员身份核对单人住宿标准，每晚保留引用。所有入住夜都有依据后，经办人可签出逐晚财务明细。水单再更正时，新交接单列明替代哪一版，以及可报金额该补多少或扣多少。[住宿审单与财务交接](policy-atlas/README.md)
+住宿账单已交财务，业务部门又补来一份制度时，可以打开已签版本，让 Agent 按原入住日、人员身份和实付金额逐晚试算。页面并列显示原引用和新依据。限额冲突的晚数保留待核，经办人可据此决定是否登记更正。[已签账单与制度试算](policy-atlas/README.md)
 
-![差旅财务交接单的逐晚明细和相对上一版的差额](verification/previews/stay-finance-handover.png)
+![同一张已签账单逐晚对照补交制度后的核验结果](verification/previews/stay-policy-preview.png)
 
 ## 物流交接 · 物流履约数仓 Parcel Warehouse
 
-网点将缺扫、异站和计划外发运交给各自的责任班组。接班人按站点、班组和截止业务日找回仍未结的工单，从最早一天开始处理。每单都能回看建单来源，也能按最新清单和扫描重新核对。[班组待办与发运复核](parcel-warehouse/README.md)
+站点收到迟到扫描时，可以先预览每行会被接收、去重还是隔离，再看哪些发运日的准点率会变。预览后若另一批数据改变了预计结果，确认时会提示重新核对。原始扫描、日报修订和班组待办仍可逐件追溯。[补录预览与网点运营](parcel-warehouse/README.md)
 
-![按网点、班组、业务日和滞留天数筛出的未结工单](parcel-warehouse/verification/previews/team-backlog.png)
+![补录文件的逐行处理结果及受影响发运日的指标对照](parcel-warehouse/verification/previews/scan-import-preview.png)
 
 ## 启动与团队试用
 
@@ -40,6 +40,9 @@ Windows 下也可以从仓库根目录分别执行 `.\Start-Demo.ps1 recon`、`.
 
 | 合成业务样本 | 实测结果 |
 | --- | --- |
+| 查找到账批次 | 3 份同号流水只显示 1 份时，仍有 0 个可选项。8 次并发查询前后，19 张 MySQL 表的校验和相同。[查找与误选拦截](verification/results/receipt_candidate_metrics.json) |
+| 已签账单试算 | 同一账单的 3 晚分别出现依据未变、同额度增加依据、限额冲突待核。最后一晚未核清，整单试算金额留空。[逐晚结果](verification/results/stay_preview_metrics.json) |
+| 补录预览 | 90 个发运日中补入 36 条迟到扫描，预览指出其中 3 天将变动。确认后逐日结果吻合，其他 87 天保持原值。[预览与入库对照](parcel-warehouse/verification/results/import_preview_scale.json) |
 | 财务轮班 | 同一张跟催单同时转往 4 个不同接班人，只有 1 次成功。转交保留原截止日和理由，队列显示现负责人。[MySQL 交接记录](verification/results/watch_handoff_metrics.json) |
 | 差旅交财务 | 3 晚实付 1,306.21 元，首次可报 1,290.20 元。后两次交接分别调减 5.01 元、变动 0 元，均可下载当时的明细。[逐晚金额与版本](verification/results/stay_handover_metrics.json) |
 | 班组积压 | 同站同组有 31 单未结，原业务日距截止日至少 2 天的有 27 单。第一页末单办结后，沿原游标仍能查全第二页 6 单。[翻页与结案](parcel-warehouse/verification/results/shift_queue_metrics.json) |

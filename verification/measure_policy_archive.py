@@ -105,7 +105,7 @@ def run_archive(temp):
         "environment": {"os": platform.system(), "python": platform.python_version(),
                         "sqlite": sqlite3.sqlite_version, "flask": version("flask")},
         "source_sha256": {file.name: hashlib.sha256(file.read_bytes()).hexdigest()
-                          for file in [Path(__file__), *(project / name for name in ("agent.py", "audience.py", "lodging_basis.py", "retrieval.py", "reviews.py", "stays.py", "stay_rechecks.py", "stay_handovers.py", "store.py", "app.py"))]},
+                          for file in [Path(__file__), *(project / name for name in ("agent.py", "audience.py", "lodging_basis.py", "retrieval.py", "reviews.py", "stays.py", "stay_rechecks.py", "stay_handovers.py", "stay_preview.py", "store.py", "app.py"))]},
         "months": 36, "cities": list(CITIES), "imported_single_clause_documents": sum(map(len, gold.values())),
         "default_seed_clauses": seed_clauses, "dated_cases": cases, "undated_cases": undated,
         "dated_correct": len(cases), "old_snapshot_exact_after_restart": True,

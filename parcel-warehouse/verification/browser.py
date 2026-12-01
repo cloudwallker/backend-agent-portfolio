@@ -87,6 +87,7 @@ def main():
             page.get_by_role("button", name="导入扫描事件", exact=True).click()
             dialog.get_by_role("button", name="迟到样例").click()
             expect(dialog.locator("#csv")).to_have_value(re.compile("DEMO-1116-06-D"))
+            dialog.get_by_role("button", name="预览导入影响").click()
             dialog.get_by_role("button", name="提交导入").click()
             expect(dialog).not_to_be_visible()
             expect(page.locator("#notice")).to_contain_text("已载入原批次结果" if is_replay else "导入完成")
@@ -121,6 +122,7 @@ def main():
         dialog.locator("#csv-file").set_input_files({"name": "回归样例.csv", "mimeType": "text/csv",
                                                     "buffer": csv.encode("utf-8")})
         expect(dialog.locator("#filename")).to_have_value("回归样例.csv")
+        dialog.get_by_role("button", name="预览导入影响").click()
         dialog.get_by_role("button", name="提交导入").click()
         expect(dialog).not_to_be_visible()
         expect(page.locator("#notice")).to_contain_text("写入 0 行，重复 0 行，隔离 105 行")

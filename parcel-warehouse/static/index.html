@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/static/workspace.css">
   <link rel="stylesheet" href="/static/manifests.css">
   <script defer src="/static/workspace.js"></script>
+  <script defer src="/static/import-preview.js"></script>
   <script defer src="/static/analysis-streams.js"></script>
   <script defer src="/static/handoffs.js"></script>
   <script defer src="/static/followups.js"></script>
@@ -164,13 +165,24 @@
     <label for="case-team">负责班组</label><select id="case-team" required></select>
     <p id="case-create-error" role="alert" hidden></p><button type="submit" class="primary">进入工单</button>
   </form></dialog>
-  <dialog id="import-dialog"><form id="import-form">
-    <div class="heading"><h2>导入扫描事件</h2><button type="button" id="close-import" aria-label="关闭">关闭</button></div>
-    <p>读取 UTF-8 CSV，或载入合成样例查看迟到扫描如何改变历史分区。</p>
+  <dialog id="import-dialog" aria-labelledby="import-title"><form id="import-form">
+    <div class="heading"><h2 id="import-title">导入扫描事件</h2><button type="button" id="close-import" aria-label="关闭">关闭</button></div>
+    <section id="import-editor"><p>读取 UTF-8 CSV 后，可先核对每行处理结果和日报变化。</p>
     <div class="source-actions"><label class="upload">读取 CSV 文件<input id="csv-file" type="file" accept=".csv,text/csv" aria-label="读取 CSV 文件"></label><button type="button" id="sample-initial">初始样例</button><button type="button" id="sample-late">迟到样例</button><button type="button" id="sample-stations">多站点样例</button></div>
     <label for="filename">批次文件名</label><input id="filename" required maxlength="160" value="scans.csv">
     <label for="csv">CSV 内容</label><textarea id="csv" rows="7" required spellcheck="false" placeholder="event_id,parcel_id,kind,occurred_at,promised_at,station"></textarea>
-    <p id="import-error" role="alert" hidden></p><button type="submit" class="primary">提交导入</button>
+    </section>
+    <section id="import-review" hidden>
+      <p id="import-source"></p>
+      <div id="import-counts" class="metrics"></div>
+      <h3>发运日指标变化</h3>
+      <div class="table-wrap" tabindex="0" aria-label="各发运日指标变化"><table><thead><tr><th>发运日</th><th>发运</th><th>签收</th><th>准点签收</th><th>准点率</th><th>版本</th></tr></thead><tbody id="import-days"></tbody></table></div>
+      <details id="import-lines"><summary id="import-line-count">逐行核对</summary>
+        <div class="table-wrap" tabindex="0" aria-label="逐行处理结果"><table><thead><tr><th>CSV 行</th><th>扫描事件号</th><th>预计处理</th></tr></thead><tbody id="import-rows"></tbody></table></div>
+        <div class="inline-actions"><button id="import-prev" type="button">上一页</button><span id="import-position"></span><button id="import-next" type="button">下一页</button></div>
+      </details>
+    </section>
+    <p id="import-error" role="alert" hidden></p><div class="inline-actions"><button type="button" id="import-edit" hidden>返回修改</button><button id="import-submit" type="submit" class="primary">预览导入影响</button></div>
   </form></dialog>
   <dialog id="lineage-dialog"><div class="heading"><h2 id="lineage-title">分区版本</h2><button type="button" id="close-lineage">关闭</button></div><div id="lineage-body"></div></dialog>
   <dialog id="batch-dialog" aria-labelledby="batch-title"><div class="heading"><h2 id="batch-title">批次详情</h2><button type="button" id="close-batch">关闭</button></div><div id="batch-body"></div></dialog>

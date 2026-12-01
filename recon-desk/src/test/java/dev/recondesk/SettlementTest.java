@@ -17,8 +17,30 @@ class SettlementTest {
     @Autowired Ledger ledger;
     @Autowired Settlements settlements;
     @Autowired ReceiptWatches watches;
+    @Autowired ReceiptCandidates receiptCandidates;
     @Autowired ReconciliationWorker worker;
     @Autowired CrossDay crossDay;
+    @Test void candidateLimitDoesNotHideAConflictOrReserveEvidence() {
+        String merchant=newId();
+        String orig=batch(merchant,DAY,ORDERS,List.of());
+        String id=settlements.upload(upload(orig,orig,"ST-SEARCH",LINES)).id();
+        assertThat(receiptCandidates.search(id,1).status()).isEqualTo("NO_WATCH");
+        var original=watches.open(id,new ReceiptWatches.Open(java.time.LocalDate.parse(NEXT),"等待回单"),PERSON);
+        var bank=new Payment("BN-1","PAYOUT",49000L);
+        String paid=batch(merchant,NEXT,List.of(),List.of(bank));
+        var found=receiptCandidates.search(id,1);
+        assertThat(found.candidates()).singleElement().extracting(ReceiptCandidates.Batch::batchId).isEqualTo(paid);
+        assertThat(watches.detail(id)).isEqualTo(original);
+        batch(merchant,"2026-07-02",List.of(),List.of(new Payment("BN-1","OTHER",48999L)));
+        var ambiguous=receiptCandidates.search(id,1);
+        assertThat(ambiguous.status()).isEqualTo("AMBIGUOUS");
+        assertThat(ambiguous.totalReceipts()).isEqualTo(2);
+        assertThat(ambiguous.ambiguousReceipts()).hasSize(1);
+        assertThat(ambiguous.truncated()).isTrue();
+        assertThat(ambiguous.candidates()).isEmpty();
+        status(409,()->watches.attach(id,new ReceiptWatches.LinkInput(paid,"查询后复核"),PERSON));
+    }
+
     @Test void laterDuplicatePreventsConfirmationOfAnAlreadyLocatedReceipt() {
         String merchant=newId();
         String orig=batch(merchant,DAY,ORDERS,List.of());

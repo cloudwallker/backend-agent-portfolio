@@ -112,6 +112,13 @@ def exercise(directory):
 
         later = import_policy(live, "快照后原库收到的说明", 580)
         _, source_round = submit_round(live, review_path, 1, later, "原库收件后登记新说明。")
+        new_beijing = request(live, "/api/documents", {"title": "备份后新收到的北京住宿函",
+                "body": "北京出差住宿每人每晚报销上限为625元。",
+                "valid_from": "2026-11-17", "valid_to": "2026-11-17"}, expected=(201,))
+        preview_path = handover_path + "/preview"
+        changed = request(live, preview_path)
+        assert changed["handover"] == handover and changed["pending_nights"] == 1
+        assert changed["nights"][0]["current"]["status"] == "conflict" and changed["eligible_cents"] is None
         source_after = read_state(live, review_path)
         assert source_after["review"]["supplements"] == [first, source_round]
         check_run(source_after["runs"][source_round["run_id"]], notices + [later])
@@ -125,6 +132,11 @@ def exercise(directory):
             assert request(restored, "/api/stays/TRIP-RCV") == revised
             assert request(restored, "/api/stays/TRIP-RCV/versions/1") == stay
             assert request(restored, handover_path) == handover
+            as_backed_up = request(restored, preview_path)
+            assert as_backed_up["handover"] == handover and as_backed_up["eligible_cents"] == 65000
+            assert as_backed_up["changed_nights"] == 0 and as_backed_up["delta_eligible_cents"] == 0
+            assert request(restored, preview_path) == as_backed_up
+            assert read_state(restored, review_path) == at_restore
             assert request(restored, handover_path, sign, expected=(200,)) == handover
             with HTTP.open(restored + handover_path + ".csv", timeout=20) as export:
                 assert export.read() == signed_csv
@@ -133,6 +145,7 @@ def exercise(directory):
             assert read_state(restored, review_path) == at_restore
             request(restored, "/api/runs/" + source_round["run_id"], expected=(404,))
             request(restored, f"/api/documents/{later['document_id']}", expected=(404,))
+            request(restored, f"/api/documents/{new_beijing['id']}", expected=(404,))
             replay = request(restored, review_path + "/supplements", first_form, expected=(200,))
             assert replay["supplement"] == first and read_state(restored, review_path) == before
 
@@ -173,10 +186,12 @@ def exercise(directory):
                           "excess_before_cents":stay["known_excess_cents"], "excess_after_cents":revised["known_excess_cents"],
                           "bill_versions_restored":2,"replay_unchanged":True,
                           "handover_revision":handover["revision"],"handover_eligible_cents":handover["eligible_cents"],
+                          "source_preview_pending_nights":changed["pending_nights"],
+                          "restored_preview_eligible_cents":as_backed_up["eligible_cents"],
                           "identical_csv_export":True,"subsequent_adjustment_cents":correction["delta_eligible_cents"]},
         "original_citations_restored": len(at_restore["runs"][original["id"]]["citations"]),
         "supplement_citations_restored": len(at_restore["runs"][first["run_id"]]["citations"]),
-        "source_only_documents_absent": 1, "source_only_runs_absent": 1,
+        "source_only_documents_absent": 2, "source_only_runs_absent": 1,
         "identical_round_replays": 2, "restored_new_child_runs": len(recovered_after["runs"]) - len(before["runs"]),
         "restored_revision_after_restart": recovered_after["review"]["revision"],
         "restored_state_after_restart": recovered_after["review"]["state"],

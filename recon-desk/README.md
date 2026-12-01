@@ -59,6 +59,22 @@ The current owner can hand an open receipt follow-up to another configured revie
 
 在作品集根目录运行 `python verification/measure_watch_handoffs.py --mysql-bin "<MySQL 8.4 bin 目录>" --output watch-handoff.json`。加 `--previous-jar <20d8224 版 JAR>` 可验证旧跟催单升级；加 `--preview <PNG 路径>` 可运行桌面和 390 像素窄屏交接验收。[合成业务实测](../verification/results/watch_handoff_metrics.json)
 
+## 在原跟催单查找到账批次
+
+接班人只拿到回单号和渠道应付净额时，可打开原结算单的「缺回单跟进」，点击「查找可关联的到账批次」。页面显示匹配批次的名称、业务日、银行实收金额。银行在页面打开后才导入新批次时，重新查找即可读取新记录。启用个人审批身份后点击「选用此批次」，填写补录依据并提交实名关联，最后单独确认三方核销。
+
+查找按原单的商户、渠道和区分大小写的回单号读取已导入流水。同号只出现一次时，服务复用实名关联的完整核查，包括银行业务日、双方日结、订单毛额、费用凭证、净额和已有处置。只要同一范围内有两张同号流水，即使一张实收正好相符、另一张少一分，也会显示重复来源供人工核对。每次查找只读数据，选用只填写表单。提交关联会在事务中重新核对最新凭证。
+
+The receipt lookup searches a merchant and channel for the original bank reference. It shows an eligible bank batch only when the signed attachment checks pass. Repeated references stay under review, including when just one receipt matches the expected amount. An operator explicitly selects a batch, signs the attachment and then confirms settlement separately.
+
+`GET /api/settlements/{id}/receipt-watch/candidates?limit=10` 可在原跟催单读取查找结果。`totalReceipts` 汇总该商户渠道内的全部同号流水；`limit` 控制歧义明细的显示行数，范围 1 至 50。发生截断时 `truncated` 为真，`candidates` 为空。已关联、已核销或尚未登记跟催的结算单直接返回对应状态并省去查找。
+
+独立 MySQL 8.4.0 的合成验收中，8 个并发查找都找到同一笔 490 元净到账，前后对照 19 张表的校验和，变化为 0 张。同范围内出现 3 笔同号流水时，即使上限设为 1 条，仍显示 3 个来源、0 个可选批次。另一场景在查到唯一回单后导入重复流水，沿用原结果实名关联返回 HTTP 409。服务也排除了金额少一分、业务日过早、尚未日结，以及被其他渠道单、跨日核销或普通审批占用的凭证。
+
+![原单的商户渠道、回单号、应付净额与可供人工选用的到账批次](../verification/previews/recon-receipt-candidates.png)
+
+在作品集根目录运行 `python verification/measure_receipt_candidates.py --mysql-bin "<MySQL 8.4 bin 目录>" --output receipt-candidates.json`。加 `--previous-jar <9871db6 版 JAR>` 可验证旧版登记并已导入后续银行流水的跟催单升级；加 `--preview <PNG 路径>` 可运行桌面与 390 像素窄屏浏览器验收。[合成业务脚本](../verification/measure_receipt_candidates.py) · [HTTP 验收结果](../verification/results/receipt_candidate_metrics.json)
+
 ## 次日回单如何回填原结算单
 
 银行补发的是原回单的次日明细时，在对账工作台导入新的银行批次并完成核账，保留渠道结算单号、原订单和费用明细。在「渠道结算单」打开已登记的缺回单跟进，选择实际到账的批次、填写银行文件依据，点击「核对并关联晚到回单」。关联要通过同商户、同渠道、原回单号、订单与手续费、足额入账和其他既有核对条件。清算岗可查看最初查找和实际到账的两个批次，及本次关联人的署名。

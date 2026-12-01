@@ -1,0 +1,64 @@
+{
+  "fixture": "synthetic CNY lodging bill, real HTTP services, upgraded SQLite",
+  "baseline_commit": "9871db639675272793a12e735a7e00d50d0f2749",
+  "dates": [
+    "2026-06-30",
+    "2026-07-01",
+    "2026-07-02"
+  ],
+  "actual_paid_cents": [
+    48001,
+    46550,
+    43000
+  ],
+  "original_eligible_cents": 135000,
+  "corrected_eligible_cents": 130624,
+  "excluded_role_date_or_city_updates": 3,
+  "date_limited_matching_nights": 2,
+  "evidence_only_delta_cents": 0,
+  "outcomes_after_conflict": [
+    {
+      "date": "2026-06-30",
+      "change": "unchanged",
+      "current_status": "answered",
+      "current_citation_count": 1,
+      "eligible_cents": 46000
+    },
+    {
+      "date": "2026-07-01",
+      "change": "evidence_changed",
+      "current_status": "answered",
+      "current_citation_count": 2,
+      "eligible_cents": 46000
+    },
+    {
+      "date": "2026-07-02",
+      "change": "needs_review",
+      "current_status": "conflict",
+      "current_citation_count": 3,
+      "eligible_cents": null
+    }
+  ],
+  "all_nights_eligible_cents_after_conflict": null,
+  "unsigned_and_missing_versions_rejected": 2,
+  "identical_concurrent_previews": 6,
+  "all_application_tables_compared": 9,
+  "tables_with_data_changes_after_reads": 0,
+  "implicit_run_or_bill_or_handover_writes": 0,
+  "conditional_and_conflicting_nights_pending": 2,
+  "signed_csvs_byte_identical_after_restart": 2,
+  "original_nightly_run_snapshots_checked": 3,
+  "source_sha256": {
+    "app.py": "c0c9de466ce12212505de21ab1e72e53dd240c7d4c58afccfc4d205300c25f9d",
+    "agent.py": "ffc723d90e5d9b9c5f7f79201bea7a0c9dde00107e3f39c19373ebf0d86254bc",
+    "retrieval.py": "3a7b6c351b0f5a6a95ddd66747d83856e96f72227a3d68be9bf59de415cef000",
+    "audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
+    "lodging_basis.py": "f4e8767d740a56d06a27d5d4518d70dac46f501e7fa3933eb60e2b8db0ab757d",
+    "store.py": "c80f95625f7e3a46faefbd19d3f7665dca1e2d56190720f536b71dd54996fd80",
+    "stays.py": "7e827c20008ba1c2e61bbc01daa32ce726cc6c6b507b80db1722f6d25b03807f",
+    "stay_handovers.py": "1ec5b36a76fb46a50198e0fd69c2748bd83bbd35d67706c9ec5652cceeb936da",
+    "stay_preview.py": "231038c794f8f637f36636cfc39f3c0a1861907c9fdb9b8c4fcc7116e063bfef",
+    "stay_rechecks.py": "7ad64c598872c06b3d705104c1bb4020024903bdda9599b728ef67b369c68e70"
+  },
+  "evaluator_sha256": "25c4333730d3acda30884f7569cec5d3f920d0327fc71db68a80880a9de5a91a"
+}

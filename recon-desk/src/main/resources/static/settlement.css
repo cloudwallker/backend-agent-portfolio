@@ -1,5 +1,10 @@
 .watch-board,#watchPanel{padding:14px 18px;margin:12px 0}.watch-board summary{font-weight:650;cursor:pointer}.watch-board label,#watchForm label{display:grid;gap:4px;margin:8px 0}.watch-board input{width:max-content}#watchForm{max-width:550px}#dueList{display:grid;gap:5px}#dueList button{text-align:left;overflow-wrap:anywhere}#watchRecord{overflow-wrap:anywhere}
 #handoffs{margin-top:16px;border-top:1px solid #d5dfd8;padding-top:8px;overflow-wrap:anywhere}#handoffHistory{padding-left:1.4rem}#handoffHistory li{margin:6px 0}#handoffForm{max-width:550px}#handoffForm label{display:grid;gap:4px;margin:8px 0}
+#candidatePanel{margin-top:16px;border:1px solid #cbd8cd;border-radius:6px;background:#f6f8f2;padding:16px;overflow-wrap:anywhere}
+.candidate-head,#candidateRows li{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.candidate-head h3{margin:0}.candidate-head p,#candidateStatus{margin:7px 0;color:#425944}
+#candidateRows{list-style:none;margin:0;padding:0}#candidateRows li{border-top:1px solid #d5dfd8;padding:12px 0 2px}
+#candidateRows span{display:block;margin-top:4px;font-variant-numeric:tabular-nums;color:#44624e}
 .nav-link{display:block;padding:12px;color:#d3e0d7;text-decoration:none}
 header a{color:#345e50;text-decoration:none}
 #statusMsg{color:#6e4919;min-height:1em;margin:.6rem 0}

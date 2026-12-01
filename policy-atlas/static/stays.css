@@ -23,6 +23,15 @@ nav a { display: block; padding: 12px; color: #28543c; }
 .revision-pair > div:last-child { background: #eaf3e9; }
 #differences { margin: 16px 0; }
 #differences h3 { margin-bottom: 8px; }
+#preview { margin: 8px 0 12px; }
+#policy-preview { padding: 18px; margin: 6px 0 18px; border: 1px solid #abc1ad; border-radius: 6px; background: #fff; }
+#preview-summary { font-weight: 700; }
+#policy-preview #preview-next { margin-bottom: 14px; }
+#preview-nights h4 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+#preview-nights a { font-size: 14px; color: #28543c; text-decoration: underline; }
+#preview-nights small { display: block; color: #455949; }
+.preview-label { padding: 2px 8px; border-radius: 4px; font-size: 13px; color: #28543c; background: #e9f2e9; }
+.preview-label.needs_review { color: #713d14; background: #ffead5; }
 #differences article h4 { margin: 4px 0 10px; }
 @media(max-width:620px) { .revision-pair { grid-template-columns: 1fr; } }
 @media(max-width:620px) { .bill-head, .night-row { grid-template-columns: 1fr 1fr; } .stay-desk { padding: 14px 10px 40px; } }

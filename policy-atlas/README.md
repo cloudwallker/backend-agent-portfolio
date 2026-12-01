@@ -6,6 +6,23 @@ A travel-expense policy workbench for employees and finance teams. A bounded age
 
 ## 启动
 
+### 已交财务的住宿账单遇到新制度
+
+财务收到一份补充通知时，可以先查看它影响了哪些已报入住夜。在「住宿账单预审」查询账单，必要时用「查看上一版」选中当时已交财务的版本，点击「按现行资料试算」。离线 Agent 根据该版存档的身份、城市、每个入住日和实付金额，逐晚检索有效条款，再比较当初和现在的上限、可报、超额及引用。原核证和签档仍可回查。需要正式更正时，请先查阅最新版，填写复核经办人及依据，按原流程保存并交接。
+
+合成样例中，洛阳三晚的原交接可报合计为 1,350.00 元。后来收到的确认函只对 7 月 1 日至 2 日有效，增加了两晚的引用，差额为 0.00 元。另有一份 7 月 2 日的通知把上限写为 500 元，与仍然有效的 460 元规定冲突。该晚实付虽为 430.00 元，仍须财务核实适用规定；试算列出三条当日依据，并将整张单据的试算合计和差额留待核定。6 个并发试算返回完全相同的结果，前后逐行对照 9 张业务表，变动为 0。[HTTP 验收结果](../verification/results/stay_preview_metrics.json)
+
+Finance can preview any signed revision against the current policy library using its original traveller, stay dates and nightly payments. One read transaction keeps all nights on the same policy snapshot. A conflicting or conditional rate leaves the current amount and whole-bill difference pending. The original handover, CSV and nightly evidence remain available. An actual correction requires a separate review of the latest bill.
+
+![洛阳三晚按签档试算，逐夜比较原依据、确认函及冲突通知](../verification/previews/stay-policy-preview.png)
+
+在作品集根目录运行以下命令。HTTP 验收使用 `9871db6` 版服务生成签档和水单更正后再升级，源码归档可用 `--baseline-repo` 指向包含该提交的 Git 仓库。浏览器验收需安装 Playwright 与 Chromium。
+
+```powershell
+python -B -X utf8 verification/measure_stay_preview.py --output stay-preview-check.json
+python -B -X utf8 verification/browser_stay_preview.py
+```
+
 ### 核清后交给财务
 
 在首页打开「住宿账单预审」，按账单号查到指定版本。全部入住夜都有适用限额与制度引用后，在「财务交接明细」填写交接人署名。每一晚分别取实付与政策上限的较低值作为政策内可报金额，多出的部分记为超额。其他入住夜尚未用完的额度不参与抵扣。
@@ -120,7 +137,7 @@ python ../verification/sqlite_backup.py restore ./atlas-backup.sqlite3 ./atlas-r
 
 在另一个终端将 `POLICY_ATLAS_DB` 设为恢复文件的绝对路径，执行 `python app.py --port 8763`。到「运行记录」回放原问答，再到「复核队列 → 待补件」核对经办意见、已补制度和各轮引用。归档包含制度正文和经办记录，应由有权读取原库的人员保管。
 
-合成演练用两个独立的服务进程检验这个过程。源服务在线提交冲突问答与首轮补件，测试持有更早的 WAL 读事务。恢复后，原问答的 2 条引用和首轮复查的 3 条引用连同出差日期、人员身份及工具轨迹均逐字段相同。源库在快照后增加的一份制度和一条子运行均未出现在恢复库。恢复库继续提交第二轮，旧轮与新轮各重试一次，只有一次新建子运行。两库各自记录了不同的第二轮材料，仍有冲突的原单留在待补件队列。重启恢复服务后再次核对全部历史。[演练结果](../verification/results/policy_recovery.json)
+合成演练用两个独立的服务进程检验这个过程。源服务在线提交冲突问答与首轮补件，测试持有更早的 WAL 读事务。恢复后，原问答的 2 条引用和首轮复查的 3 条引用连同出差日期、人员身份及工具轨迹均逐字段相同。快照后源库新增两份制度和一条子运行。北京同一已交接账单在恢复库按每晚 650.00 元试算，在源库因新增通知与原标准冲突而待核。恢复库继续提交第二轮，旧轮与新轮各重试一次，只有一次新建子运行。两库各自记录了不同的第二轮材料，仍有冲突的原单留在待补件队列。重启恢复服务后再次核对全部历史。[演练结果](../verification/results/policy_recovery.json)
 
 从本目录运行 `python -X utf8 ../verification/recover_policy.py` 可在临时库中复现。附加 `--output <文件名>` 可保存合成指标。
 
@@ -243,7 +260,7 @@ python -X utf8 -m unittest discover -s tests -v
 
 - 题集位于 `evaluations.json`。18 题中，7 题应给出带来源的答案，10 题应拒答，1 题应提示跨文档冲突。评测逐条检查状态、关键事实、空引用或原文一致性，输出逐类通过数和未通过的问题。固定题集与规则共享领域词汇，分数仅用于回归。
 - 日期题集 `date_evaluations.json` 的 9 题逐项验证当天适用的版本 ID、原文、起止日期和结论，覆盖闰年、单边日期、重叠首日、区间空档和缺日期。实测原题 18/18、日期题 9/9。
-- 45 个自动化测试中，12 个覆盖检索评测、10 次并发重复导入、跨文档冲突、重启后回放、相反许可条款、候选溢出、输入错误及两种模型协议。模型日期测试放入 101 条过期文本以及有效条款，确认检索在候选上限前排除过期版本，模型端可见出差日期与有效条款摘录。每次验证使用独立临时数据库。
+- 48 个自动化测试中，12 个覆盖检索评测、10 次并发重复导入、跨文档冲突、重启后回放、相反许可条款、候选溢出、输入错误及两种模型协议。模型日期测试放入 101 条过期文本以及有效条款，确认检索在候选上限前排除过期版本，模型端可见出差日期与有效条款摘录。3 个签档试算测试覆盖引用重排、精确到分的增减、零额度，以及第一晚核完后并发导入政策仍保持整单读取一致。
 - 另 5 个测试覆盖复核提交与办结重试、6 个并发客户端竞争、无效意见或状态、队列分页、旧库加表，以及受信主机和浏览器同源限制。6 个客户端对同一运行提交不同意见，只能有 1 个成功，其余 5 个收到 HTTP 409。
 - 8 个身份测试覆盖结构化和自由提问、缺失或矛盾身份、通用条款与人群标准并存、多段排除中混有未知角色、跨日期名单、历史原文回放和未知输入。模型替身将检索词改为项目负责人，服务端仍按原始实习生身份排除。浏览器验收还走通了追问、补充身份重查及刷新后回放。
 - 4 个独立 Python 进程同时启动升级旧库，检查旧版导入幂等、原 ID 可查和历史原样回放。针对旧库初次切换 WAL 的锁竞争增加有界重试后，单独重复该测试 32 轮均通过。
@@ -295,6 +312,7 @@ python -X utf8 measure_quality.py --output metrics.json
 
 | 方法 | 路径 | 请求与返回 |
 | --- | --- | --- |
+| GET | `/api/stays/<reference>/versions/<revision>/handover/preview` | 已交接版可试算，未交接返回 404。返回完整原交接 `handover`、逐晚的 `signed` 与 `current`、差异 `change` 及处理建议 `next_action`。任一晚待核时，`eligible_cents` 和 `delta_eligible_cents` 均为 null。差额以所选交接版为基数，金额以人民币分表示。 |
 | GET | /api/config | 模型模式开关和可选的规范人员身份 applicant_roles。 |
 | GET / POST | /api/documents | 列表或导入。导入 JSON 包含 title、body 和可选的 valid_from、valid_to。新增返回 201，相同版本返回 200。 |
 | GET | /api/documents/<id> | 标题及条款原文，包含条款 ID 与序号 |

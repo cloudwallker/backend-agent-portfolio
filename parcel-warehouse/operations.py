@@ -10,6 +10,7 @@ from flask import Response, jsonify
 # Referencing required columns verifies that the running code can use the schema.
 SCHEMA_PROBES = (
     "SELECT id,accepted,duplicates,rejected FROM import_batch LIMIT 1",
+    "SELECT preview_id,input_digest,batch_id FROM import_confirmation LIMIT 1",
     "SELECT event_id,parcel_id,batch_id FROM scan_event LIMIT 1",
     "SELECT batch_id,row_number,reason FROM quarantine LIMIT 1",
     "SELECT parcel_id,day,ship_id,delivery_id FROM parcel_fact LIMIT 1",

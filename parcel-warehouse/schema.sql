@@ -9,6 +9,11 @@ CREATE TABLE IF NOT EXISTS import_batch (
     late_events INTEGER NOT NULL DEFAULT 0,
     affected_days TEXT NOT NULL DEFAULT '[]'
 );
+CREATE TABLE IF NOT EXISTS import_confirmation (
+    preview_id TEXT PRIMARY KEY,
+    input_digest TEXT NOT NULL,
+    batch_id INTEGER NOT NULL REFERENCES import_batch(id)
+);
 CREATE TABLE IF NOT EXISTS scan_event (
     event_id TEXT PRIMARY KEY,
     parcel_id TEXT NOT NULL,

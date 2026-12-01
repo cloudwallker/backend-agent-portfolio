@@ -248,45 +248,6 @@ $("diagnose-form").onsubmit = async event => {
     location.hash = "diagnostics/" + encodeURIComponent(run.id);
   } catch(err) { fail(err); } finally { button.disabled = false; }
 };
-$("open-import").onclick = () => {
-  message("import-error","");
-  $("import-dialog").showModal();
-};
-$("close-import").onclick = () => $("import-dialog").close();
-for (const type of ["initial","late","stations"]) {
-  $("sample-" + type).onclick = async () => {
-    try {
-      const values = await api("samples");
-      $("filename").value = type + "-scans.csv";
-      $("csv").value = values[type + "_csv"];
-      message("import-error","");
-    } catch(err) { message("import-error",err.message); }
-  };
-}
-$("csv-file").onchange = async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  try {
-    if (file.size > 4*1024*1024) throw Error("CSV 文件超过接口的 4 MiB 请求上限。");
-    $("csv").value = new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
-    $("filename").value = file.name;
-    message("import-error","");
-  } catch(err) { message("import-error",err.message); }
-};
-$("import-form").onsubmit = async event => {
-  event.preventDefault();
-  const button = event.submitter;
-  button.disabled = true;
-  try {
-    const b = await api("imports",{filename:$("filename").value, csv:$("csv").value});
-    const info = b.replayed ? "已载入原批次结果。" : "导入完成。";
-    message("notice",info + "写入 " + b.accepted + " 行，重复 " + b.duplicates + " 行，隔离 " + b.rejected + " 行。涉及分区：" + (b.affected_days.join("、") || "无") + "。");
-    $("import-dialog").close();
-    $("import-form").reset();
-    if (location.hash === "#ingest") await navigate();
-    else location.hash = "ingest";
-  } catch(err) { message("import-error",err.message); } finally { button.disabled = false; }
-};
 window.addEventListener("DOMContentLoaded", () => {
   navigate().catch(fail);
 });

@@ -5,7 +5,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from flask import abort, jsonify
-from agent import run_agent
+from agent import evaluate_agent, run_agent
 from audience import ROLE, JOIN
 from lodging_basis import ungroup_numbers
 from store import connect
@@ -68,20 +68,28 @@ def simple_cap(text, city):
     return int(Decimal(match[1]) * 100)
 
 
+def check_night(app, db, city, day, paid, role, *, record):
+    planner = run_agent if record else evaluate_agent
+    run = planner(app.config["DB"], app.config, city + "出差住宿每晚限额是多少？",
+                  "offline", day, role or None, transaction=db)
+    caps = {simple_cap(c["text"], city) for c in run["citations"]} if run["status"] == "answered" else set()
+    cap = next(iter(caps)) if len(caps) == 1 and None not in caps else None
+    reason = (run["answer"] if run["status"] != "answered" else
+              "条款需要人工核定适用条件或计费方式。") if cap is None else ""
+    result = {"cap_cents":cap, "excess_cents":max(0, paid-cap) if cap is not None else None,
+              "reason":reason, "citations":run["citations"]}
+    if record:
+        result["run_id"] = run["id"]
+    else:
+        result["status"] = "insufficient" if run["status"] == "answered" and cap is None else run["status"]
+        result["eligible_cents"] = min(paid,cap) if cap is not None else None
+    return result
+
+
 def calculate(app, db, reference, revision, form):
     rows = []
     for night in form["nights"]:
-        run = run_agent(app.config["DB"], app.config, night["city"] + "出差住宿每晚限额是多少？",
-                        "offline", night["date"], form["role"] or None, transaction=db)
-        caps = set()
-        if run["status"] == "answered":
-            caps = {simple_cap(c["text"], night["city"]) for c in run["citations"]}
-        cap = next(iter(caps)) if len(caps) == 1 and None not in caps else None
-        excess = max(0, night["cents"] - cap) if cap is not None else None
-        reason = (run["answer"] if run["status"] != "answered" else
-                  "条款需要人工核定适用条件或计费方式。") if cap is None else ""
-        rows.append({**night, "cap_cents": cap, "excess_cents": excess, "reason": reason,
-                     "run_id": run["id"], "citations": run["citations"]})
+        rows.append({**night, **check_night(app, db, night["city"], night["date"], night["cents"], form["role"], record=True)})
     return {"reference": reference, "revision": revision, "role": form["role"], "nights": rows,
             "created": datetime.now(timezone.utc).isoformat(),
             "paid_cents": sum(n["cents"] for n in rows),

@@ -1,0 +1,34 @@
+{
+  "fixture": "synthetic",
+  "mysql": "8.4.0",
+  "concurrent_readers": 8,
+  "persisted_tables_compared_by_checksum": 19,
+  "tables_changed_by_search": 0,
+  "cross_merchant_cross_channel_or_wrong_voucher_excluded": 3,
+  "net_cents_matched": 49000,
+  "ineligible_reasons_verified": [
+    "NET_MISMATCH",
+    "BANK_DATE_BEFORE_ORDER",
+    "BATCH_NOT_READY",
+    "ISSUE_ALREADY_REVIEWED",
+    "OTHER_STATEMENT_RESERVED",
+    "SETTLEMENT_ALREADY_USED",
+    "CROSS_DAY_ALREADY_USED"
+  ],
+  "ambiguous_receipts_before_limit": 3,
+  "displayed_at_limit_one": 1,
+  "eligible_after_truncation": 0,
+  "stale_attach_http_status": 409,
+  "prior_statement_and_followup_preserved": true,
+  "verified_after_service_restart": true,
+  "browser": {
+    "desktop_width_px": 1320,
+    "mobile_width_px": 390,
+    "new_batch_after_page_open": true,
+    "manual_selection_then_attachment_then_confirmation": true,
+    "ambiguous_rows_have_no_select_control": true
+  },
+  "jar_sha256": "c1b8a39ed4ec00111c3cf7229e74e5bd2a86e1402029421e245a7006d5d210d2",
+  "script_sha256": "b50127ba344aa691a6549bce6a916d61c59c45e31536cb97284c3e3a293f00bb",
+  "previous_jar_sha256": "16783b44863822efbe297fba4a3312f86c398cc41ba5a9c6047f276d62ce46cd"
+}

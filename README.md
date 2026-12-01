@@ -6,21 +6,21 @@ Three independent full-stack applications follow an exception from the original 
 
 ## Recon Desk · Finance shift handover
 
-When a channel payout has no bank receipt, the duty reviewer sets a deadline and can transfer the follow-up to a named colleague. The incoming reviewer sees it in the due queue and can trace both the original statement and the eventual bank receipt. [Recon Desk workflow](recon-desk/README.md)
+When a bank receipt arrives after the channel statement, the incoming reviewer can search later batches from the original follow-up. The search checks the merchant, channel, voucher and expected net amount. Duplicate vouchers remain visible for investigation. The reviewer signs the link and confirms settlement separately. [Receipt lookup and shift handover](recon-desk/README.md)
 
-![Original reviewer, current owner and signed handover history](verification/previews/recon-watch-handoff.png)
+![Bank receipt search on an outstanding settlement](verification/previews/recon-receipt-candidates.png)
 
 ## Policy Atlas · Travel expense review
 
-A policy agent checks a traveller’s CNY hotel bill night by night against dated clauses. Once every night is supported, a claims handler signs a finance handover with paid, eligible and excess amounts. A later correction identifies the handover it replaces and the amount to add or deduct. [Policy Atlas workflow](policy-atlas/README.md)
+After a hotel bill has been signed over to finance, a department may supply another policy. The agent can check the same traveller, dates and amounts against the newly available clauses. The reviewer can compare the original evidence with the new result for each night before deciding whether to issue a correction. [Signed claims and policy review](policy-atlas/README.md)
 
-![Signed hotel claim and adjustment relative to its preceding handover](verification/previews/stay-finance-handover.png)
+![Three nights compared with the supporting clauses on the original signed claim](verification/previews/stay-policy-preview.png)
 
 ## Parcel Warehouse · Operations handover
 
-A station routes missing, misrouted and unplanned shipments to the responsible teams. The next shift can find open cases across business days, oldest first, open the original dispatch record and check the latest plan and scans before closure. [Parcel Warehouse workflow](parcel-warehouse/README.md)
+Station operators can preview a late scan file before importing it. The workbench identifies new, duplicate and rejected rows, and shows the expected changes to each dispatch day. If another import changes the projected result before confirmation, the operator gets a fresh preview. [Scan imports and station operations](parcel-warehouse/README.md)
 
-![Station backlog filtered by team, cutoff date and age](parcel-warehouse/verification/previews/team-backlog.png)
+![Proposed scan import with row outcomes and daily metrics](parcel-warehouse/verification/previews/scan-import-preview.png)
 
 ## Benchmark results
 
@@ -28,6 +28,9 @@ Earlier versions can be run independently. The first introduced receipt follow-u
 
 | Application | Results on synthetic fixtures |
 | --- | --- |
+| Receipt lookup | Three same-number receipts yielded zero selectable candidates even when only one row was displayed. Eight concurrent searches left all 19 MySQL tables unchanged. [Results](verification/results/receipt_candidate_metrics.json) |
+| Policy review | Across three nights, one result stayed the same, one gained supporting evidence at the same rate, and one required review because two rates conflicted. The claim total stayed pending. [Per-night comparison](verification/results/stay_preview_metrics.json) |
+| Backfill preview | On 90 dispatch days, 36 late scans changed three daily reports as predicted. The other 87 stayed unchanged. [Projected versus actual results](parcel-warehouse/verification/results/import_preview_scale.json) |
 | Duty transfer | Four different successor requests competed for one follow-up. One transfer was recorded. The incoming shift retained the original deadline and history. [MySQL handovers](verification/results/watch_handoff_metrics.json) |
 | Finance handover | Three nights cost CNY 1,306.21, of which CNY 1,290.20 was eligible. Two later handovers recorded adjustments of −5.01 and 0.00. [Signed versions and CSV](verification/results/stay_handover_metrics.json) |
 | Team backlog | Of 31 open cases, 27 came from an operating date at least two calendar days before the cutoff. After an operator closed the final item on page one, all six items on page two remained reachable. [Queue and pagination](parcel-warehouse/verification/results/shift_queue_metrics.json) |

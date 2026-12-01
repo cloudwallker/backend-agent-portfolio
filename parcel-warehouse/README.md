@@ -10,6 +10,8 @@ The next shift can close a dispatch order against a fresh check. The receipt rec
 
 Incoming shifts can find open dispatch work across operating days by station, receiving team and age. The backlog links to the original check and can run a fresh comparison against the latest plan for each parcel's station and day.
 
+Before submitting a scan correction, operators can inspect the expected outcome of each CSV row and compare shipping-day metrics before and after the import. Confirmation checks the same file and partition revisions against the live warehouse.
+
 面向数仓开发、数据集成与 BI 实习。项目用 Python、Flask、SQLite、SQL 窗口函数与原生 JavaScript 实现文件导入、事件分段接入及站点分析。最初五份[岗位调研](docs/岗位调研.md)说明选题由来；新增六份[岗位样本与三项目面试导航](docs/求职方向与演示.md)给出按数据、测试、平台、后端与 Agent 岗位选择作品的方法。
 
 ![物流履约总览](verification/previews/overview.png)
@@ -27,11 +29,19 @@ python -m venv .venv
 打开[履约运营台](http://127.0.0.1:8764)。默认库位于 `var/parcels.sqlite`。首次启动会写入合成扫描，共 24 件包裹、4 个发运日。启动命令监听回环地址。要从空库开始，可在启动前将 `PARCEL_DB` 指向一个新文件，并把 `PARCEL_SEED` 设为 `0`。
 
 1. 在「履约总览」选择 **2026-11-16**，运行诊断。这一批发出 6 件，5 件已签收，其中 3 件准点。展开有超时到站扫描的那一类，点击「批次 1 / 行 6」，即可核对来源文件 `demo-initial.csv` 与到站事件 `DEMO-1116-02-A`。
-2. 点击「导入扫描事件」，选择「迟到样例」并提交。两条补传签收分别归入 11 月 16 日和 17 日的发运分区。16 日变为 6 件签收、4 件准点，准点率由 60.0% 变为 66.7%。18 日和 19 日的分区版本保持原值。
+2. 点击「导入扫描事件」，选择「迟到样例」，再点「预览导入影响」。两条补传签收分别归入 11 月 16 日和 17 日的发运分区。核对 16 日的签收从 5 件增至 6 件、准点签收从 3 件增至 4 件，准点率从 60.00% 升至 66.67%，再点「提交导入」。
 3. 在总览点开 16 日的分区版本，比较补录前后的签收数。再运行一次诊断，在「诊断记录」依次打开两次运行，检查历史记录引用的指标版本和证据。
 4. 再次提交同一份迟到样例，会复用原批次。在「数据接入」展开初始批次的隔离记录，可以看到未知事件类型和缺少时区的原始输入。
 
 [诊断页面实图](verification/previews/diagnosis.png)
+
+## 补传前核对哪些日报会变
+
+收班时收到一份补录文件，里面既有首次上报的扫描，也有重传行或错行。运营人员读入 CSV 后，可以按物理行号检查预计新增、重复和隔离原因。若补到更早的首发扫描，预览会同时列出原发运日和新发运日，展示两边的发运、签收、准点签收、准点率与分区版本。关闭窗口即可取消，返回修改文件后可再次预览。
+
+一份 8 行合成补录在两个发运日上产生 **3 条新增、2 条重复、3 条隔离**。六个客户端同时预览后，业务库全表内容一致。六次并发确认只生成一个批次，其余五次取得同一回执。另一通道先更新同一分区时，旧凭证收到 409，重读预览后才可入仓。实测也覆盖 5,000 行上限和跨行 CSV 的行号。[HTTP 实测结果](verification/results/import_preview_metrics.json) · [接口及复制成本](BACKEND.md#补录预览与确认)
+
+![扫描补录预览中的发运日指标和逐行隔离原因](verification/previews/scan-import-preview.png)
 
 ## 值班人员怎样找到第八件超时运单？
 
@@ -113,8 +123,8 @@ python -X utf8 verification/recover_warehouse.py --output verification/results/w
 
 | 发运日 | 包裹 / 完整扫描数 | 补录签收 / 修订分区 | 补录耗时，中位数（最小–最大） | 空库导入全部扫描，中位数（最小–最大） |
 | --- | ---: | ---: | ---: | ---: |
-| 30 天 | 3,600 / 6,840 | 12 条 / 1 天 | 23.3 ms（18.4–41.5） | 467.0 ms（412.0–679.5） |
-| 90 天 | 10,800 / 20,520 | 36 条 / 3 天 | 35.4 ms（30.6–53.4） | 1,271.4 ms（1,094.2–1,446.9） |
+| 30 天 | 3,600 / 6,840 | 12 条 / 1 天 | 39.1 ms（16.9–40.6） | 398.8 ms（365.6–416.5） |
+| 90 天 | 10,800 / 20,520 | 36 条 / 3 天 | 45.3 ms（26.6–52.3） | 1,181.6 ms（1,059.4–1,239.1） |
 
 每个业务日发运 120 件，最终签收 108 件，其中 72 件准点。每隔 30 天选一个发运日扣留 12 条准点签收。补录后，受影响日期的准点率从 **60/96（62.50%）变为 72/108（66.67%）**。每轮都逐日检查发运、签收、有效签收、准点、超时、在途和准点率七个返回字段，并按主键逐行比较两个库的扫描内容与包裹事实。对补录文件换名重传，服务返回原批次，新增批次、事件和分区修订数均为 0。将同一批事件倒序重传，会新增 1 条批次记录并累计 12 或 36 条重复行，事件和分区修订仍各新增 0。
 
@@ -136,6 +146,7 @@ python -X utf8 verification/recover_warehouse.py --output verification/results/w
 .\.venv\Scripts\python.exe verification/pipeline_acceptance.py
 .\.venv\Scripts\python.exe verification/diagnostic_eval.py
 .\.venv\Scripts\python.exe verification/manifest_acceptance.py --output verification/results/manifest_metrics.json
+.\.venv\Scripts\python.exe verification/import_preview_acceptance.py --output verification/results/import_preview_metrics.json
 ```
 
 独立 HTTP 验收在临时数据库上启动服务。用 **30 个业务日、360 个包裹、720 条扫描** 进行两次建仓。第一次扣留同一发运日的 6 条签收再补传，第二次从空库倒序一次导入全部事件。补传只修订 1 个分区，其准点率从 **3/6（50%）变为 9/12（75%）**。30 天的六项业务指标逐日与全量结果及按样本手算的期望值一致。脚本还检查了换名重传、换序重传、扫描证据反查，以及进程重启后两版诊断的逐字段回放。[HTTP 验收脚本](verification/acceptance.py)
@@ -150,6 +161,7 @@ python -X utf8 verification/recover_warehouse.py --output verification/results/w
 .\.venv\Scripts\python.exe verification/browser_handoffs.py
 .\.venv\Scripts\python.exe verification/browser_followups.py
 .\.venv\Scripts\python.exe verification/browser_manifests.py
+.\.venv\Scripts\python.exe verification/browser_import_preview.py
 ```
 
 ### 交班时把差异派给班组

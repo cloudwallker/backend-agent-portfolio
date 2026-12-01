@@ -18,10 +18,10 @@
   "snapshots_preserved_across_restart": 3,
   "service_sha256": {
     "stay_rechecks.py": "7ad64c598872c06b3d705104c1bb4020024903bdda9599b728ef67b369c68e70",
-    "stays.py": "8835c8a6db8f39fde3fe4fc2a4e9228dceb61c65df05973dcc5178a2a2b276b6",
+    "stays.py": "7e827c20008ba1c2e61bbc01daa32ce726cc6c6b507b80db1722f6d25b03807f",
     "app.py": "c0c9de466ce12212505de21ab1e72e53dd240c7d4c58afccfc4d205300c25f9d",
     "store.py": "c80f95625f7e3a46faefbd19d3f7665dca1e2d56190720f536b71dd54996fd80",
-    "agent.py": "a4582d02b70b652a70823509bef519ad19170f1e26a4fd7c834a3e590057fc36",
+    "agent.py": "ffc723d90e5d9b9c5f7f79201bea7a0c9dde00107e3f39c19373ebf0d86254bc",
     "retrieval.py": "3a7b6c351b0f5a6a95ddd66747d83856e96f72227a3d68be9bf59de415cef000",
     "audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
     "lodging_basis.py": "f4e8767d740a56d06a27d5d4518d70dac46f501e7fa3933eb60e2b8db0ab757d"

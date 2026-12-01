@@ -1,7 +1,7 @@
 {
   "fixture": "synthetic",
   "mysql": "8.4.0",
-  "jar_sha256": "16783b44863822efbe297fba4a3312f86c398cc41ba5a9c6047f276d62ce46cd",
+  "jar_sha256": "c1b8a39ed4ec00111c3cf7229e74e5bd2a86e1402029421e245a7006d5d210d2",
   "upgrade_jar_sha256": "993c4eeecbc697094d5c0a477fd4d554876ba17bdb97cdc9a3e19dd7406c80ab",
   "script_sha256": "ec07366709a621f23a2a30950f6ce027ed86fff25aa1fc46a425e1074e2344df",
   "preserved_original_statement": true,

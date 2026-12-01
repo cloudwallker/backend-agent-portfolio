@@ -7,7 +7,7 @@
     "os": "Windows",
     "python_platform": "win-amd64",
     "spring_boot": "3.5.11",
-    "jar_sha256": "16783b44863822efbe297fba4a3312f86c398cc41ba5a9c6047f276d62ce46cd"
+    "jar_sha256": "c1b8a39ed4ec00111c3cf7229e74e5bd2a86e1402029421e245a7006d5d210d2"
   },
   "database_rows": {
     "batches": 10,

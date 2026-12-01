@@ -12,7 +12,10 @@ public class ReceiptDeskApi {
 
     private final WatchHandoffs handoffs;
 
-    ReceiptDeskApi(ReceiptWatches watches, ReviewAccess access, WatchHandoffs handoffs) {
+    private final ReceiptCandidates candidates;
+
+    ReceiptDeskApi(ReceiptWatches watches, ReviewAccess access, WatchHandoffs handoffs, ReceiptCandidates candidates) {
+        this.candidates=candidates;
         this.handoffs=handoffs;
         this.watches=watches;
         this.access=access;
@@ -25,6 +28,11 @@ public class ReceiptDeskApi {
     public ReceiptWatches.Detail open(@PathVariable String id, @RequestBody ReceiptWatches.Open input,
             @RequestHeader(value="Authorization",required=false) String auth) {
         return watches.open(id,input,access.require(auth));
+    }
+
+    @GetMapping("/settlements/{id}/receipt-watch/candidates")
+    public ReceiptCandidates.Result candidates(@PathVariable String id,@RequestParam(defaultValue="10") int limit) {
+        return candidates.search(id,limit);
     }
 
     @PostMapping("/settlements/{id}/receipt-watch/receipt")

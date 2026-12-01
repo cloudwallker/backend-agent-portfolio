@@ -71,6 +71,7 @@ def analytics_workflow(page):
     dialog = page.locator("#import-dialog")
     dialog.get_by_role("button", name="多站点样例").click()
     expect(dialog.locator("#csv")).to_have_value(re.compile("东莞南城站"))
+    dialog.get_by_role("button", name="预览导入影响").click()
     dialog.get_by_role("button", name="提交导入").click()
     expect(dialog).not_to_be_visible()
     expect(page.locator("#notice")).to_contain_text("写入 54 行")
@@ -126,6 +127,7 @@ def rounding_workflow(page):
     dialog.locator("#csv-file").set_input_files({
         "name":"rate-rounding.csv", "mimeType":"text/csv", "buffer":text.getvalue().encode("utf-8")})
     expect(dialog.locator("#csv")).to_have_value(re.compile("RATE-"))
+    dialog.get_by_role("button", name="预览导入影响").click()
     dialog.get_by_role("button", name="提交导入").click()
     expect(dialog).not_to_be_visible()
     navigate(page, "履约总览")

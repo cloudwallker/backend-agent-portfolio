@@ -26,6 +26,12 @@
   </form>
   <div id="handover-view" hidden>
     <p id="handover-change"></p><p id="handover-totals"></p>
+    <button id="preview" type="button">按现行资料试算</button>
+    <section id="policy-preview" aria-labelledby="preview-title" hidden>
+      <h3 id="preview-title">交接后的制度复查</h3>
+      <p id="preview-context"></p><p id="preview-summary" role="status"></p>
+      <p id="preview-next"></p><div id="preview-nights"></div>
+    </section>
     <div id="handover-rows"></div>
     <div class="handover-links"><a id="handover-file" download>下载财务 CSV</a><a id="handover-json" target="_blank" rel="noopener">查看交接原始记录</a></div>
   </div>

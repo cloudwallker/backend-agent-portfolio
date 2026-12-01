@@ -15,6 +15,7 @@ from analytics import register_analytics
 from followups import register_followups
 from handoffs import register_handoffs
 from investigator import investigate
+from import_preview import PreviewChanged, confirm, preview
 from manifests import register_manifests
 from dispatch_cases import register_dispatch_cases
 from operations import register_operations
@@ -90,9 +91,7 @@ def create_app(database=None, seed=None):
         with connect(path) as db:
             return jsonify(dashboard(db))
 
-    @app.post("/api/imports")
-    def import_csv():
-        data = payload()
+    def csv_input(data):
         filename, body = data.get("filename"), data.get("csv")
         if (
             not isinstance(filename, str)
@@ -102,8 +101,25 @@ def create_app(database=None, seed=None):
             raise InputError("filename 应为 1–160 字的文件名。")
         if not isinstance(body, str) or not body.strip() or "\x00" in body:
             raise InputError("csv 应为非空 UTF-8 文本。")
+        return filename, body
+
+    @app.post("/api/import-previews")
+    def preview_csv():
+        return jsonify(preview(path, *csv_input(payload())))
+
+    @app.errorhandler(PreviewChanged)
+    def stale_preview(error):
+        return jsonify(error=str(error)), 409
+
+    @app.post("/api/imports")
+    def import_csv():
+        data = payload()
+        filename, body = csv_input(data)
         with connect(path) as db:
-            batch = ingest(db, filename.strip(), body)
+            if "preview_id" in data:
+                batch = confirm(db, filename, body, data["preview_id"])
+            else:
+                batch = ingest(db, filename.strip(), body)
         return jsonify(batch), 200 if batch["replayed"] else 201
 
     @app.get("/api/imports/<int:batch_id>")

@@ -30,7 +30,9 @@ function showIdentity() {
   el("identityAction").textContent=personal?"退出身份":"启用审批身份";
   el("approve").hidden=!personal || sheet?.status!=="READY";
   el("watchForm").hidden=!personal || !sheet?.problems.includes("BANK_MISSING") || watch !== null;
-  el("linkForm").hidden=!personal || !watch || !!receiptLink;
+  el("linkForm").hidden=!personal || !watch || !!receiptLink || sheet?.status==="CONFIRMED";
+  const choose=el("candidateRows").querySelector("button");
+  if(choose)choose.hidden=!personal;
   el("handoffForm").hidden=!personal || !ownership || sheet?.status==="CONFIRMED"
     || ownership.currentOwner!==reviewer.reviewer || el("toOwner").options.length<2;
 }
@@ -69,6 +71,8 @@ async function watchDetail(id) {
       return row;
     }));
   }
+  el("candidatePanel").hidden=!detail.watch || !!detail.link || sheet.status==="CONFIRMED";
+  el("candidateScope").textContent=[sheet.merchant+" / "+sheet.channel,sheet.bankRef,"应付净额 "+money(sheet.netCents)].join(" · ");
   watch=detail.watch;
   receiptLink=detail.link;
   const batchLabel=id=>batches.find(b=>b.id===id)?.name||id;
@@ -89,6 +93,44 @@ el("watchForm").onsubmit=async event=>{
     await call("settlements/"+id+"/receipt-watch",{dueDay:el("dueDay").value,reason:el("watchReason").value},{Authorization:"Bearer "+token});
     await watchDetail(id);await showDue();
   } catch(error){report(error);} finally {button.disabled=false;}
+};
+let searchVersion=0;
+el("searchReceipts").onclick=async()=>{
+  const version=++searchVersion,id=sheet.id;
+  const button=el("searchReceipts");
+  button.disabled=true;
+  el("arrivedBatch").value="";
+  el("candidateRows").replaceChildren();
+  el("candidateStatus").textContent="正在核对银行流水…";
+  try {
+    const result=await call("settlements/"+id+"/receipt-watch/candidates");
+    if(version!==searchVersion || sheet?.id!==id)return;
+    const ambiguous=result.status==="AMBIGUOUS";
+    const message={MATCH:"找到 1 个可关联批次。请核对后选用，并填写补录依据。",
+      AMBIGUOUS:"同号回单涉及 "+result.totalReceipts+" 个批次，请核对重复来源。",
+      NO_MATCH:"暂无可关联批次。"+result.reasons.map(r=>r==="ORIGINAL_BATCH"?"回单来自原查账批次":reasons[r]||r).join("；"),
+      ALREADY_LINKED:"原单已有实名关联记录，请刷新查看。",CONFIRMED:"原单已核销，请刷新查看。",NO_WATCH:"请先登记缺回单跟进。"};
+    el("candidateStatus").textContent=message[result.status]+(result.truncated?" 仅列出前 "+result.ambiguousReceipts.length+" 条。":"");
+    for(const item of (ambiguous?result.ambiguousReceipts:result.candidates)) {
+      const row=document.createElement("li"), title=document.createElement("strong"), meta=document.createElement("span");
+      title.textContent=item.batchName;
+      meta.textContent=item.businessDay+" · 银行实收 "+money(item.amountCents);
+      const detail=document.createElement("div");detail.append(title,meta);row.append(detail);
+      if(!ambiguous) {
+        const choose=document.createElement("button");choose.type="button";choose.textContent="选用此批次";
+        choose.hidden=reviewer?.mode!=="TOKEN" || !reviewer.canApprove;
+        choose.onclick=()=>{
+          const select=el("arrivedBatch");
+          if(!Array.from(select.options).some(option=>option.value===item.batchId))
+            select.add(new Option(item.batchName+" · "+item.businessDay,item.batchId));
+          select.value=item.batchId;el("linkNote").focus();
+        };
+        row.append(choose);
+      }
+      el("candidateRows").append(row);
+    }
+  } catch(error){if(version===searchVersion)el("candidateStatus").textContent=error.message;}
+  finally {if(version===searchVersion)button.disabled=false;}
 };
 el("linkForm").onsubmit=async event=>{
   event.preventDefault();
@@ -114,6 +156,8 @@ el("handoffForm").onsubmit=async event=>{
   }
 };
 function paint(data) {
+  searchVersion++;el("searchReceipts").disabled=false;
+  el("candidateRows").replaceChildren();el("candidateStatus").textContent="";el("candidatePanel").hidden=true;
   ownership=null;detailVersion++;
   el("handoffs").hidden=true;el("handoffForm").reset();
   receiptLink=undefined;

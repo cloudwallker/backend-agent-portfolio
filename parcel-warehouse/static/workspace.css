@@ -29,6 +29,11 @@ dialog{width:min(610px,94vw);max-height:90vh;border:1px solid var(--line);border
 [hidden]{display:none!important}
 .minor{min-height:27px;padding:3px 9px;background:#f2f4e9;font-size:12px;color:#3c543a;border-color:#c4d0b7}
 #batch-dialog h2,#batch-body{overflow-wrap:anywhere}
+#import-dialog{width:min(790px,94vw)}#import-editor>label{display:block}
+#import-review{margin-bottom:16px}#import-review h3{margin-top:20px}
+#import-counts{margin:14px 0}#import-counts>div{padding:12px 16px}#import-counts strong{font-size:32px}
+#import-lines{margin:14px 0}#import-lines summary{cursor:pointer;font-weight:650}#import-lines .inline-actions{margin:6px}
+#import-source{overflow-wrap:anywhere}#import-days td{white-space:nowrap}#import-days td:first-child{font-weight:650}
 .filter-row,.inline-actions{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
 .filter-row{margin:0 0 16px}.filter-row label,.panel-form label{display:grid;gap:5px}
 .stream-grid{display:grid;grid-template-columns:minmax(290px,.95fr) minmax(320px,1.2fr);gap:18px;align-items:start}

@@ -2,8 +2,8 @@
   "drill": "recon-mysql-logical-recovery-v1",
   "mysql": "8.4.0",
   "engine": "InnoDB",
-  "jar_sha256": "16783b44863822efbe297fba4a3312f86c398cc41ba5a9c6047f276d62ce46cd",
-  "script_sha256": "f4bbe61503dc623f0cd34a00d464e7b406c6b46b187a9c9100e30806dd0761e3",
+  "jar_sha256": "c1b8a39ed4ec00111c3cf7229e74e5bd2a86e1402029421e245a7006d5d210d2",
+  "script_sha256": "e4d767e04eca97b9a2d13239d007eebdc82e296b638b42b9bf767afaf18d9abf",
   "independent_server_uuids": true,
   "source_removed_before_restore": true,
   "restored_into_empty_schema": true,
@@ -49,6 +49,11 @@
     "restored_bank_link": true,
     "restored_transfers": 1,
     "confirmed_by_successor": true,
+    "candidate_statuses": [
+      "MATCH",
+      "ALREADY_LINKED",
+      "CONFIRMED"
+    ],
     "post_restore_confirmed_cents": 9900
   },
   "channel_settlement": {
