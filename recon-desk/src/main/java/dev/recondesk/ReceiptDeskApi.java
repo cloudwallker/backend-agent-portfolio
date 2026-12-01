@@ -24,6 +24,12 @@ public class ReceiptDeskApi {
         return watches.open(id,input,access.require(auth));
     }
 
+    @PostMapping("/settlements/{id}/receipt-watch/receipt")
+    public ReceiptWatches.Detail attach(@PathVariable String id, @RequestBody ReceiptWatches.LinkInput input,
+            @RequestHeader(value="Authorization",required=false) String auth) {
+        return watches.attach(id,input,access.require(auth));
+    }
+
     @GetMapping("/batches/{id}/receipt-watches")
     public List<ReceiptWatches.Row> due(@PathVariable String id, @RequestParam LocalDate through) {
         return watches.due(id,through);

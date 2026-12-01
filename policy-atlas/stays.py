@@ -51,7 +51,8 @@ def bill(data):
 def simple_cap(text, city):
     """Only compute money from a direct nightly cap; conditional prose is reviewed."""
     text = ungroup_numbers(text)
-    grammar = (re.escape(city) + r"(?:市)?(?:出差)?(?:酒店住宿|住宿费?|酒店)"
+    city_name = city[:-1] if len(city) > 2 and city.endswith("市") else city
+    grammar = (re.escape(city_name) + r"(?:市)?(?:出差)?(?:酒店住宿|住宿费?|酒店)"
                r"(?:每人每晚|每晚|每夜)(?:可)?(?:报销)?"
                r"(?:上限|限额|最高标准|不超过|不高于)(?:为|是)?(?:人民币)?"
                r"([0-9]{1,8}(?:\.[0-9]{1,2})?)\s*元")

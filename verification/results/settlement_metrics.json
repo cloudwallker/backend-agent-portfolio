@@ -6,7 +6,7 @@
     "python": "3.9.25",
     "java": "openjdk version \"21.0.1\" 2023-10-17"
   },
-  "jar_sha256": "993c4eeecbc697094d5c0a477fd4d554876ba17bdb97cdc9a3e19dd7406c80ab",
+  "jar_sha256": "ac9698b4596ee29d1b260df1c75ffd78d85368a3c118cc6701b8d06988eb95e5",
   "script_sha256": "c686ccc224ab3778fe3ff072852b294fde0795fb348115f1c7967f63d1fadd23",
   "labeled_initial_statements": 6,
   "eligible": 1,

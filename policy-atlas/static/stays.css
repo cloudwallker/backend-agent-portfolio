@@ -10,5 +10,12 @@ nav a { display: block; padding: 12px; color: #28543c; }
 .stay-desk article { padding: 12px 0; border-top: 1px solid #dce4d7; overflow-wrap: anywhere; }
 .stay-desk article p, .stay-desk article h3 { margin: 6px 0; }
 .stay-desk article blockquote { margin: 6px 0; padding-left: 10px; border-left: 2px solid #9cb59a; }
+.revision-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.revision-pair > div { padding: 12px; background: #f3f5ef; border: 1px solid #d2dece; border-radius: 4px; }
+.revision-pair > div:last-child { background: #eaf3e9; }
+#differences { margin: 16px 0; }
+#differences h3 { margin-bottom: 8px; }
+#differences article h4 { margin: 4px 0 10px; }
+@media(max-width:620px) { .revision-pair { grid-template-columns: 1fr; } }
 @media(max-width:620px) { .bill-head, .night-row { grid-template-columns: 1fr 1fr; } .stay-desk { padding: 14px 10px 40px; } }
 

@@ -67,6 +67,10 @@ public class CrossDay {
                 AND (link.order_ref=oi.order_ref OR link.bank_ref=p.bank_ref))
           AND NOT EXISTS (SELECT 1 FROM channel_order_uses u WHERE u.merchant=oc.merchant AND u.channel=oc.channel AND u.order_ref=oi.order_ref)
           AND NOT EXISTS (SELECT 1 FROM channel_confirmations a WHERE a.merchant=oc.merchant AND a.channel=oc.channel AND a.bank_ref=p.bank_ref)
+        """ + " AND NOT EXISTS (" + ReceiptWatches.PENDING + """
+          AND held.merchant=oc.merchant AND held.channel=oc.channel AND
+            (held.bank_ref=p.bank_ref OR EXISTS (SELECT 1 FROM channel_statement_lines line
+                 WHERE line.statement_id=held.id AND line.order_ref=oi.order_ref)))
         """;
     private static final String CONFIRMED = """
         SELECT oi.id,pi.id,oi.batch_id,pi.batch_id,link.order_ref,link.bank_ref,oe.expected,

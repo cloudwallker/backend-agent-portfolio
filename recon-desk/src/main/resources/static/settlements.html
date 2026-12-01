@@ -19,7 +19,11 @@
 <div class="result"><p id="reasons"></p><p id="signed"></p><form id="approve" hidden><label>核对依据<input id="note" maxlength="500" required></label><button class="primary">确认三方核销</button></form></div>
 <section id="watchPanel" hidden><h3>缺回单跟进</h3><p id="watchRecord"></p><form id="watchForm" hidden>
 <label>约定跟进日期<input id="dueDay" type="date" required></label><label>跟催事由<input id="watchReason" maxlength="500" required></label>
-<button>登记为我的跟进单</button></form></section></section></section>
+<button>登记为我的跟进单</button></form>
+<p id="linkedRecord"></p><form id="linkForm" hidden>
+<label>回单实际到达的批次<select id="arrivedBatch" required></select></label>
+<label>补录依据<input id="linkNote" maxlength="500" required placeholder="如：已在次日对账文件查明同号回单"></label>
+<button>核对并关联晚到回单</button></form></section></section></section>
 <dialog id="importDialog"><form id="import"><div class="dialog-head"><h2>导入渠道结算单</h2><button class="close" type="button" aria-label="关闭">×</button></div>
 <label>订单批次<select id="orders" required></select></label><label>银行批次<select id="bank" required></select></label>
 <label>渠道结算单号<input id="statement" required maxlength="64" placeholder="ST-062"></label><label>银行回单号<input id="receipt" required maxlength="64" placeholder="BN-062"></label>

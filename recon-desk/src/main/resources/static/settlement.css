@@ -15,6 +15,7 @@ header a{color:#345e50;text-decoration:none}
 .bank-strip span{font-family:Consolas,monospace;color:#587261}
 .bank-strip>div:last-child{text-align:right}
 .result p{margin:.6em 0}.result form{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.result label{flex:1;min-width:140px}
+#linkForm{max-width:550px}#linkForm label{display:grid;gap:4px;margin:8px 0}#linkForm select{max-width:100%}#linkedRecord{overflow-wrap:anywhere}
 #reasons{color:#78571f}#signed{color:#355c48;overflow-wrap:anywhere}
 #sheet th,#sheet td{padding:11px 10px}.sheet h2{overflow-wrap:anywhere}
 @media(max-width:900px){.settle-layout{grid-template-columns:minmax(0,1fr)}#statementList{display:flex;gap:8px;overflow:auto}#statementList button{width:auto;white-space:nowrap}}

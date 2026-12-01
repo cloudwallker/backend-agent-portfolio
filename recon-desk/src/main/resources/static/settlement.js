@@ -1,6 +1,7 @@
 const el=id=>document.getElementById(id);
 const labels={READY:"可核销",BLOCKED:"待核实",CONFIRMED:"渠道已核销"};
 const reasons={
+  OTHER_STATEMENT_RESERVED:"其他结算单已实名关联这笔订单或银行回单，请核查原单",
   BANK_DATE_BEFORE_ORDER:"银行业务日早于订单业务日，请核对结算来源",
   ORDER_MISSING:"订单批次缺少结算单引用的订单",ORDER_GROSS_MISMATCH:"订单应收与渠道毛额不符",
   FEE_EVIDENCE_MISSING:"非零手续费缺少费用凭证号",BANK_MISSING:"指定银行批次没有该回单",
@@ -29,8 +30,9 @@ function showIdentity() {
   el("identityAction").textContent=personal?"退出身份":"启用审批身份";
   el("approve").hidden=!personal || sheet?.status!=="READY";
   el("watchForm").hidden=!personal || !sheet?.problems.includes("BANK_MISSING") || watch !== null;
+  el("linkForm").hidden=!personal || !watch || !!receiptLink;
 }
-let watch, boardVersion=0;
+let watch,receiptLink, boardVersion=0;
 const businessToday=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai"}).format(new Date());
 el("through").value=businessToday();
 async function showDue() {
@@ -43,7 +45,7 @@ async function showDue() {
   if(!rows.length)el("dueList").textContent="截至所选日期，无到期跟进单。";
   for(const row of rows) {
     const button=document.createElement("button");
-    button.textContent=[row.dueDay,row.statementRef,row.bankRef,row.owner].join(" · ");
+    button.textContent=[row.dueDay,row.statementRef,row.bankRef,row.owner,row.receiptAttached?"已补回单，待核销":"待回单"].join(" · ");
     button.onclick=()=>{el("batch").value=row.batchId;syncHash();load(row.batchId,row.statementId).catch(report);};
     el("dueList").append(button);
   }
@@ -53,6 +55,13 @@ async function watchDetail(id) {
   const detail=await call("settlements/"+id+"/receipt-watch");
   if(sheet?.id!==id)return;
   watch=detail.watch;
+  receiptLink=detail.link;
+  const batchLabel=id=>batches.find(b=>b.id===id)?.name||id;
+  el("linkedRecord").textContent=receiptLink ? "原查账批次："+batchLabel(receiptLink.originalBankBatchId)+
+    " · 实际回单批次："+batchLabel(receiptLink.bankBatchId)+" · "+receiptLink.reviewer+" · "+receiptLink.note : "";
+  el("arrivedBatch").replaceChildren(new Option("选择同商户、同渠道的银行批次",""),
+    ...batches.filter(b=>b.id!==sheet.bankBatchId && b.merchant===sheet.merchant && b.channel===sheet.channel)
+      .map(b=>new Option(b.name+" · "+b.businessDate,b.id)));
   el("watchPanel").hidden=!watch && !sheet.problems.includes("BANK_MISSING");
   el("watchRecord").textContent=watch ? watch.owner+" · "+watch.dueDay+" 跟进 · "+watch.reason : "欢迎在启用个人审批身份后登记跟催事由与约定日期。";
   showIdentity();
@@ -66,7 +75,18 @@ el("watchForm").onsubmit=async event=>{
     await watchDetail(id);await showDue();
   } catch(error){report(error);} finally {button.disabled=false;}
 };
+el("linkForm").onsubmit=async event=>{
+  event.preventDefault();
+  const id=sheet.id, button=event.submitter;
+  button.disabled=true;
+  try {
+    await call("settlements/"+id+"/receipt-watch/receipt",{bankBatchId:el("arrivedBatch").value,note:el("linkNote").value},{Authorization:"Bearer "+token});
+    if(sheet?.id===id)await load(el("batch").value,id);
+  } catch(error){report(error);} finally {button.disabled=false;}
+};
 function paint(data) {
+  receiptLink=undefined;
+  el("linkForm").reset();
   watch=undefined;
   el("watchPanel").hidden=true;
   el("watchForm").reset();
@@ -177,7 +197,7 @@ el("login").onsubmit=async e=>{
 el("approve").onsubmit=async e=>{
   e.preventDefault();const b=e.submitter;b.disabled=true;
   try{const data=await call("settlements/"+sheet.id+"/confirm",{note:el("note").value.trim()},{Authorization:"Bearer "+token});
-    paint(data);el("statusMsg").textContent="已保存核销记录。";
+    paint(data);await showDue();el("statusMsg").textContent="已保存核销记录。";
   }catch(err){await load(el("batch").value,sheet?.id).catch(report);report(err);}finally{b.disabled=false;}
 };
 call("reviewer").then(who=>{reviewer=who;showIdentity();}).catch(report);

@@ -1,0 +1,31 @@
+{
+  "fixture": "synthetic",
+  "mysql": "8.4.0",
+  "jar_sha256": "ac9698b4596ee29d1b260df1c75ffd78d85368a3c118cc6701b8d06988eb95e5",
+  "upgrade_jar_sha256": "993c4eeecbc697094d5c0a477fd4d554876ba17bdb97cdc9a3e19dd7406c80ab",
+  "script_sha256": "ec07366709a621f23a2a30950f6ce027ed86fff25aa1fc46a425e1074e2344df",
+  "preserved_original_statement": true,
+  "preserved_original_watch": true,
+  "order_gross_cents": 50000,
+  "channel_fee_cents": 1000,
+  "late_receipt_cents": 49000,
+  "shortfall_one_cent_blocked": true,
+  "other_merchant_and_earlier_day_blocked": true,
+  "concurrent_reviewers": 6,
+  "links_written": 1,
+  "rejected_competing_links": 5,
+  "daily_batches_released_after_confirmation": 2,
+  "orders_in_original_statement": 2,
+  "confirmed_bank_receipts": 1,
+  "competing_reservations": {
+    "statements_contending_for_same_receipt": 2,
+    "distinct_receipt_links_created": 1,
+    "competing_statement_conflicts": 1,
+    "direct_review_with_reserved_receipt_blocked": true,
+    "separate_receipt_with_reserved_order_blocked": true,
+    "ordinary_approvals_blocked_before_confirmation": 2
+  },
+  "cross_day_exclusive_in_both_directions": true,
+  "original_upload_replayed": true,
+  "signed_case_and_link_unchanged_after_restart": true
+}

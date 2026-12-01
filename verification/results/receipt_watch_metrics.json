@@ -1,8 +1,8 @@
 {
   "fixture": "synthetic",
   "mysql": "8.4.0",
-  "jar_sha256": "993c4eeecbc697094d5c0a477fd4d554876ba17bdb97cdc9a3e19dd7406c80ab",
-  "script_sha256": "81a844c32e45b001c52eb9b46b329ba8849ae39b7bc47915083fbc5ee05301be",
+  "jar_sha256": "ac9698b4596ee29d1b260df1c75ffd78d85368a3c118cc6701b8d06988eb95e5",
+  "script_sha256": "3dcbc829cefb31d77b447c2702f0c502d61b7e5c5c74fb87efc25c3b50c056cc",
   "due_at_cutoff": 1,
   "due_before_cutoff": 0,
   "due_after_second_deadline": 2,

@@ -45,6 +45,33 @@ java -jar target/recon-desk-1.0.0.jar
 
 在同一商户、同一渠道任一批次展开「回单跟催交班」，按约定日期找出截至该日仍要跟进的原单。日期包含当天，点击单号回到原批次。日期筛选针对当前未核销记录；它不重建过去的队列。A finance operator can register a missing bank receipt with an owner, a follow-up date and a reason. The next shift can open the original statement from the merchant and channel queue. [合成场景与重跑脚本](../verification/measure_receipt_watches.py) · [实测结果](../verification/results/receipt_watch_metrics.json)
 
+![约定日期内的缺回单交班清单与跟进事由](../verification/previews/recon-receipt-watch.png)
+
+## 次日回单如何回填原结算单
+
+银行补发的是原回单的次日明细时，在对账工作台导入新的银行批次并完成核账，保留渠道结算单号、原订单和费用明细。在「渠道结算单」打开已登记的缺回单跟进，选择实际到账的批次、填写银行文件依据，点击「核对并关联晚到回单」。关联要通过同商户、同渠道、原回单号、订单与手续费、足额入账和其他既有核对条件。清算岗可查看最初查找和实际到账的两个批次，及本次关联人的署名。
+
+关联成功后原单可供审批，会继续出现在到期跟进清单。复核员点击「确认三方核销」时服务端再次查重。完成确认后，原批次和实际银行批次的日结明细均可见这次核销；跟催清单移除已结项目。银行少入一分、实际流水重复、渠道或日期不符时仍需核实。Late receipts can be matched to the original statement and checked against the documented net payout before a separate reviewer action confirms settlement. [晚到回单结果](../verification/results/late_receipt_metrics.json)
+
+实名关联会在当前商户与渠道内预留银行回单和结算单列出的订单。两个经办人同时把同一回单关联到不同结算单时，先成功的原单保留关联，另一单收到冲突并保留待查状态。预留期间，普通差异审批、跨日核销和其他渠道结算单不能再占用同一笔订单或回单。最终确认仍由经办人单独提交；历史关联可按原内容重试。
+
+![同一张结算单上的最初查账批次、次日回单和实名核销依据](../verification/previews/recon-late-receipt.png)
+
+在仓库根目录运行两项 HTTP 验收。两者均使用独立 MySQL 8.4 实例。`--preview <PNG 路径>` 可附加 Chromium 桌面及 390 像素窄屏验收。可在第二条命令加 `--previous-jar <第一轮 JAR 路径>`，以第一轮的真实数据库开始验收。
+
+```sh
+python verification/measure_receipt_watches.py --mysql-bin "<MySQL 8.4 bin 目录>" --output receipt-watch.json
+python verification/measure_late_receipts.py --mysql-bin "<MySQL 8.4 bin 目录>" --output late-receipt.json
+```
+
+如需复现升级，从仓库根目录检出第一轮源码并构建当时的版本，然后将生成的 JAR 交给第二轮验收脚本。
+
+```sh
+git worktree add --detach ../portfolio-wave1 7ae58b68e2967e1efdeaa230d55a2c16b02722ac
+mvn -f ../portfolio-wave1/recon-desk/pom.xml package
+python verification/measure_late_receipts.py --mysql-bin "<MySQL 8.4 bin 目录>" --previous-jar ../portfolio-wave1/recon-desk/target/recon-desk-1.0.0.jar --output late-receipt.json
+```
+
 ## 受理调查与结案
 
 夜班复核员发现同一笔 580 元应收分两次入账，每笔 290 元。夜班先记录转交理由；次日渠道提供清单，日班经办人核对清单后结案。要跟做这个流程，先按下文配置两个个人令牌。
@@ -198,7 +225,7 @@ python verification/bench_recon.py --mysql-bin "<MySQL 8.4 bin 目录>"
 
 源服务和源数据库停止、临时数据目录清理后，脚本用新的数据目录和凭据初始化第二个 MySQL 实例，核对两个服务端 UUID 不同且目标库为空。通过 `mysql` 恢复后，新的应用进程会关闭自动建表和样例导入。它通过 HTTP 对照两批明细、完整审计、调查署名与结案意见、跨日核销关系，以及两份详细交接 CSV 的完整字节。
 
-**实测结果。** 在独立 MySQL 8.4.0 实例恢复了 17 张表和 19 个外键。恢复库保存了 2 批日结、跨日核销、调查记录，以及两笔订单合并到账 490 元的渠道结算单。重放批次导入、启动核账、转交、受理、结案、跨日核销、结算单导入、结算确认和缺回单登记共 9 个请求，业务记录和审计条数均保持一致。随后由原经办人结清待办，新增 1 条审计。[验收脚本](../verification/recover_recon.py) · [完整实测计数](../verification/results/recon_recovery.json)
+**实测结果。** 在独立 MySQL 8.4.0 实例恢复了 18 张表和 21 个外键。恢复库保存了 3 批日结、跨日核销、调查记录，以及两笔订单合并到账 490 元的渠道结算单。三份交接表与备份前逐字节一致。另一张单的 99 元回单在备份时已关联，恢复后接班人可继续确认。重放批次导入、启动核账、转交、受理、结案、跨日核销、结算单导入、结算确认、缺回单登记和晚到回单关联共 10 个请求，业务记录和审计条数均保持一致。随后由原经办人结清待办，新增 1 条审计。[验收脚本](../verification/recover_recon.py) · [完整实测计数](../verification/results/recon_recovery.json)
 
 在作品集根目录运行，需要已构建的 JAR、Python 3.9+、JDK 17+ 和含 `mysqld`、`mysqladmin`、`mysqldump`、`mysql` 的 MySQL 8.4 发行版。
 

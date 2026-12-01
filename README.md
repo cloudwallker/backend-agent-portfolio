@@ -6,26 +6,31 @@ Three independent full-stack applications follow an exception from the original 
 
 ## Recon Desk · Finance shift handover
 
-A channel has issued its settlement statement, but the bank receipt has not arrived. Finance records an owner, a reason and a follow-up date. The next shift can retrieve outstanding statements across daily batches for the same merchant and channel, then inspect the original settlement evidence. [Finance desk and reviewer setup](recon-desk/README.md)
+Finance assigns an owner and a deadline when the channel statement arrives before its bank receipt. Once the receipt arrives in a later batch, the reviewer checks its reference, merchant, channel and net amount on the original statement before confirming settlement. Both batch references remain available at handover. If two statements claim the same bank receipt, only one can reserve it. [Follow-up, receipt matching and confirmation](recon-desk/README.md)
 
-![Finance handover for missing bank receipts](verification/previews/recon-receipt-watch.png)
+![Bank evidence linked from a later batch on the original settlement](verification/previews/recon-late-receipt.png)
 
 ## Policy Atlas · Travel expense review
 
-An employee submits a lodging bill spanning a policy change. The agent checks the city, stay date and employee role for each night, showing the amount paid, supported cap and excess. A night covered only by a whole-trip clause stays open for review. [Nightly claim review and policy evidence](policy-atlas/README.md)
+A claims handler reviews each night of a personal CNY lodging bill against the policy in force. When a hotel corrects the bill or a department supplies a policy, the handler records why the same claim needs another review. The comparison preserves both versions and shows which nights changed in amount, cap, excess or citations. [Nightly checks and bill revisions](policy-atlas/README.md)
 
-![A three-city lodging bill with two supported rates and one open night](verification/previews/stay-bill.png)
+![Comparison of the original lodging bill and the reviewed version](verification/previews/stay-recheck.png)
 
 ## Parcel Warehouse · Operations handover
 
-A station saves its dispatch check at handover and routes missing, misrouted and unplanned parcels to the teams responsible. When the station checks its next snapshot, unresolved discrepancies link to their existing work orders. [Station dispatch and assignment](parcel-warehouse/README.md)
+A station routes dispatch discrepancies from its saved handover. The next shift checks the latest evidence for the same station and business day before closing a work order. Late scans and amended plans retain their source records. When an earlier scan moves a shipment to another day or station, the closed order retains both scans. If a discrepancy recurs after closure, a new work order records the new occurrence. [Dispatch assignments and evidence-based closure](parcel-warehouse/README.md)
 
-![Dispatch work orders routed from a saved station check](parcel-warehouse/verification/previews/dispatch-case-intake.png)
+![A dispatch discrepancy closed with traceable evidence](parcel-warehouse/verification/previews/dispatch-case-resolution.png)
 
 ## Benchmark results
 
+The first update introduced receipt follow-up, nightly bill checks and dispatch assignments. This version adds receipt matching, revised bills and dispatch closure. [First update with its measurements](https://github.com/cloudwallker/backend-agent-portfolio/tree/7ae58b68e2967e1efdeaa230d55a2c16b02722ac)
+
 | Application | Results on synthetic fixtures |
 | --- | --- |
+| Late bank receipt | Two orders totalling CNY 500 less CNY 10 in fees matched one CNY 490 receipt in the later batch. A receipt short by one cent was rejected. Six concurrent reviewers recorded one link. [Upgrade and settlement](verification/results/late_receipt_metrics.json) |
+| Corrected lodging bill | A corrected receipt and a newly supplied cap reduced pending nights from one to zero. Confirmed excess changed from CNY 0.01 to CNY 16. Three versions survived a restart. [Bill revisions](verification/results/stay_recheck_metrics.json) |
+| Dispatch closure | Operators closed three sample discrepancies using a late scan or revised dispatch plans. One of six concurrent closure requests succeeded. Stale snapshots and unresolved discrepancies were rejected. [Closure evidence](parcel-warehouse/verification/results/dispatch_resolution.json) |
 | Receipt follow-up | Six reviewers tried to open the same follow-up. One succeeded. Three retries by the owner preserved the original record. [MySQL results](verification/results/receipt_watch_metrics.json) |
 | Nightly claims | Two of three nights had an applicable nightly cap. Their confirmed excess totalled CNY 0.01, while the night with only a per-trip cap remained pending. [Per-night results](verification/results/stay_bill_metrics.json) |
 | Dispatch work orders | Three discrepancies produced three work orders under six concurrent requests. The next snapshot reused the two still applicable. [Assignments and replays](parcel-warehouse/verification/results/dispatch_intake.json) |
@@ -72,7 +77,7 @@ For a team trial, place the services behind an access-controlled HTTPS gateway. 
 
 ## Verify
 
-**Can the next shift resume from a backup?** A fresh MySQL instance recovered two reconciliation batches, the confirmed channel settlement and two byte-identical handover exports. An online SQLite backup preserved five citations across two policy runs. A restored parcel consumer resumed at offset 3 and advanced to 4, with four distinct scans after two replays. Each drill also checks changes made to the source after the backup. [Recovery commands and recorded results](docs/数据恢复.md)
+**Can the next shift resume from a backup?** A fresh MySQL instance recovered three reconciliation batches, the linked bank receipt and three byte-identical handover exports. An online SQLite backup preserved the five citations from the original policy review and its supplement. Both versions of a corrected lodging bill also survived with their nightly evidence. A restored parcel consumer resumed at offset 3 and advanced to 4, with four distinct scans after two replays. Each drill also checks changes made to the source after the backup. [Recovery commands and recorded results](docs/数据恢复.md)
 
 | Workflow | Reproducible check |
 | --- | --- |

@@ -25,7 +25,7 @@ public class Settlements {
     public record View(String id,String statementRef,String batchId,String bankBatchId,String merchant,String channel,
         String bankRef,String bankOrderRef,String status,long grossCents,long feeCents,long netCents,Long bankCents,
         Long deltaCents,List<String> problems,List<Evidence> lines,String confirmedBy,OffsetDateTime confirmedAt,String note) {}
-    private record Header(String id,String statement,String batch,String bankBatch,String bank,String merchant,String channel,
+    private record Header(String id,String statement,String batch,String bankBatch,String originalBankBatch,String bank,String merchant,String channel,
                           String reviewer,OffsetDateTime at,String note) {}
     private record Bank(String order,long cents) {}
     private static final Pattern REF=Pattern.compile("[A-Za-z0-9._:/-]{1,64}");
@@ -35,7 +35,8 @@ public class Settlements {
     Settlements(JdbcTemplate db,Ledger ledger) { this.db=db;this.ledger=ledger; }
 
     private static final String HEAD="""
-        SELECT s.*,a.reviewer,a.confirmed_at,a.note FROM channel_statements s
+        SELECT s.*,COALESCE(r.bank_batch_id,s.bank_batch_id) AS effective_bank_batch,a.reviewer,a.confirmed_at,a.note
+        FROM channel_statements s LEFT JOIN channel_receipt_links r ON r.statement_id=s.id
         LEFT JOIN channel_confirmations a ON a.statement_id=s.id
         """;
     private static OffsetDateTime at(ResultSet rs,String column) throws SQLException {
@@ -44,15 +45,17 @@ public class Settlements {
     }
     private Header header(String id) {
         return db.query(HEAD+" WHERE s.id=?",(rs,i)->new Header(rs.getString("id"),rs.getString("statement_ref"),
-            rs.getString("batch_id"),rs.getString("bank_batch_id"),rs.getString("bank_ref"),rs.getString("merchant"),
+            rs.getString("batch_id"),rs.getString("effective_bank_batch"),rs.getString("bank_batch_id"),rs.getString("bank_ref"),rs.getString("merchant"),
             rs.getString("channel"),rs.getString("reviewer"),at(rs,"confirmed_at"),rs.getString("note")),id)
             .stream().findFirst().orElseThrow(Ledger::missing);
     }
     public List<Summary> list(String id) {
         return db.query("""
-            SELECT id,statement_ref,batch_id,bank_batch_id FROM channel_statements WHERE batch_id=? OR bank_batch_id=?
-            ORDER BY statement_ref,id
-            """,(rs,i)->new Summary(rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4)),id,id);
+            SELECT s.id,s.statement_ref,s.batch_id,COALESCE(r.bank_batch_id,s.bank_batch_id)
+            FROM channel_statements s LEFT JOIN channel_receipt_links r ON r.statement_id=s.id
+            WHERE s.batch_id=? OR s.bank_batch_id=? OR r.bank_batch_id=?
+            ORDER BY s.statement_ref,s.id
+            """,(rs,i)->new Summary(rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4)),id,id,id);
     }
     private static boolean ref(String s) { return s!=null && REF.matcher(s).matches(); }
     private static List<Line> normalize(Upload form) {
@@ -89,7 +92,7 @@ public class Settlements {
             var h=header(existing.get(0));
             var saved=db.query("SELECT order_ref,gross_cents,fee_cents,fee_ref FROM channel_statement_lines WHERE statement_id=? ORDER BY order_ref",
                 (rs,i)->new Line(rs.getString(1),rs.getLong(2),rs.getLong(3),rs.getString(4)),h.id());
-            if (!h.batch().equals(form.batchId()) || !h.bankBatch().equals(form.bankBatchId()) ||
+            if (!h.batch().equals(form.batchId()) || !h.originalBankBatch().equals(form.bankBatchId()) ||
                 !h.bank().equals(form.bankRef()) || !lines.equals(saved)) throw Ledger.conflict("结算单号已导入其他内容，原单保留");
             return evaluate(h);
         }
@@ -102,6 +105,15 @@ public class Settlements {
     }
     @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
     public View get(String id) { return evaluate(header(id)); }
+
+    View checkReplacement(String id,String candidate) {
+        var h=header(id);
+        if (!scope(candidate).equals(List.of(h.merchant(),h.channel())))
+            throw Ledger.conflict("补到回单必须与原单同商户、同渠道");
+        if (candidate.equals(h.originalBankBatch())) throw Ledger.conflict("请选择回单实际到达的其他批次");
+        return evaluate(new Header(h.id(),h.statement(),h.batch(),candidate,h.originalBankBatch(),h.bank(),
+            h.merchant(),h.channel(),h.reviewer(),h.at(),h.note()));
+    }
 
     private boolean exists(String sql,Object... args) {
         return Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS ("+sql+")",Boolean.class,args));
@@ -168,6 +180,13 @@ public class Settlements {
             """,h.id(),h.merchant(),h.channel()) ||
             exists("SELECT 1 FROM channel_confirmations WHERE merchant=? AND channel=? AND bank_ref=?",h.merchant(),h.channel(),h.bank()))
             problems.add("SETTLEMENT_ALREADY_USED");
+        if (exists(ReceiptWatches.PENDING + """
+            AND held.merchant=? AND held.channel=? AND held.id<>? AND (
+                held.bank_ref=? OR EXISTS (
+                    SELECT 1 FROM channel_statement_lines ours JOIN channel_statement_lines theirs
+                      ON theirs.order_ref=ours.order_ref AND theirs.statement_id=held.id
+                    WHERE ours.statement_id=?))
+            """,h.merchant(),h.channel(),h.id(),h.bank(),h.id())) problems.add("OTHER_STATEMENT_RESERVED");
         if (exists("""
             SELECT 1 FROM cross_day_links x WHERE x.merchant=? AND x.channel=? AND (x.bank_ref=? OR EXISTS
                (SELECT 1 FROM channel_statement_lines l WHERE l.statement_id=? AND l.order_ref=x.order_ref))
@@ -202,12 +221,13 @@ public class Settlements {
 
     static List<Use> uses(JdbcTemplate db,String batch) {
         return db.query("""
-            SELECT DISTINCT i.id,s.statement_ref,s.bank_ref,a.reviewer,a.confirmed_at,a.note FROM issues i
-            JOIN channel_statements s ON s.batch_id=i.batch_id OR s.bank_batch_id=i.batch_id
+            SELECT DISTINCT i.id,s.statement_ref,s.bank_ref,a.reviewer,a.confirmed_at,a.note FROM channel_statements s
+            LEFT JOIN channel_receipt_links r ON r.statement_id=s.id
+            JOIN issues i ON s.batch_id=i.batch_id OR COALESCE(r.bank_batch_id,s.bank_batch_id)=i.batch_id
             JOIN channel_confirmations a ON a.statement_id=s.id
             WHERE i.batch_id=? AND (
               (s.batch_id=i.batch_id AND EXISTS (SELECT 1 FROM channel_order_uses u WHERE u.statement_id=s.id AND u.order_ref=i.order_ref))
-              OR (s.bank_batch_id=i.batch_id AND EXISTS (SELECT 1 FROM payment_lines p WHERE p.batch_id=i.batch_id AND p.bank_ref=s.bank_ref AND p.order_ref=i.order_ref))
+              OR (COALESCE(r.bank_batch_id,s.bank_batch_id)=i.batch_id AND EXISTS (SELECT 1 FROM payment_lines p WHERE p.batch_id=i.batch_id AND p.bank_ref=s.bank_ref AND p.order_ref=i.order_ref))
             ) ORDER BY i.id
             """,(rs,i)->new Use(rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4),at(rs,"confirmed_at"),rs.getString(6)),batch);
     }

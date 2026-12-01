@@ -16,8 +16,28 @@ import static org.assertj.core.api.Assertions.*;
 class SettlementTest {
     @Autowired Ledger ledger;
     @Autowired Settlements settlements;
+    @Autowired ReceiptWatches watches;
     @Autowired ReconciliationWorker worker;
     @Autowired CrossDay crossDay;
+    @Test void laterDuplicatePreventsConfirmationOfAnAlreadyLocatedReceipt() {
+        String merchant=newId();
+        String orig=batch(merchant,DAY,ORDERS,List.of());
+        var upload=upload(orig,orig,"ST-LATE",LINES);
+        var first=settlements.upload(upload);
+        var start=new ReceiptWatches.Open(java.time.LocalDate.parse(NEXT),"银行次日发回单");
+        watches.open(first.id(),start,PERSON);
+        var bank=new Payment("BN-1","PAYOUT",49000L);
+        String received=batch(merchant,NEXT,List.of(),List.of(bank));
+        var attachment=new ReceiptWatches.LinkInput(received,"已核对银行对账文件");
+        var linked=watches.attach(first.id(),attachment,PERSON);
+        assertThat(settlements.upload(upload).status()).isEqualTo("READY");
+        batch(merchant,"2026-07-02",List.of(),List.of(bank));
+        assertThat(settlements.get(first.id()).problems()).contains("BANK_AMBIGUOUS");
+        status(409,()->settlements.confirm(first.id(),WHY,PERSON));
+        assertThat(watches.attach(first.id(),attachment,PERSON)).isEqualTo(linked);
+        assertThat(watches.due(orig,java.time.LocalDate.parse(NEXT))).singleElement()
+                .extracting(ReceiptWatches.Row::receiptAttached).isEqualTo(true);
+    }
     private static final Reviewer PERSON=new Reviewer("TOKEN","清算甲",true);
     private static final Approval WHY=new Approval("结算单与银行流水逐笔核对");
     private static final String DAY="2026-06-30", NEXT="2026-07-01";

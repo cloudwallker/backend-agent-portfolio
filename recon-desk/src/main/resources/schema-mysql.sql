@@ -91,4 +91,11 @@ CREATE TABLE IF NOT EXISTS channel_receipt_watches (
   reason VARCHAR(500) NOT NULL, opened_at TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
   FOREIGN KEY(statement_id) REFERENCES channel_statements(id)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+CREATE TABLE IF NOT EXISTS channel_receipt_links (
+  statement_id VARCHAR(36) PRIMARY KEY, bank_batch_id VARCHAR(36) NOT NULL,
+  reviewer VARCHAR(80) NOT NULL, note VARCHAR(500) NOT NULL,
+  linked_at TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6) NOT NULL,
+  FOREIGN KEY(statement_id) REFERENCES channel_receipt_watches(statement_id),
+  FOREIGN KEY(bank_batch_id) REFERENCES batch_context(batch_id)
+) ENGINE=InnoDB DEFAULT CHARACTER SET=utf8mb4 COLLATE=utf8mb4_0900_bin;
 

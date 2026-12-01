@@ -117,4 +117,10 @@ CREATE TABLE IF NOT EXISTS dispatch_case_source (
     parcel_id TEXT NOT NULL, case_id INTEGER NOT NULL REFERENCES dispatch_case(id),
     PRIMARY KEY(check_id,parcel_id)
 );
+CREATE TABLE IF NOT EXISTS dispatch_resolution (
+    case_id INTEGER PRIMARY KEY REFERENCES dispatch_case(id),
+    check_id INTEGER NOT NULL REFERENCES dispatch_check(id),
+    outcome TEXT NOT NULL CHECK(outcome IN ('matched_local','removed_from_plan','reassigned_first_shipment')),
+    review_row TEXT, reviewer TEXT NOT NULL, note TEXT NOT NULL, reviewed_at TEXT NOT NULL
+);
 

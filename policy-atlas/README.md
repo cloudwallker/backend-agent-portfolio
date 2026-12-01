@@ -16,6 +16,16 @@ The nightly bill desk checks the actual amount paid against the policy in effect
 
 ![逐晚住宿账单的已核实超额、待核实金额与制度原文](../verification/previews/stay-bill.png)
 
+### 水单更正或制度补齐后再核
+
+在「住宿账单预审」输入原账单号，点「查已存账单」。按更正水单修改日期、城市或实付金额；只补制度时，先在制度库导入文件，再用原明细登记复核。填写经办署名及依据后保存新版。差异区按入住日列出更正前后的金额、上限和引用，并记录新增或撤回的入住夜。「查看上一版」可连续回放至原账单。
+
+实测中，晋中水单由 450.01 元更正为 445 元，该晚超额降为 0。黄石补齐每晚 365 元的制度后，381 元实付可核出超额 16 元。另一晚的金额及依据保持一致。6 名经办人从同一版提交复核，1 份成功，其他 5 份收到版本冲突。经办署名由受信任的填写人提供；凭据真实性与付款审批由业务人员核验。
+
+An amended hotel receipt or a newly supplied policy can be reviewed against the original stay dates. Each saved version records the operator, rationale, changed dates and cited clauses. [复核量化结果](../verification/results/stay_recheck_metrics.json)
+
+![原账单与更正水单的逐晚差异](../verification/previews/stay-recheck.png)
+
 需要 Python 3.9 或更高版本。已在 Windows、Python 3.9.25、Flask 3.1.2、SQLite 3.51.0 实测。在本目录执行以下 PowerShell 命令。
 
 ```powershell

@@ -186,6 +186,9 @@ public class Ledger {
         var row = rows.get(0);
         if (!scope.isEmpty() && Settlements.uses(db,(String)row.get("BATCH_ID")).stream().anyMatch(u->u.issueId().equals(issueId)))
             throw conflict("该差异已按渠道结算单核销");
+        if (!scope.isEmpty() && ReceiptWatches.holdsIssue(db,scope.get(0).get(0),scope.get(0).get(1),
+                (String)row.get("BATCH_ID"),(String)row.get("ORDER_REF")))
+            throw conflict("该差异的订单或回单已在渠道结算单中关联，须按原单复核");
         if (db.queryForObject("SELECT COUNT(*) FROM cross_day_links WHERE order_issue_id=? OR payment_issue_id=?",
                 Integer.class,issueId,issueId)>0) throw conflict("该差异已跨日核销");
         String status = decision.action();

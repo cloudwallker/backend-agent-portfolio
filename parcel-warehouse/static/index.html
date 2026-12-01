@@ -102,8 +102,9 @@
         <div class="queue-pager"><span id="manifest-range"></span><div class="inline-actions"><button id="manifest-prev" type="button">上一页</button><button id="manifest-next" type="button">下一页</button></div></div></section>
       <section class="card"><div class="heading"><h2>该版本的交接历史</h2></div><div class="list" id="manifest-history"></div></section>
       <section class="card" id="dispatch-work"><div class="heading"><div><h2>站点日差异工单</h2><small id="dispatch-case-count"></small></div><button id="dispatch-open-cases" class="primary" type="button" disabled>派发本快照差异</button></div>
+        <label>工单状态 <select id="dispatch-case-state"><option value="open">待核对</option><option value="closed">已办结</option></select></label>
         <p id="dispatch-work-message" class="inline-error" aria-live="polite" hidden></p>
-        <div class="table-wrap" tabindex="0"><table><thead><tr><th>运单</th><th>原始差异</th><th>负责班组</th><th>建单来源</th></tr></thead><tbody id="dispatch-case-rows"></tbody></table></div>
+        <div class="table-wrap" tabindex="0"><table><thead><tr><th>运单</th><th>建单时差异</th><th>受理班组</th><th>建单来源</th></tr></thead><tbody id="dispatch-case-rows"></tbody></table></div>
         <div class="queue-pager"><button id="dispatch-case-prev" type="button">上一页工单</button><button id="dispatch-case-next" type="button">下一页工单</button></div></section>
     </section>
     <section id="followups" hidden>
@@ -138,7 +139,13 @@
     <p id="manifest-base"></p><p id="manifest-dialog-error" class="inline-error" role="alert" hidden></p><button class="primary" type="submit">保存清单版本</button></form></dialog>
   <dialog id="manifest-line"><div class="heading"><h2>清单来源行</h2><button id="manifest-line-close" type="button">关闭</button></div><div id="manifest-line-body"></div></dialog>
   <dialog id="dispatch-case-dialog"><div class="heading"><h2 id="dispatch-case-title">差异工单</h2><button type="button" id="dispatch-case-close">关闭</button></div>
-    <div id="dispatch-case-proof"></div></dialog>
+    <div id="dispatch-case-proof"></div>
+    <form id="dispatch-case-review"><h3>复查并办结</h3><p id="dispatch-review-source"></p>
+      <label>复核署名<input id="dispatch-reviewer" required maxlength="64"></label>
+      <label>复核说明<input id="dispatch-review-note" required maxlength="500"></label>
+      <p id="dispatch-review-error" role="alert" class="inline-error" hidden></p>
+      <button class="primary" type="submit">核验快照并办结</button></form>
+    <div id="dispatch-receipt" hidden></div></dialog>
   <dialog id="case-dialog"><form id="case-create"><div class="heading"><h2>交给负责班组</h2><button id="cancel-case" aria-label="关闭" type="button">关闭</button></div><p id="case-parcel"></p>
     <label for="case-team">负责班组</label><select id="case-team" required></select>
     <p id="case-create-error" role="alert" hidden></p><button type="submit" class="primary">进入工单</button>

@@ -1,0 +1,30 @@
+{
+  "fixture": "synthetic personal lodging bill in CNY cents",
+  "parallel_reviewers": 6,
+  "conflicting_reviews_rejected": 5,
+  "original_known_excess_cents": 1,
+  "updated_known_excess_cents": 1600,
+  "pending_nights_before_and_after": [
+    1,
+    0
+  ],
+  "changed_nights_in_first_revision": 2,
+  "unchanged_nights_in_first_revision": 1,
+  "date_correction_removed_and_added_nights": 2,
+  "persisted_versions": 3,
+  "persisted_agent_runs": 9,
+  "city_spellings_with_same_verified_cap": 2,
+  "earlier_reply_replayed_after_later_revision": true,
+  "snapshots_preserved_across_restart": 3,
+  "service_sha256": {
+    "stay_rechecks.py": "7ad64c598872c06b3d705104c1bb4020024903bdda9599b728ef67b369c68e70",
+    "stays.py": "8835c8a6db8f39fde3fe4fc2a4e9228dceb61c65df05973dcc5178a2a2b276b6",
+    "app.py": "d9be4a51dd9d0958c980bf78622e1d7fbef86e350edb647d44a9f873a39f63c6",
+    "store.py": "2feafc2902d676f1a66a5213b4e3593e327ff7f7bd2ebaede09be20ad5a36780",
+    "agent.py": "a4582d02b70b652a70823509bef519ad19170f1e26a4fd7c834a3e590057fc36",
+    "retrieval.py": "3a7b6c351b0f5a6a95ddd66747d83856e96f72227a3d68be9bf59de415cef000",
+    "audience.py": "67a990b25679f8834907657a6ebd734899c162db2219101afa985b988b641023",
+    "lodging_basis.py": "f4e8767d740a56d06a27d5d4518d70dac46f501e7fa3933eb60e2b8db0ab757d"
+  },
+  "evaluator_sha256": "3b662d0b16862b10815bd73bad83ae981ec96d0a2b51528a59f090c4c07b2888"
+}

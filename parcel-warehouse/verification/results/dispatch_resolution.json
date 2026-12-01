@@ -1,0 +1,54 @@
+{
+  "fixture": "synthetic; HTTP over isolated SQLite",
+  "starting_discrepancies": 3,
+  "after_backfill": {
+    "local": 5,
+    "missing": 0,
+    "other_station": 1,
+    "planned": 6,
+    "unexpected": 1
+  },
+  "closed_on_late_scan": 1,
+  "closed_on_corrected_plan_with_existing_scan": 1,
+  "closed_as_removed_from_corrected_plan": 1,
+  "rejected": {
+    "origin_snapshot": 409,
+    "wrong_station": 409,
+    "unresolved": 2,
+    "superseded_by_new_scans": 409
+  },
+  "competing_review_http": [
+    201,
+    409,
+    409,
+    409,
+    409,
+    409
+  ],
+  "identical_winner_replays": 6,
+  "identical_closed_records_after_restart": 3,
+  "original_unchanged": true,
+  "new_orders_after_recurrence": 3,
+  "independent_reassigned_unplanned": {
+    "prior_day": {
+      "old_event": "X-original",
+      "old_row": 2,
+      "new_event": "X-earlier",
+      "new_row": 3,
+      "new_station": "南城集货站",
+      "new_day": "2026-11-06",
+      "incomplete_fact_http": 409,
+      "unchanged_after_further_backfill_and_restart": true
+    },
+    "other_station": {
+      "old_event": "X-original",
+      "old_row": 2,
+      "new_event": "X-earlier",
+      "new_row": 3,
+      "new_station": "北城集货站",
+      "new_day": "2026-11-07",
+      "incomplete_fact_http": 409,
+      "unchanged_after_further_backfill_and_restart": true
+    }
+  }
+}

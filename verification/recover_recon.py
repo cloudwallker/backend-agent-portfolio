@@ -31,6 +31,8 @@ BATCHES = [
                 {"orderRef": "SALE-W", "amountCents": 10000}],
      "payments": [{"bankRef": "BK-4", "orderRef": "LATE", "amountCents": 21900},
                   {"bankRef": "PAYOUT-01", "orderRef": "NET-01", "amountCents": 49000}]},
+    {**SCOPE, "name":"恢复样本 · 补到净额回单", "businessDate":"2026-12-02", "orders":[],
+     "payments":[{"bankRef":"LATE-NET","orderRef":"NET-W","amountCents":9900}]},
 ]
 DECISION = {"action": "ESCALATE", "note": "需渠道核查结算依据"}
 CLOSURE = {"evidenceRef": "CLR-RCV-01", "note": '两笔各 290 元，核对“清算清单”后结案。\n回函原文："已核实" 🧾'}
@@ -38,7 +40,7 @@ LATE_CLOSURE = {"evidenceRef": "CLR-RCV-02", "note": "渠道后续补交回函"}
 TABLES = ("batches", "order_lines", "payment_lines", "runs", "entries", "issues", "audit", "issue_reviewers",
           "settlement_scopes", "batch_context", "cross_day_links", "investigations",
           "channel_statements", "channel_statement_lines", "channel_confirmations", "channel_order_uses",
-          "channel_receipt_watches")
+          "channel_receipt_watches", "channel_receipt_links")
 
 
 def check(condition, message):
@@ -173,7 +175,11 @@ def drill(bin_dir, jar):
                         {"orderRef":"SALE-W", "grossCents":10000, "feeCents":100, "feeRef":"DEC-FEE-W"}]})
                 watch_path = "/api/settlements/" + awaiting["id"] + "/receipt-watch"
                 watch_input = {"dueDay":"2026-12-03", "reason":"渠道已出结算单，等待银行净入账回单"}
-                watch = request(base, watch_path, watch_input, review)
+                opened = request(base, watch_path, watch_input, review)
+                attachment = {"bankBatchId":ids[2], "note":"渠道清单与晚到的 99 元银行净额一致。"}
+                watch = request(base, watch_path + "/receipt", attachment, review)
+                check(watch["watch"] == opened["watch"] and watch["link"]["originalBankBatchId"] == ids[1]
+                      and watch["link"]["bankBatchId"] == ids[2], "receipt provenance changed")
                 due_path = "/api/batches/" + ids[0] + "/receipt-watches?through=2026-12-03"
                 due = request(base, due_path)
                 check(watch["watch"]["owner"] == REVIEWER and len(due) == 1
@@ -190,7 +196,7 @@ def drill(bin_dir, jar):
                 closed_after = request(base, paths[1]+"/investigation/close", LATE_CLOSURE, handler)
                 marker = create(base, {"name":"快照后新增批次", "orders":[{"orderRef":"AFTER","amountCents":1}],
                                        "payments":[]}, "after-snapshot")
-                check(closed_after["state"] == "CLOSED" and len(request(base,"/api/batches")) == 3,
+                check(closed_after["state"] == "CLOSED" and len(request(base,"/api/batches")) == len(ids)+1,
                       "source writes after the dump did not commit")
         check(not source_dir.exists(), "source instance directory still present")
         with private_mysql(bin_dir) as (target_dir, env, target):
@@ -204,13 +210,15 @@ def drill(bin_dir, jar):
                 check(request(base, watch_path) == watch and request(base, due_path) == due,
                       "restored follow-up differs from the original entry")
                 check(request(base, watch_path, watch_input, review) == watch, "watch replay changed the owner or deadline")
+                check(request(base, watch_path+"/receipt", attachment, review) == watch, "restored bank link changed on replay")
                 check(daily(base, ids) == before, "restored batch, investigation or full audit history differs")
                 check([csv_bytes(base,b) for b in ids] == csvs, "restored handover CSV bytes differ")
                 check([request(base,p+"/investigation") for p in paths] == investigations, "investigation receipt differs")
                 request(base, "/api/batches/"+marker, expected=(404,))
                 check({r["id"] for r in request(base,"/api/batches")} == set(ids), "unexpected restored batches")
-                for batch in ids:
-                    check(request(base,"/api/batches/"+batch+"/cross-day")["confirmed"] == [link], "lost cross-day evidence")
+                for batch, expected in zip(ids, ([link], [link], [])):
+                    check(request(base,"/api/batches/"+batch+"/cross-day")["confirmed"] == expected,
+                          "restored cross-day evidence is missing or associated with the wrong batch")
                 check(create(base, BATCHES[0], "recovery-0") == ids[0], "import replay changed batch ID")
                 check(request(base,"/api/batches/"+ids[0]+"/runs",{}) == before[0]["run"], "run replay changed job")
                 request(base, paths[0]+"/decision", DECISION, review, expected=(204,))
@@ -228,6 +236,10 @@ def drill(bin_dir, jar):
                 check(receipt["state"] == "CLOSED" and after["followupCount"] == 0 and
                       after["trace"][:-1] == before[0]["trace"] and after["trace"][-1]["tool"] == "investigation_close",
                       "restored application could not continue the pending investigation")
+                confirmed = request(base, "/api/settlements/"+awaiting["id"]+"/confirm",
+                                    {"note":"恢复后按已关联的原始银行回单核销"}, review)
+                check(confirmed["status"] == "CONFIRMED" and confirmed["netCents"] == 9900
+                      and request(base, due_path) == [], "restored receipt could not be settled")
         return {"drill":"recon-mysql-logical-recovery-v1","mysql":version,"engine":"InnoDB","jar_sha256":jar_hash,
                 "script_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 "independent_server_uuids":True,"source_removed_before_restore":True,"restored_into_empty_schema":True,
@@ -235,8 +247,9 @@ def drill(bin_dir, jar):
                 "tables":len(TABLES),"foreign_keys":original[1],"snapshot_rows":original[0],
                 "http_batch_snapshots_equal":len(before),"identical_csv_exports":len(csvs),
                 "investigation_states_at_snapshot":[i["state"] for i in investigations],
-                "post_snapshot_changes_excluded":["later_closure","new_batch"],"idempotent_replays_without_side_effects":9,
-                "receipt_watch":{"owner_and_deadline_restored":True,"restored_in_due_queue":len(due)},
+                "post_snapshot_changes_excluded":["later_closure","new_batch"],"idempotent_replays_without_side_effects":10,
+                "receipt_watch":{"owner_and_deadline_restored":True,"restored_in_due_queue":len(due),
+                                 "restored_bank_link":True, "post_restore_confirmed_cents":confirmed["netCents"]},
                 "channel_settlement":{"restored_lines":len(statement["lines"]), "restored_fee_cents":statement["feeCents"],
                                       "restored_net_cents":statement["netCents"], "restored_status":statement["status"]},
                 "restored_write":{"unauthorized_http_status":403,"new_closure_audit_events":1,"followup_count":0}}

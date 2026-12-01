@@ -7,8 +7,15 @@
 <form id="stay-form"><div class="bill-head"><label>账单号<input id="reference" required maxlength="64" placeholder="如 TR-2026-081"></label>
 <button type="button" id="lookup">查已存账单</button><label>出差人员身份<input id="role" maxlength="40" placeholder="如 项目负责人"></label></div>
 <div class="sectionhead"><h2>逐晚明细</h2><button type="button" id="add">添加一晚</button></div>
-<div id="nights"></div><div class="actions"><button type="button" id="sample">填写示例</button><button class="primary" id="submit">提交预审</button></div>
+<div id="nights"></div><section id="review-fields" hidden><h2>更正或重核</h2>
+<p>可修改逐晚明细，也可保留原明细，按现行制度库重新核对原入住日期。</p>
+<label>经办署名<input id="reviewer" maxlength="64"></label>
+<label>更正依据或收到的制度<textarea id="reason" maxlength="600" rows="2"></textarea></label></section>
+<div class="actions"><button type="button" id="sample">填写示例</button><button type="button" id="fresh">新账单</button>
+<button class="primary" id="submit">提交预审</button></div>
 </form><p role="status" id="message"></p>
-<section id="result" hidden><h2 id="result-title"></h2><p id="summary"></p><div id="lines"></div></section>
+<section id="result" hidden><h2 id="result-title"></h2><p id="summary"></p><div id="differences" hidden></div>
+<div class="actions"><button type="button" id="previous" hidden>查看上一版</button>
+<button type="button" id="latest">查阅最新版</button></div><div id="lines"></div></section>
 </main></body></html>
 

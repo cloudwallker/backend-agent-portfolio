@@ -4,6 +4,7 @@ import json
 from flask import abort, jsonify, request
 
 from manifests import check_view, compare, metadata
+from handoffs import payload
 from warehouse import InputError, connect, now
 
 
@@ -28,7 +29,57 @@ def detail(db, case_id):
     item = dict(row)
     item["original_row"] = json.loads(item["original_row"])
     item["origin"] = check_view(db, item["origin_check"], details=False)
+    receipt = db.execute("SELECT check_id,outcome,review_row,reviewer,note,reviewed_at FROM dispatch_resolution "
+                         "WHERE case_id=?", (case_id,)).fetchone()
+    item["resolution"] = None
+    if receipt:
+        closing = dict(receipt)
+        closing["review_row"] = json.loads(closing["review_row"]) if closing["review_row"] else None
+        closing["snapshot"] = check_view(db, closing["check_id"], details=False)
+        item["resolution"] = closing
     return item
+
+
+def review_text(body, key, limit):
+    value = body.get(key)
+    if (not isinstance(value, str) or not 1 <= len(value.strip()) <= limit or
+            any(ord(c) < 32 or 0xd800 <= ord(c) <= 0xdfff for c in value)):
+        raise InputError("请填写有效的复核署名和单行说明。")
+    return value.strip()
+
+
+def resolution_evidence(db, item, key):
+    snapshot = check_view(db, key)
+    if (snapshot["station"], snapshot["day"]) != (item["station"], item["day"]):
+        abort(409, "复查快照必须属于原工单的同一站点与业务日。")
+    if key == item["origin_check"]:
+        abort(409, "请选择建单之后、已反映差异变化的快照。")
+    require_current(db, snapshot)
+    row = next((r for r in snapshot["rows"] if r["parcel_id"] == item["parcel_id"]), None)
+    if row is None and item["issue"] == "unexpected":
+        # A fresh comparison can reuse an older snapshot with the same rows. The replacement
+        # event comes from today's canonical fact in this transaction, not from a missing row.
+        original = item["original_row"]["scan"]
+        scan = db.execute("""SELECT s.parcel_id,s.event_id,s.occurred_at,s.local_day,s.station,
+                                    s.kind,s.batch_id,b.filename,s.row_number
+                             FROM parcel_fact f JOIN scan_event s ON s.event_id=f.ship_id
+                             JOIN import_batch b ON b.id=s.batch_id
+                             WHERE f.parcel_id=? AND s.parcel_id=f.parcel_id
+                               AND f.day=s.local_day AND s.kind='SHIPPED'""", (item["parcel_id"],)).fetchone()
+        if (scan and original and (scan["local_day"], scan["station"]) != (item["day"], item["station"])
+                and (scan["occurred_at"], scan["event_id"]) < (original["occurred_at"], original["event_id"])
+                and scan["event_id"] != original["event_id"]):
+            proof = {"parcel_id": item["parcel_id"], "scan": dict(scan)}
+            return "reassigned_first_shipment", json.dumps(proof, ensure_ascii=False)
+        abort(409, "计划外件已离开快照，但尚无可核实的首发变更凭证。")
+    if key < item["origin_check"]:
+        abort(409, "请选择建单之后、已反映差异变化的快照。")
+    if row and row["status"] == "local":
+        return "matched_local", json.dumps(row, ensure_ascii=False)
+    if (row is None and item["issue"] in ("missing", "other_station")
+            and snapshot["version"] > item["origin"]["version"]):
+        return "removed_from_plan", None
+    abort(409, "该运单仍有差异，请核对发运扫描或上游更正清单后再办结。")
 
 
 def batch_result(db, check_id):
@@ -87,5 +138,28 @@ def register_dispatch_cases(app, path):
     @app.get("/api/dispatch-cases/<int:case_id>")
     def dispatch_case(case_id):
         with connect(path) as db:
+            db.execute("BEGIN")
             return jsonify(detail(db, case_id))
+
+    @app.post("/api/dispatch-cases/<int:case_id>/resolution")
+    def resolve_dispatch_case(case_id):
+        body = payload()
+        key = body.get("check_id")
+        if type(key) is not int or not 1 <= key <= 2**63-1:
+            raise InputError("请选择有效的复查快照。")
+        reviewer = review_text(body, "reviewer", 64)
+        note = review_text(body, "note", 500)
+        with connect(path) as db:
+            db.execute("BEGIN IMMEDIATE")
+            item = detail(db, case_id)
+            prior = item["resolution"]
+            if prior:
+                if (key, reviewer, note) == (prior["check_id"], prior["reviewer"], prior["note"]):
+                    return jsonify(item), 200
+                abort(409, "工单已经办结，请查阅已登记的复核记录。")
+            outcome, proof = resolution_evidence(db, item, key)
+            db.execute("INSERT INTO dispatch_resolution VALUES (?,?,?,?,?,?,?)",
+                       (case_id, key, outcome, proof, reviewer, note, now()))
+            db.execute("UPDATE dispatch_case SET state='closed' WHERE id=?", (case_id,))
+            return jsonify(detail(db, case_id)), 201
 
