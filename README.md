@@ -111,3 +111,8 @@ python verification/browser_recon.py
 python verification/browser_policy.py
 ```
 
+Calculate recall, precision and missed exceptions for the amount-only baseline from a recorded reconciliation benchmark. Compare the resulting workload with the recorded case worklist.
+
+```sh
+python verification/review_yield.py verification/results/recon_metrics.json
+```

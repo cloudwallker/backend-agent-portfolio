@@ -88,3 +88,9 @@ python verification/browser_policy.py
 ```
 
 核账工具依据确定性规则处理金额与状态。政策项目既支持离线规则，也支持兼容工具调用协议的模型选择下一步动作。固定题集用于回归，对账并发样例用于检验一致性；这些结果的适用范围是上述输入与测试环境。
+
+从已保存的对账基准计算只核金额策略的查准率、召回率和漏审数，并与现有工作清单的待审量对照。
+
+```sh
+python verification/review_yield.py verification/results/recon_metrics.json
+```
