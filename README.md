@@ -116,3 +116,5 @@ Calculate recall, precision and missed exceptions for the amount-only baseline f
 ```sh
 python verification/review_yield.py verification/results/recon_metrics.json
 ```
+
+For Parcel Warehouse, add `?delivery=late` to `/api/analytics` or `/api/analytics.csv` to investigate late deliveries. Other options are `on_time` and `in_transit`. Combine one option with the existing station and date filters.

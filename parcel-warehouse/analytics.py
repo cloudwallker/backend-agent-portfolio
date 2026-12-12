@@ -20,10 +20,14 @@ MICROSECONDS_PER_HOUR = 3_600_000_000
 
 
 def parse_filters(args):
-    allowed = {"start", "end", "station"}
+    allowed = {"start", "end", "station", "delivery"}
     if set(args) - allowed or any(len(args.getlist(key)) != 1 for key in args):
-        raise InputError("分析筛选仅接受 start、end、station，每个参数只可出现一次。")
+        raise InputError("分析筛选仅接受 start、end、station、delivery，每个参数只可出现一次。")
     result = {key: args.get(key) for key in ("start", "end", "station")}
+    if "delivery" in args:
+        if args["delivery"] not in ("on_time", "late", "in_transit"):
+            raise InputError("delivery 仅接受 on_time、late 或 in_transit。")
+        result["delivery"] = args["delivery"]
     for key in ("start", "end"):
         value = result[key]
         if value is None:
@@ -82,6 +86,12 @@ def report(db, filters):
         if filters[key] is not None:
             predicates.append(predicate)
             params.append(filters[key])
+    if "delivery" in filters:
+        predicates.append({
+            "on_time": "f.delivered_at <= f.promised_at",
+            "late": "f.delivered_at > f.promised_at",
+            "in_transit": "f.delivered_at IS NULL",
+        }[filters["delivery"]])
     where = " WHERE " + " AND ".join(predicates) if predicates else ""
     rows = db.execute("""
         SELECT f.day,s.station,f.shipped_at,f.delivered_at,f.delivered_at<=f.promised_at AS on_time
@@ -141,4 +151,3 @@ def register_analytics(app, path):
     @app.get("/api/analytics.csv")
     def analytics_csv():
         return csv_report(snapshot())
-
