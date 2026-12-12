@@ -100,3 +100,7 @@ python verification/review_yield.py verification/results/recon_metrics.json
 物流仓库 JSON 和 CSV 新增平均与最长逾期小时数 `mean_late_hours`、`max_late_hours`。仅统计超过承诺时间才送达的包裹，无晚到包裹时 JSON 返回 null，CSV 留空。
 
 Policy Atlas 支持通过 `GET /api/documents?effective_on=2026-12-01` 查询出差当日有效的制度，包含开放起止日期的记录，起止日期当天均有效。
+
+## 估算对账复核班次
+
+`python verification/review_yield.py report.json --capacity 25` 按每班 25 个单位，分别将待查组数和实际开案数向上折算为班次。两类工作的单项耗时可能不同，仅用于估算。

@@ -122,3 +122,7 @@ For Parcel Warehouse, add `?delivery=late` to `/api/analytics` or `/api/analytic
 Parcel Warehouse JSON and CSV exports include `mean_late_hours` and `max_late_hours`. Only delivered parcels past their promised time contribute. Groups without late deliveries return null in JSON and blank CSV cells.
 
 Policy Atlas supports `GET /api/documents?effective_on=2026-12-01` to list policies valid on a given travel date, including open-ended policies. Both validity endpoints are inclusive.
+
+## Plan reconciliation review shifts
+
+`python verification/review_yield.py report.json --capacity 25` rounds up flagged groups and opened cases independently to shifts of 25 units. These are planning scenarios. The units may take different amounts of time.
