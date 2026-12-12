@@ -80,6 +80,7 @@ class AnalyticsTest(unittest.TestCase):
         view = self.query()
         self.assertEqual(view["total"], {
             "shipped": 5, "delivered": 4, "in_transit": 1, "on_time": 3, "late": 1,
+            "mean_late_hours": 5.0, "max_late_hours": 5.0,
             "on_time_rate": 75.0, "median_hours": 2.5, "p95_hours": 7.0,
         })
         self.assertEqual([d["day"] for d in view["by_day"]], ["2024-02-29", "2024-03-01"])
@@ -142,6 +143,32 @@ class AnalyticsTest(unittest.TestCase):
             for field in MEASURES:
                 self.assertEqual(float(row[field]) if row[field] else None, measures[field])
 
+    def test_delivery_filter_matches_json_and_csv_and_respects_station(self):
+        self.import_rows(parcel("A", "甲站", hours=4) + parcel("B", "乙站", hours=5)
+                         + parcel("C", "甲站"))
+        for status in ("on_time", "late", "in_transit"):
+            with self.subTest(status=status):
+                data = self.query(delivery=status)
+                self.assertEqual(data["filters"]["delivery"], status)
+                self.assertEqual(data["total"]["shipped"], 1)
+                self.assertEqual(data["total"][status], 1)
+                response = self.client.get("/api/analytics.csv", query_string={"delivery": status})
+                rows = csv.DictReader(io.StringIO(response.data.decode("utf-8-sig")))
+                self.assertEqual(next(rows)[status], "1")
+        self.assertEqual(self.query(station="甲站", delivery="late")["total"]["shipped"], 0)
+        for query in ("?delivery=unknown", "?delivery=late&delivery=on_time"):
+            self.assertEqual(self.client.get("/api/analytics" + query).status_code, 400)
+
+    def test_late_hours_only_count_overdue_deliveries(self):
+        self.import_rows(parcel("A", "甲站", hours=5.5) + parcel("B", "乙站", hours=28)
+                         + parcel("C", "甲站", hours=4) + parcel("D", "甲站"))
+        total = self.query()["total"]
+        self.assertEqual((total["mean_late_hours"], total["max_late_hours"]), (12.75, 24))
+        self.assertEqual(self.query(station="甲站")["total"]["mean_late_hours"], 1.5)
+        self.assertIsNone(self.query(delivery="on_time")["total"]["mean_late_hours"])
+        rows = csv.DictReader(io.StringIO(self.client.get("/api/analytics.csv").data.decode("utf-8-sig")))
+        self.assertEqual(next(rows)["mean_late_hours"], "12.75")
+
     def test_invalid_filters(self):
         for suffix in ("?start=2024-02-30", "?end=2024-2-1", "?start=2024-03-01&end=2024-02-29",
                        "?station=", "?station=A&station=B", "?wrong=x"):
@@ -169,4 +196,3 @@ class AnalyticsTest(unittest.TestCase):
         result = client_for(legacy).get("/api/analytics")
         self.assertEqual(result.status_code, 200)
         self.assertEqual((result.json["by_station"][0]["station"], result.json["total"]["in_transit"]), ("旧仓", 1))
-
