@@ -14,7 +14,7 @@ from warehouse import InputError, connect, on_time_percent
 
 MEASURES = (
     "shipped", "delivered", "on_time", "late", "in_transit", "on_time_rate",
-    "median_hours", "p95_hours",
+    "median_hours", "p95_hours", "mean_late_hours", "max_late_hours",
 )
 MICROSECONDS_PER_HOUR = 3_600_000_000
 
@@ -54,27 +54,35 @@ class Measures:
         self.shipped = 0
         self.on_time = 0
         self.durations = []
+        self.total_late = self.max_late = 0
 
-    def add(self, duration, on_time):
+    def add(self, duration, lateness):
         self.shipped += 1
         if duration is not None:
             self.durations.append(duration)
-            self.on_time += on_time
+            if lateness > 0:
+                self.total_late += lateness
+                self.max_late = max(self.max_late, lateness)
+            else:
+                self.on_time += 1
 
     def summary(self):
         self.durations.sort()
         count = len(self.durations)
+        late = count - self.on_time
         median = p95 = None
+        precision = Decimal("0.000000001")
         if count:
             # Doubling the numerator for an odd sample keeps both cases exact until display.
             middle_sum = self.durations[(count - 1) // 2] + self.durations[count // 2]
-            precision = Decimal("0.000000001")
             median = rounded_ratio(middle_sum, 2 * MICROSECONDS_PER_HOUR, precision)
             nearest_rank = (95 * count + 99) // 100
             p95 = rounded_ratio(self.durations[nearest_rank - 1], MICROSECONDS_PER_HOUR, precision)
         return {
             "shipped": self.shipped, "delivered": count, "on_time": self.on_time,
-            "late": count - self.on_time, "in_transit": self.shipped - count,
+            "mean_late_hours": rounded_ratio(self.total_late, late * MICROSECONDS_PER_HOUR, precision) if late else None,
+            "max_late_hours": rounded_ratio(self.max_late, MICROSECONDS_PER_HOUR, precision) if late else None,
+            "late": late, "in_transit": self.shipped - count,
             "on_time_rate": on_time_percent(self.on_time, count), "median_hours": median, "p95_hours": p95,
         }
 
@@ -94,20 +102,23 @@ def report(db, filters):
         }[filters["delivery"]])
     where = " WHERE " + " AND ".join(predicates) if predicates else ""
     rows = db.execute("""
-        SELECT f.day,s.station,f.shipped_at,f.delivered_at,f.delivered_at<=f.promised_at AS on_time
+        SELECT f.day,s.station,f.shipped_at,f.delivered_at,f.promised_at
         FROM parcel_fact f JOIN scan_event s ON s.event_id=f.ship_id
     """ + where, params)
     total = Measures()
     by_day = defaultdict(Measures)
     by_station = defaultdict(Measures)
-    for day, station, shipped, delivered, on_time in rows:
-        duration = None
+    for day, station, shipped, delivered, promised in rows:
+        duration = lateness = None
         if delivered is not None:
             # The warehouse normalizes both instants to UTC with a trailing Z and 6 fractional digits.
-            delta = datetime.fromisoformat(delivered[:-1]) - datetime.fromisoformat(shipped[:-1])
+            arrival = datetime.fromisoformat(delivered[:-1])
+            delay = arrival - datetime.fromisoformat(promised[:-1])
+            lateness = (delay.days * 86400 + delay.seconds) * 1_000_000 + delay.microseconds
+            delta = arrival - datetime.fromisoformat(shipped[:-1])
             duration = (delta.days * 86400 + delta.seconds) * 1_000_000 + delta.microseconds
         for group in (total, by_day[day], by_station[station]):
-            group.add(duration, on_time)
+            group.add(duration, lateness)
     return {
         "filters": filters,
         "total": total.summary(),

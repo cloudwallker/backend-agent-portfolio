@@ -118,3 +118,5 @@ python verification/review_yield.py verification/results/recon_metrics.json
 ```
 
 For Parcel Warehouse, add `?delivery=late` to `/api/analytics` or `/api/analytics.csv` to investigate late deliveries. Other options are `on_time` and `in_transit`. Combine one option with the existing station and date filters.
+
+Parcel Warehouse JSON and CSV exports include `mean_late_hours` and `max_late_hours`. Only delivered parcels past their promised time contribute. Groups without late deliveries return null in JSON and blank CSV cells.

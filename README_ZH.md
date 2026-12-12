@@ -96,3 +96,5 @@ python verification/review_yield.py verification/results/recon_metrics.json
 ```
 
 物流仓库的 `/api/analytics` 和 `/api/analytics.csv` 支持在查询中添加 `?delivery=late` 筛选晚到包裹。还可选择 `on_time`（准时）或 `in_transit`（在途），并与站点、日期条件组合。
+
+物流仓库 JSON 和 CSV 新增平均与最长逾期小时数 `mean_late_hours`、`max_late_hours`。仅统计超过承诺时间才送达的包裹，无晚到包裹时 JSON 返回 null，CSV 留空。
