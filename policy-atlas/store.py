@@ -134,10 +134,15 @@ def insert_document(db, title, lines, valid_from=None, valid_to=None):
     return doc_id, True
 
 
-def documents(db):
+def documents(db, effective_on=None):
     sql = """SELECT d.id,d.title,d.created,d.valid_from,d.valid_to,COUNT(c.id) AS clause_count FROM documents d
-             JOIN clauses c ON d.id=c.document_id GROUP BY d.id ORDER BY d.id DESC"""
-    return [dict(row) for row in db.execute(sql)]
+             JOIN clauses c ON d.id=c.document_id"""
+    params = ()
+    if effective_on is not None:
+        sql += " WHERE (d.valid_from IS NULL OR d.valid_from<=?) AND (d.valid_to IS NULL OR d.valid_to>=?)"
+        params = (effective_on, effective_on)
+    sql += " GROUP BY d.id ORDER BY d.id DESC"
+    return [dict(row) for row in db.execute(sql, params)]
 
 
 def document(db, doc_id):

@@ -99,7 +99,7 @@ def create_app(database=None, overrides=None):
     def documents():
         with store.connect(app.config["DB"]) as db:
             if request.method == "GET":
-                return jsonify(store.documents(db))
+                return jsonify(store.documents(db, optional_date(request.args, "effective_on")))
             data = payload()
             title, body = field(data, "title", 100), field(data, "body", 24000)
             valid_from, valid_to = optional_date(data, "valid_from"), optional_date(data, "valid_to")

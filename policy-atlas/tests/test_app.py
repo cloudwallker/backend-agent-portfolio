@@ -27,6 +27,24 @@ class AppTests(unittest.TestCase):
     def ask(self, question, mode="offline"):
         return self.client.post("/api/runs", json=dict(question=question,mode=mode))
 
+    def test_policy_catalog_filters_inclusive_effective_dates(self):
+        periods = [('永远有效', None, None), ('十二月', '2026-12-01', '2026-12-31'),
+                   ('旧制度', None, '2026-11-30'), ('新制度', '2027-01-01', None)]
+        ids = []
+        for title, start, end in periods:
+            response = self.client.post('/api/documents', json=dict(title=title, body='合成住宿规则',
+                                        valid_from=start, valid_to=end))
+            self.assertEqual(response.status_code, 201)
+            ids.append(response.get_json()['id'])
+        for day in ('2026-12-01', '2026-12-31'):
+            response = self.client.get('/api/documents', query_string={'effective_on': day})
+            found = {doc['id'] for doc in response.get_json()}
+            self.assertTrue(set(ids[:2]) <= found)
+            self.assertFalse(set(ids[2:]) & found)
+        all_ids = {doc['id'] for doc in self.client.get('/api/documents').get_json()}
+        self.assertTrue(set(ids) <= all_ids)
+        self.assertEqual(self.client.get('/api/documents?effective_on=2026-02-30').status_code, 400)
+
     def test_eval(self):
         report = evaluate()
         self.assertEqual(report["errors"], [])
